@@ -531,3 +531,39 @@ func TestWhenEveryDocumentFailsItExits1(t *testing.T) {
 		t.Errorf("human: code %d, stderr %q", r.Code, r.Stderr)
 	}
 }
+
+func TestACreateAnswerThatIsNotJSONIsUnknownAndExits4(t *testing.T) {
+	e, f := newEnv(t)
+	f.onCreate = func(w http.ResponseWriter, r *http.Request, body []byte) bool {
+		w.Header().Set("Content-Type", "text/html")
+		io.WriteString(w, "<html>Sign in</html>")
+		return true
+	}
+	r := e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--yes", "--json")
+	if r.Code != 4 || r.Stderr != "" {
+		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
+	}
+	rep := parseReport(t, r)
+	if it := rep.Items[0]; it.Outcome != "unknown" || it.Error["kind"] != "unknown_outcome" || rep.Summary["unknown"] != 1 {
+		t.Errorf("item: %+v", it)
+	}
+	r = e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--yes")
+	if r.Code != 4 || !strings.Contains(r.Stderr, "Check in Fatture in Cloud whether basic-v2025.xml was created") {
+		t.Errorf("human: code %d, stderr %q", r.Code, r.Stderr)
+	}
+}
+
+func TestACreateAnswerWithANullIDIsCompleted(t *testing.T) {
+	e, f := newEnv(t)
+	f.onCreate = func(w http.ResponseWriter, r *http.Request, body []byte) bool {
+		io.WriteString(w, `{"data":{"id":null}}`)
+		return true
+	}
+	r := e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--yes", "--json")
+	if r.Code != 0 {
+		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
+	}
+	if it := parseReport(t, r).Items[0]; it.Outcome != "completed" || it.DocumentID != nil {
+		t.Errorf("item: %+v", it)
+	}
+}

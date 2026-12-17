@@ -76,6 +76,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - Deletes and sends check the sign-in before asking for confirmation: without one they exit 3 (sign in) instead of 2 (add `--yes`)
 - With `FIC_TOKEN` set, `fic --json` and `fic auth status --json` report `"token_from": "FIC_TOKEN"` and leave the stored user, permissions, expiry and `credential_store` null (since 2.0.0-rc.2 they showed the stored sign-in); `fic --json` reports the company in `FIC_COMPANY_ID`
 - `fic einvoice import` and `fic clients|suppliers|products search` refuse `--company-id 0` or a negative id (exit 2) instead of using the default company
+- `fic einvoice import` reports a document as `unknown` (exit 4, check before importing it again) when the answer to its creation is not the API's (for example a proxy login page), instead of `completed` with no id
 
 ## [1.4.1] - 2026-11-12
 

@@ -66,8 +66,8 @@ A document found twice (a copy under another name, or an XML and its signed
 With --json the result is a report on stdout (schema_version 1) with one
 item per file and its outcome: planned, completed, failed, skipped (the
 file cannot be imported, or repeats another file: error kind duplicate),
-unknown (the connection dropped while creating it: check before retrying)
-or not_attempted (interrupted before it).
+unknown (the connection dropped while creating it, or its answer could not
+be read: check before retrying) or not_attempted (interrupted before it).
 
 Exit codes: 0 done, 1 nothing could be imported or cancelled, 2 usage or
 confirmation needed, 4 the outcome of a document is unknown, 5 some
@@ -356,7 +356,7 @@ func finalError(a *app.App, o importOptions, plans []*plan, c map[string]int, in
 		}
 		return &app.Error{Kind: app.KindInterrupted, Message: "Interrupted: " + done + ".", Hint: hint, Reported: true}
 	case c[OutcomeUnknown] > 0:
-		return &app.Error{Kind: app.KindUnknownOutcome, Message: "The connection dropped while creating some documents: " + done + ", " + strconv.Itoa(c[OutcomeUnknown]) + " with an unknown outcome.", Hint: checkHint, Reported: true}
+		return &app.Error{Kind: app.KindUnknownOutcome, Message: "Could not confirm that some documents were created: " + done + ", " + strconv.Itoa(c[OutcomeUnknown]) + " with an unknown outcome.", Hint: checkHint, Reported: true}
 	case c[OutcomeFailed] > 0:
 		// 5 only for a mixed result: nothing imported is a plain failure.
 		code := app.ExitPartial
@@ -658,7 +658,15 @@ func importPlan(ctx context.Context, a *app.App, api *ficapi.Client, companyID i
 			ID any `json:"id"`
 		} `json:"data"`
 	}
-	_ = decodeNumbers(resp.Body, &body)
+	if err := decodeNumbers(resp.Body, &body); err != nil {
+		// A success status with a body that is not the API's answer (a
+		// proxy or login page): the document may or may not exist.
+		p.Outcome = OutcomeUnknown
+		p.ErrKind = app.KindUnknownOutcome
+		p.ErrMessage = "The answer to the create request could not be read: the document may or may not have been created. Check in Fatture in Cloud before importing it again."
+		p.Result = &legacyResult{File: p.FileName, Status: "failed", Message: p.ErrMessage + suffix}
+		return
+	}
 	p.Outcome = OutcomeCompleted
 	p.DocumentID = body.Data.ID
 	p.Result = &legacyResult{File: p.FileName, Status: "imported", ID: body.Data.ID, Message: "OK" + suffix}
