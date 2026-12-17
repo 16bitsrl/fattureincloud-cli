@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io/fs"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -66,13 +67,16 @@ zip).
 Every file is checked first and a plan is shown; nothing is created until
 you confirm (--yes without a terminal). Use --dry-run to only see the plan.
 A document found twice (a copy under another name, or an XML and its signed
-.p7m) is imported once: the later file is skipped.
+.p7m) is imported once: the later file is skipped. Copies with the same
+number, date and counterparty that disagree on the total, the currency or
+the counterparty's tax code are all skipped for review.
 
 With --json the result is a report on stdout (schema_version 1) with one
 item per file and its outcome: planned, completed, failed, skipped (the
-file cannot be imported, or repeats another file: error kind duplicate),
-unknown (the connection dropped while creating it, or its answer could not
-be read: check before retrying) or not_attempted (interrupted before it).
+file cannot be imported, or repeats another file: error kind duplicate,
+or disagrees with a copy: review_needed), unknown (the connection dropped
+while creating it, or its answer could not be read: check before retrying)
+or not_attempted (interrupted before it).
 Embedded attachments appear in it as name, size and sha256, not their
 content.
 
@@ -115,6 +119,8 @@ type plan struct {
 	// DuplicateOf is the file name of the earlier file with the same
 	// document (blocked).
 	DuplicateOf string
+	// ReviewNeeded marks copies of one document that disagree (blocked).
+	ReviewNeeded bool
 
 	// Filled while importing.
 	Outcome    string
@@ -490,42 +496,92 @@ func buildPlan(ctx context.Context, r *einvoice.Resolver, companyID int64, file 
 
 // markDuplicates blocks a ready file that repeats a document found earlier
 // in the plan, such as a copy under another name or the signed .p7m of an
-// XML: the same direction, counterparty, type, number and date.
+// XML: the same direction, counterparty, type, number and date. The
+// counterparty is its VAT number when there is one, else its tax code, else
+// its name. Copies that disagree on the total, the currency or the
+// counterparty's tax code are all held for review: fic cannot tell which one
+// is right.
 func markDuplicates(plans []*plan) {
-	first := map[string]*plan{}
+	groups := map[string][]*plan{}
 	for _, p := range plans {
-		if p.Status != "ready" {
+		if p.Status == "ready" {
+			k := documentKey(p)
+			groups[k] = append(groups[k], p)
+		}
+	}
+	for _, g := range groups {
+		diff := ""
+		for i := range g {
+			for j := i + 1; j < len(g) && diff == ""; j++ {
+				diff = contradiction(g[i], g[j])
+			}
+		}
+		if diff != "" {
+			names := make([]string, len(g))
+			for i, p := range g {
+				names[i] = p.FileName
+			}
+			for _, p := range g {
+				msg := fmt.Sprintf("%s have number %s, date %s and the same counterparty, but a different %s: check which one is right and import it alone.", strings.Join(names, ", "), p.Invoice.DocumentNumber, p.Invoice.DocumentDate, diff)
+				p.Status, p.Blocked, p.ReviewNeeded = "blocked", msg, true
+				p.Warnings = append(p.Warnings, msg)
+			}
 			continue
 		}
-		k := documentKey(p)
-		f, seen := first[k]
-		if !seen {
-			first[k] = p
-			continue
+		f := g[0]
+		for _, p := range g[1:] {
+			msg := fmt.Sprintf("Same document as %s (number %s dated %s): it is imported only once.", f.FileName, p.Invoice.DocumentNumber, p.Invoice.DocumentDate)
+			p.Status, p.Blocked, p.DuplicateOf = "blocked", msg, f.FileName
+			p.Warnings = append(p.Warnings, msg)
 		}
-		msg := fmt.Sprintf("Same document as %s (number %s dated %s): it is imported only once.", f.FileName, p.Invoice.DocumentNumber, p.Invoice.DocumentDate)
-		p.Status, p.Blocked, p.DuplicateOf = "blocked", msg, f.FileName
-		p.Warnings = append(p.Warnings, msg)
 	}
 }
 
 var nonAlnum = regexp.MustCompile(`[^A-Z0-9]+`)
 
-func documentKey(p *plan) string {
-	cp := p.Invoice.Seller
+// documentParty returns the party the document is with, and its VAT number
+// and tax code normalized.
+func documentParty(p *plan) (cp *einvoice.Party, vat, taxCode string) {
+	cp = p.Invoice.Seller
 	if !p.Identity.CounterpartyIsSeller() {
 		cp = p.Invoice.Buyer
 	}
-	var vat, taxCode, name string
-	if cp != nil {
-		vat = nonAlnum.ReplaceAllString(strings.ToUpper(cp.VatNumber), "")
-		taxCode = nonAlnum.ReplaceAllString(strings.ToUpper(cp.TaxCode), "")
-		if vat == "" && taxCode == "" {
-			name = strings.ToUpper(strings.TrimSpace(cp.Name))
-		}
+	if cp == nil {
+		return nil, "", ""
 	}
-	return strings.Join([]string{p.Identity.Direction, vat, taxCode, name, p.Mapped.Summary.APIType,
+	return cp, nonAlnum.ReplaceAllString(strings.ToUpper(cp.VatNumber), ""), nonAlnum.ReplaceAllString(strings.ToUpper(cp.TaxCode), "")
+}
+
+func documentKey(p *plan) string {
+	cp, vat, taxCode := documentParty(p)
+	party := ""
+	switch {
+	case vat != "":
+		party = "VAT:" + vat
+	case taxCode != "":
+		party = "CF:" + taxCode
+	case cp != nil:
+		party = "NAME:" + strings.ToUpper(strings.TrimSpace(cp.Name))
+	}
+	return strings.Join([]string{p.Identity.Direction, party, p.Mapped.Summary.APIType,
 		strings.TrimSpace(p.Invoice.DocumentNumber), strings.TrimSpace(p.Invoice.DocumentDate)}, "\x00")
+}
+
+// contradiction names what two copies of one document disagree on, or "".
+func contradiction(a, b *plan) string {
+	_, _, ta := documentParty(a)
+	_, _, tb := documentParty(b)
+	ia, ib := a.Invoice, b.Invoice
+	switch {
+	case ta != "" && tb != "" && ta != tb:
+		return "counterparty tax code"
+	case ia.Currency != ib.Currency:
+		return "currency"
+	case (ia.TotalAmount == nil) != (ib.TotalAmount == nil),
+		ia.TotalAmount != nil && ib.TotalAmount != nil && math.Abs(*ia.TotalAmount-*ib.TotalAmount) >= 0.005:
+		return "total"
+	}
+	return ""
 }
 
 func entityKind(id *einvoice.Identity) string {
