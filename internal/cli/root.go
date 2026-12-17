@@ -124,15 +124,29 @@ var legacyRenames = map[string][]string{
 	"guide":         {},
 }
 
+// globalValueFlags are the global flags whose value can follow as a
+// separate argument.
+var globalValueFlags = map[string]bool{"--color": true}
+
 // rewriteLegacy turns fic 1.x names ("auth:login", "api:list-clients",
 // "install-skill") into the 2.x command path. It only looks at the first
-// argument that is not a flag, so values are never touched.
+// argument that is not a flag or a flag value (or the one after "help"), so
+// values are never touched.
 func rewriteLegacy(args []string) ([]string, string) {
-	for i, arg := range args {
+	help := false
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
 		if arg == "--" {
 			return args, ""
 		}
 		if strings.HasPrefix(arg, "-") {
+			if globalValueFlags[arg] {
+				i++
+			}
+			continue
+		}
+		if arg == "help" && !help {
+			help = true
 			continue
 		}
 		var repl []string
@@ -147,6 +161,10 @@ func rewriteLegacy(args []string) ([]string, string) {
 		out = append(out, args[:i]...)
 		out = append(out, repl...)
 		out = append(out, args[i+1:]...)
+		if help {
+			// No reminder: help already shows the new name.
+			return out, ""
+		}
 		return out, arg
 	}
 	return args, ""

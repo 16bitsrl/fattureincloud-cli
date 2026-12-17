@@ -130,6 +130,25 @@ func TestLegacyColonNamesAreRewritten(t *testing.T) {
 	}
 }
 
+func TestLegacyColonNamesAreRewrittenAfterAGlobalFlagWithAValue(t *testing.T) {
+	e := clitest.New(t)
+	r := e.Run("--color", "never", "auth:status", "--json")
+	if r.Code != 0 || !strings.Contains(r.Stdout, `"authenticated"`) {
+		t.Fatalf("got %+v", r)
+	}
+}
+
+func TestHelpOfALegacyColonName(t *testing.T) {
+	e := clitest.New(t)
+	r := e.Run("help", "auth:login")
+	if r.Code != 0 || !strings.Contains(r.Stdout, "fic auth login") {
+		t.Fatalf("got %+v", r)
+	}
+	if strings.Contains(r.Stderr, "is now") {
+		t.Fatalf("reminder for help: %q", r.Stderr)
+	}
+}
+
 func TestInvalidColorValueIsAUsageError(t *testing.T) {
 	e := clitest.New(t)
 	r := e.Run("version", "--color", "blue")

@@ -390,6 +390,10 @@ func TestLegacyColonNamesStillWork(t *testing.T) {
 	if r.Code != 0 || r.Stdout != "data: []\n" {
 		t.Fatalf("got %+v", r)
 	}
+	r = e.Run("--color", "never", "api:list-clients", "--company-id=1", "--json")
+	if r.Code != 0 || r.Stdout != `{"data":[]}`+"\n" {
+		t.Fatalf("after a global flag with a value: %+v", r)
+	}
 	r = e.Run("api:list-clients", "--company-id=1", "-H")
 	if r.Code != 0 || !strings.HasPrefix(r.Stdout, "HTTP 200") || !strings.Contains(r.Stdout, "Content-Type:") {
 		t.Fatalf("got %+v", r)
