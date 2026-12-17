@@ -150,10 +150,10 @@ fic api list-products --q "name like '%consulting%'"
 ## Output of `fic api` commands
 
 - JSON by default: indented on a terminal, compact in a pipe or with `--minify`
-- `--jq EXPR`: filter the answer with a jq expression (built in, no jq needed)
+- `--jq EXPR`: filter the answer with a jq expression (built in, no jq needed); strings come out raw, one per line, or as JSON strings with `--json`; nothing is printed if the filter fails
 - `--all`: fetch every page and print one merged list; `--limit N`: stop after N items
-- `--yaml`: YAML output
-- `-H`, `--headers`: print the HTTP status and response headers before the body (quotas, debugging)
+- `--yaml`: YAML output (not with `--json`)
+- `-H`, `--headers`: print the HTTP status and response headers before the body (quotas, debugging; not with `--json`)
 - `--dry-run` (writes): print the request and send nothing
 - `fic api /c/{company_id}/...`: raw request to any path (`-X METHOD`, `-d JSON|@file|@-`, `--query key=value`); `{company_id}` is replaced with the default company
 

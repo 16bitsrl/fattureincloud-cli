@@ -82,9 +82,9 @@ fic api list-clients --all --jq '.data[] | {id, name}'
 ## Response customization
 
 - `fic api` commands print JSON: indented on a terminal, compact in a pipe (`--minify` forces compact)
-- `--jq EXPR` keeps only what you need, without an external jq
+- `--jq EXPR` keeps only what you need, without an external jq; with `--json` strings are printed as JSON strings (quoted)
 - `--fields` and `--fieldset` ask the API for fewer fields
-- `--yaml` prints YAML
+- `--yaml` prints YAML (not with `--json`)
 - Use `--headers` (`-H`) when diagnosing quotas, rate limits, or download URL expiration issues
 
 ## Source docs covered

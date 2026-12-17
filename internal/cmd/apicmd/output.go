@@ -26,21 +26,29 @@ type outputOptions struct {
 	headers    bool
 	outputHTML bool
 
+	// write is set for requests that change something: a failing --jq must
+	// then never suggest sending the request again.
+	write bool
+
 	query *gojq.Code
 }
 
 func (o *outputOptions) register(cmd *cobra.Command, _ bool) {
 	f := cmd.Flags()
-	f.StringVar(&o.jq, "jq", "", "Filter the JSON answer with a jq `expression`, e.g. '.data[].id'")
+	f.StringVar(&o.jq, "jq", "", "Filter the JSON answer with a jq `expression`, e.g. '.data[].id' (strings raw, as JSON with --json)")
 	f.BoolVar(&o.minify, "minify", false, "Print compact JSON, also on a terminal")
-	f.BoolVar(&o.yaml, "yaml", false, "Print the answer as YAML")
-	f.BoolVarP(&o.headers, "headers", "H", false, "Print the HTTP status and response headers before the body")
+	f.BoolVar(&o.yaml, "yaml", false, "Print the answer as YAML (not with --json)")
+	f.BoolVarP(&o.headers, "headers", "H", false, "Print the HTTP status and response headers before the body (not with --json)")
 	f.BoolVar(&o.outputHTML, "output-html", false, "Print the body of HTML answers too")
 	_ = cmd.RegisterFlagCompletionFunc("jq", cobra.NoFileCompletions)
 }
 
-// validate compiles --jq before anything is sent.
-func (o *outputOptions) validate() error {
+// validate checks the output flags and compiles --jq before anything is
+// sent.
+func (o *outputOptions) validate(a *app.App) error {
+	if a.JSON && (o.yaml || o.headers) {
+		return app.UsageError("Use --json alone, or --yaml / --headers without --json.", "--json cannot be combined with --yaml or --headers.")
+	}
 	if o.jq != "" && o.yaml {
 		return app.UsageError("Use either --jq or --yaml.", "--jq cannot be combined with --yaml.")
 	}
@@ -166,36 +174,43 @@ func (o *outputOptions) printOther(a *app.App, resp *ficapi.Response, ct string)
 	return nil
 }
 
-// runJQ prints the results of --jq on v. Strings are printed raw, one per
-// line; other values as JSON.
+// runJQ prints the results of --jq on v, only once the whole filter has
+// succeeded. Strings are printed raw, one per line, as gh does; with --json
+// every result is printed as JSON.
 func (o *outputOptions) runJQ(a *app.App, v any) error {
+	var buf bytes.Buffer
 	iter := o.query.Run(v)
 	for {
 		r, ok := iter.Next()
 		if !ok {
-			return nil
+			break
 		}
 		if err, ok := r.(error); ok {
 			if he, ok := err.(*gojq.HaltError); ok && he.Value() == nil {
-				return nil
+				break
+			}
+			if o.write {
+				return app.Errorf(app.KindFailed, "Look the result up with a get or list command, then check the expression.", "--jq failed: %v. The request succeeded: do not send it again.", err)
 			}
 			return app.Errorf(app.KindFailed, "The request itself succeeded. Check the expression against the answer (run without --jq to see it).", "--jq failed: %v.", err)
 		}
-		if s, ok := r.(string); ok {
+		if s, ok := r.(string); ok && !a.JSON {
 			if a.OutTTY {
 				s = app.Sanitize(s)
 			}
-			a.Println(s)
+			buf.WriteString(s + "\n")
 			continue
 		}
-		if err := o.writeJSON(a, r); err != nil {
+		if err := o.writeJSON(&buf, a, r); err != nil {
 			return err
 		}
 	}
+	_, err := a.Out.Write(buf.Bytes())
+	return err
 }
 
-func (o *outputOptions) writeJSON(a *app.App, v any) error {
-	enc := json.NewEncoder(a.Out)
+func (o *outputOptions) writeJSON(w io.Writer, a *app.App, v any) error {
+	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	if a.OutTTY && !o.minify {
 		enc.SetIndent("", "  ")

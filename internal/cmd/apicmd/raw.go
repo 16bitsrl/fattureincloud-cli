@@ -30,7 +30,7 @@ func runRaw(cmd *cobra.Command, a *app.App, o *rawOptions, path string) error {
 	if strings.HasPrefix(path, "//") || strings.Contains(path, "://") {
 		return app.UsageError("Pass a path on the API, e.g.: fic api /c/{company_id}/entities/clients", "Only paths on the Fatture in Cloud API are accepted: %q.", path)
 	}
-	if err := o.output.validate(); err != nil {
+	if err := o.output.validate(a); err != nil {
 		return err
 	}
 	method := strings.ToUpper(o.method)
@@ -77,6 +77,7 @@ func runRaw(cmd *cobra.Command, a *app.App, o *rawOptions, path string) error {
 	}
 	req := &ficapi.Request{Method: method, Path: path, Query: query}
 	body.apply(req)
+	o.output.write = method != http.MethodGet
 	if o.dryRun {
 		return printDryRun(a, req, body)
 	}
