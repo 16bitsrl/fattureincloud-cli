@@ -17,6 +17,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - Deletes, `fic api send-e-invoice` and `fic api schedule-email` ask for confirmation, and without a terminal they need `--yes`: scripts that delete or send must add it
 - Errors go to stderr instead of stdout; with `--json` they are one JSON object: `{"error": {"kind", "message", "hint", "status"}}`
 - Exit codes go beyond 1: 2 for usage errors or input needed without a terminal, 3 for sign-in or missing permissions, 4 when the outcome of a write is unknown, 5 for a partial batch, 130 and 143 when interrupted (`fic help exit-codes`)
+- An unknown command or subcommand (`fic auth bogus`, `fic einvoice bogus`) is a usage error (exit 2, one JSON error with `--json`) instead of printing the help
 - `fic auth status` exits 3 when nobody is signed in (with `--json` it still exits 0: check `authenticated`)
 - `fic api` prints compact JSON when the output is piped (indented on a terminal); `--minify` forces compact output everywhere
 - The `fic einvoice import` confirmation now defaults to No

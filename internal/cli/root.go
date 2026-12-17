@@ -271,7 +271,43 @@ Run fic without arguments for your sign-in status and the main commands.`,
 			c.GroupID = GroupMore
 		}
 	}
+	root.InitDefaultCompletionCmd()
+	requireSubcommand(root)
 	return root
+}
+
+// requireSubcommand makes every group (a command with subcommands and no
+// action of its own) print its help when called alone and fail with a usage
+// error on an unknown subcommand: cobra would print the help and exit 0.
+func requireSubcommand(c *cobra.Command) {
+	for _, sub := range c.Commands() {
+		if sub.HasSubCommands() && !sub.Runnable() {
+			sub.Args = unknownSubcommand
+			sub.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
+			if sub.Annotations == nil {
+				sub.Annotations = map[string]string{}
+			}
+			sub.Annotations[app.AnnotationNoMigrate] = "true"
+			// Keep the usage of a group as it was: no "fic auth [flags]" line.
+			sub.SetUsageTemplate(strings.Replace(sub.UsageTemplate(), "Usage:{{if .Runnable}}\n  {{.UseLine}}{{end}}", "Usage:", 1))
+		}
+		requireSubcommand(sub)
+	}
+}
+
+func unknownSubcommand(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	path := cmd.CommandPath()
+	hint := "Run: fic help " + strings.TrimPrefix(path, "fic ")
+	if cmd.SuggestionsMinimumDistance <= 0 {
+		cmd.SuggestionsMinimumDistance = 2
+	}
+	if s := cmd.SuggestionsFor(args[0]); len(s) > 0 {
+		hint = "Did you mean: " + path + " " + s[0] + "?"
+	}
+	return app.UsageError(hint, "Unknown command %q for %s.", args[0], path)
 }
 
 func versionCmd(a *app.App) *cobra.Command {

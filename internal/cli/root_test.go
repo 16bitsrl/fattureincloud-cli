@@ -1,12 +1,17 @@
 package cli_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
+	"github.com/16bitsrl/fattureincloud-cli/internal/app"
+	"github.com/16bitsrl/fattureincloud-cli/internal/cli"
 	"github.com/16bitsrl/fattureincloud-cli/internal/clitest"
 )
 
@@ -301,5 +306,50 @@ func TestOverviewReflectsFICTokenAndFICCompanyID(t *testing.T) {
 	json.Unmarshal([]byte(r.Stdout), &s)
 	if s["signed_in"] != false || s["company_id"] != float64(90792) || s["next_step"] != "fic auth login" {
 		t.Fatalf("status: %v", s)
+	}
+}
+
+// Review finding A27: `fic auth bogus --json` printed help and exited 0.
+// An unknown subcommand of any group is a usage error: exit 2, nothing on
+// stdout, one JSON error.
+func TestUnknownSubcommandOfEveryGroupIsAUsageError(t *testing.T) {
+	var io bytes.Buffer
+	root := cli.NewRoot(app.New("test", "", strings.NewReader(""), &io, &io))
+	var groups [][]string
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		for _, sub := range c.Commands() {
+			if sub.HasSubCommands() {
+				groups = append(groups, strings.Fields(strings.TrimPrefix(sub.CommandPath(), "fic ")))
+				walk(sub)
+			}
+		}
+	}
+	walk(root)
+	groups = append(groups, []string{"completion"})
+	if len(groups) < 5 {
+		t.Fatalf("only %d groups found: %v", len(groups), groups)
+	}
+	e := clitest.New(t)
+	for _, g := range groups {
+		args := append(append([]string{}, g...), "bogus", "--json")
+		r := e.Run(args...)
+		if r.Code != 2 || r.Stdout != "" {
+			t.Errorf("fic %s: got %+v", strings.Join(args, " "), r)
+			continue
+		}
+		var env struct{ Error map[string]any }
+		if err := json.Unmarshal([]byte(r.Stderr), &env); err != nil || env.Error["kind"] != "usage" {
+			t.Errorf("fic %s: stderr %q", strings.Join(args, " "), r.Stderr)
+		}
+	}
+	r := e.Run("auth", "logn")
+	if r.Code != 2 || !strings.Contains(r.Stderr, "fic auth login") {
+		t.Fatalf("fic auth logn: %+v", r)
+	}
+	// Without arguments a group still prints its help and succeeds.
+	r = e.Run("auth")
+	if r.Code != 0 || !strings.Contains(r.Stdout, "fic auth [command]") || strings.Contains(r.Stdout, "fic auth [flags]") {
+		t.Fatalf("fic auth: %+v", r)
 	}
 }
