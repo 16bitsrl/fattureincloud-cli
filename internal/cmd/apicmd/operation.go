@@ -279,16 +279,16 @@ func runOperation(ctx context.Context, cmd *cobra.Command, a *app.App, op *opena
 	if o.dryRun {
 		return printDryRun(a, req, body)
 	}
+	// Sign-in first: never ask to confirm a call that cannot be made.
+	client, err := auth.NewClient(a)
+	if err != nil {
+		return err
+	}
 	if dangerous(op) {
 		question := fmt.Sprintf("%s: %s?", op.Summary, describe(op.Method, path))
 		if err := a.Confirm(ctx, question, o.yes, commandWithYes(a)); err != nil {
 			return err
 		}
-	}
-
-	client, err := auth.NewClient(a)
-	if err != nil {
-		return err
 	}
 	if o.all || o.limit > 0 {
 		merged, err := fetchPages(ctx, client, req, o.limit)
@@ -309,7 +309,8 @@ func runOperation(ctx context.Context, cmd *cobra.Command, a *app.App, op *opena
 
 // checkScopes stops before the call when the stored sign-in lacks every
 // scope that authorizes the operation. Manual tokens (FIC_TOKEN) and sign-ins
-// whose scopes are unknown are left to the API.
+// whose scopes are unknown are left to the API. The scopes are in auth.json:
+// the keychain is not read here.
 func checkScopes(a *app.App, specScopes []string, docType string) error {
 	if len(specScopes) == 0 || a.Env("FIC_TOKEN") != "" {
 		return nil
@@ -318,8 +319,8 @@ func checkScopes(a *app.App, specScopes []string, docType string) error {
 	if err != nil {
 		return err
 	}
-	sess, err := st.Session()
-	if err != nil || !sess.SignedIn() || sess.Scopes == nil {
+	sess, err := st.Metadata()
+	if err != nil || !sess.HasSignIn() || sess.Scopes == nil {
 		return nil
 	}
 	missing := auth.MissingScopes(auth.RequiredScopes(specScopes, docType), sess.Scopes)

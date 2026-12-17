@@ -85,11 +85,14 @@ type MemoryKeyring struct {
 	data map[string]string
 	// Fail makes every call return ErrKeyringUnavailable.
 	Fail bool
+	// Gets counts the calls to Get.
+	Gets int
 }
 
 func (m *MemoryKeyring) Get(account string) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.Gets++
 	if m.Fail {
 		return "", ErrKeyringUnavailable
 	}

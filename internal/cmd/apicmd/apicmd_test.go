@@ -499,3 +499,44 @@ func TestConfirmedOnATerminalTheDeleteIsSent(t *testing.T) {
 		t.Fatalf("got %+v", r)
 	}
 }
+
+func TestOneCallReadsTheKeychainOnce(t *testing.T) {
+	e := clitest.New(t)
+	mux := e.Serve()
+	dir := e.ConfigDir()
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com","scopes":["entity.clients:r"]}`), 0o600)
+	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"company_id": 42}`), 0o644)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT"}`)
+	mux.HandleFunc("GET /c/42/entities/clients/1", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"data":{"id":1}}`)
+	})
+	r := e.Run("api", "get-client", "--client-id", "1")
+	if r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	if n := e.Keyring.Gets; n != 1 {
+		t.Fatalf("keychain read %d times", n)
+	}
+}
+
+func TestSignInIsCheckedBeforeAskingToConfirm(t *testing.T) {
+	for _, args := range [][]string{
+		{"api", "delete-client", "--company-id", "42", "--client-id", "9"},
+		{"api", "/c/42/entities/clients/9", "-X", "DELETE"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			e := clitest.New(t)
+			e.Serve()
+			r := e.Run(append(args, "--json")...)
+			if r.Code != 3 || jsonError(t, r.Stderr)["kind"] != "unauthenticated" {
+				t.Fatalf("got %+v", r)
+			}
+			e.TTY = true
+			r = e.RunStdin("y\n", args...)
+			if r.Code != 3 || strings.Contains(r.Stderr, "[y/N]") {
+				t.Fatalf("asked before the sign-in check: %+v", r)
+			}
+		})
+	}
+}

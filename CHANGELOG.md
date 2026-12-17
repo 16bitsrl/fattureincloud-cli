@@ -68,6 +68,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - When the API asks to slow down (429, or 403 with `Retry-After`), fic waits and retries for up to two minutes; requests that are safe to repeat are retried after network errors
 - A write that loses the connection, or gets a server error (5xx), is never retried automatically: fic reports the outcome as unknown (exit code 4) instead of risking a duplicate
 - Secrets typed at a terminal (`--with-token`, `--client-secret-stdin`) are no longer shown on screen; with prompts off (`--no-input`, `FIC_NO_INPUT`, `CI`, `--json`) fic does not wait for one at the terminal but exits 2 with the command that reads it from a file
+- Deletes and sends check the sign-in before asking for confirmation: without one they exit 3 (sign in) instead of 2 (add `--yes`)
 - With `FIC_TOKEN` set, `fic --json` and `fic auth status --json` report `"token_from": "FIC_TOKEN"` and leave the stored user, permissions, expiry and `credential_store` null (since 2.0.0-rc.2 they showed the stored sign-in); `fic --json` reports the company in `FIC_COMPANY_ID`
 
 ## [1.4.1] - 2026-11-12

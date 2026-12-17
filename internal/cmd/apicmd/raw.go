@@ -80,14 +80,15 @@ func runRaw(cmd *cobra.Command, a *app.App, o *rawOptions, path string) error {
 	if o.dryRun {
 		return printDryRun(a, req, body)
 	}
+	// Sign-in first: never ask to confirm a call that cannot be made.
+	client, err := auth.NewClient(a)
+	if err != nil {
+		return err
+	}
 	if method != http.MethodGet {
 		if err := a.Confirm(cmd.Context(), "Send "+describe(method, path)+"?", o.yes, commandWithYes(a)); err != nil {
 			return err
 		}
-	}
-	client, err := auth.NewClient(a)
-	if err != nil {
-		return err
 	}
 	resp, err := client.Do(cmd.Context(), req)
 	if err != nil {
