@@ -227,14 +227,16 @@ func (r *Resolver) matchExistingEntity(ctx context.Context, companyID int64, end
 			break
 		}
 	}
+	// A matching VAT number or tax code beats any name, even an equal one.
 	var best map[string]any
-	bestScore := 0
+	bestScore, bestFiscal := 0, false
 	var bestReason *string
 	for _, k := range order {
 		c := byID[k]
 		score, reason := scoreEntityMatch(p, c)
-		if score > bestScore {
-			best, bestScore, bestReason = c, score, reason
+		fiscal := reason != nil && *reason != "name"
+		if (fiscal && !bestFiscal) || (fiscal == bestFiscal && score > bestScore) {
+			best, bestScore, bestFiscal, bestReason = c, score, fiscal, reason
 		}
 	}
 	if best == nil || bestScore < 80 {

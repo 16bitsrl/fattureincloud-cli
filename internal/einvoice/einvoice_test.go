@@ -586,3 +586,25 @@ func TestVATNumbersOfDifferentCountriesNeverMatch(t *testing.T) {
 		t.Errorf("Greek VAT: match %q", match)
 	}
 }
+
+// Final review: a name-only match and an exact VAT match both scored 100 and
+// the first one found won.
+func TestAFiscalIDMatchRanksAboveANameMatch(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasPrefix(r.URL.Query().Get("q"), "name") {
+			w.Write([]byte(`{"data":[{"id":4,"name":"Acme Tools S.p.A."},{"id":9,"name":"Acme Tools Italia","vat_number":"IT11111111111"}]}`))
+			return
+		}
+		w.Write([]byte(`{"data":[]}`))
+	}))
+	t.Cleanup(srv.Close)
+	r := &Resolver{API: &ficapi.Client{BaseURL: srv.URL, HTTP: srv.Client(), UserAgent: "test"}}
+	m, _, err := r.matchExistingEntity(context.Background(), 123, "suppliers", &Party{Name: "Acme Tools S.p.A.", VatNumber: "IT11111111111"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m == nil || toString(m.ID) != "9" || *m.MatchType != "vat_number" {
+		t.Errorf("match = %+v", m)
+	}
+}
