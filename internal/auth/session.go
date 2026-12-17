@@ -71,7 +71,7 @@ func NewTokenSource(a *app.App) (ficapi.TokenSource, error) {
 		return nil, app.ConfigError(err)
 	}
 	if !sess.SignedIn() {
-		return nil, app.NotSignedIn()
+		return nil, app.NotSignedInFor(sess)
 	}
 	return &storeTokens{a: a, st: st, sess: sess}, nil
 }

@@ -72,6 +72,14 @@ type Session struct {
 	// so a process can tell a renewed token from another person's sign-in.
 	SessionID string
 
+	// Unusable, when set, says why the sign-in recorded in auth.json cannot
+	// be used by this run (its tokens are not read), UnusableHint what to do.
+	Unusable, UnusableHint string
+
+	// keyringAccount is the keychain account the tokens were saved under
+	// ("" when written by a release candidate of fic 2.0).
+	keyringAccount string
+
 	extra map[string]json.RawMessage
 }
 
@@ -194,8 +202,8 @@ func (st *Store) Session() (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	sess := decodeSession(obj)
-	if sess.CredentialStore == StoreKeyring {
+	sess := st.decodeSession(obj)
+	if sess.CredentialStore == StoreKeyring && sess.Unusable == "" {
 		raw, err := st.kr.Get(st.account)
 		switch {
 		case errors.Is(err, ErrKeyringNotFound):
@@ -290,6 +298,10 @@ func (st *Store) writeSession(sess *Session) error {
 		set("scopes", nil)
 	}
 	set("session_id", nullIfEmpty(sess.SessionID))
+	delete(out, "keyring_account")
+	if sess.CredentialStore == StoreKeyring {
+		set("keyring_account", st.account)
+	}
 	delete(out, "access_token")
 	delete(out, "refresh_token")
 	delete(out, "client_secret")
@@ -367,7 +379,7 @@ func decodeSession(obj map[string]json.RawMessage) *Session {
 	for k, v := range obj {
 		switch k {
 		case "access_token", "refresh_token", "client_secret", "token_type", "expires_at",
-			"client_id", "user_name", "user_email", "scopes", "credential_store", "schema_version", "session_id":
+			"client_id", "user_name", "user_email", "scopes", "credential_store", "schema_version", "session_id", "keyring_account":
 		default:
 			s.extra[k] = v
 		}
@@ -381,6 +393,7 @@ func decodeSession(obj map[string]json.RawMessage) *Session {
 	s.UserEmail = str("user_email")
 	s.CredentialStore = str("credential_store")
 	s.SessionID = str("session_id")
+	s.keyringAccount = str("keyring_account")
 	if s.CredentialStore == "" {
 		s.CredentialStore = StoreFile // 1.x layout: tokens in the file
 	}
@@ -602,13 +615,37 @@ func (st *Store) Metadata() (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	return decodeSession(obj), nil
+	return st.decodeSession(obj), nil
+}
+
+// decodeSession decodes auth.json and marks a keychain sign-in this run
+// cannot use: with FIC_NO_KEYRING the keychain is never read, and tokens
+// saved under another keychain account (fic 2.0 release candidates used
+// "default" for every folder) may belong to another folder's sign-in.
+func (st *Store) decodeSession(obj map[string]json.RawMessage) *Session {
+	s := decodeSession(obj)
+	if s.CredentialStore != StoreKeyring {
+		return s
+	}
+	account := s.keyringAccount
+	if account == "" {
+		account = "default"
+	}
+	switch {
+	case st.opts.NoKeyring:
+		s.Unusable = "The sign-in is in the system keychain, which fic does not use while FIC_NO_KEYRING is set."
+		s.UnusableHint = "Sign in again with: FIC_NO_KEYRING=1 fic auth login, or unset FIC_NO_KEYRING"
+	case account != st.account:
+		s.Unusable = "The sign-in saved in " + st.paths.ConfigDir + " cannot be used: sign in again."
+		s.UnusableHint = "Run: fic auth login"
+	}
+	return s
 }
 
 // HasSignIn reports whether the metadata describes a sign-in (tokens in the
 // file, or a keychain sign-in recorded in auth.json).
 func (s *Session) HasSignIn() bool {
-	if s == nil {
+	if s == nil || s.Unusable != "" {
 		return false
 	}
 	if s.AccessToken != "" {

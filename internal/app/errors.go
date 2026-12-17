@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/16bitsrl/fattureincloud-cli/internal/config"
 )
 
 // Exit codes. They are part of the public contract: documented in `fic help
@@ -103,6 +105,15 @@ func InputRequired(hint, format string, args ...any) *Error {
 // NotSignedIn is the error for commands that need credentials.
 func NotSignedIn() *Error {
 	return &Error{Kind: KindUnauthenticated, Message: "Not signed in.", Hint: "Run: fic auth login"}
+}
+
+// NotSignedInFor is NotSignedIn for a stored sign-in sess: when one is
+// recorded but cannot be used, it says why.
+func NotSignedInFor(sess *config.Session) *Error {
+	if sess != nil && sess.Unusable != "" {
+		return &Error{Kind: KindUnauthenticated, Message: sess.Unusable, Hint: sess.UnusableHint}
+	}
+	return NotSignedIn()
 }
 
 // AsError converts any error into an *Error.

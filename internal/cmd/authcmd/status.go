@@ -69,7 +69,7 @@ user, permissions, expiry and "credential_store" are null.`,
 				return a.PrintJSON(out)
 			}
 			if !envToken && !sess.SignedIn() {
-				return &app.Error{Kind: app.KindUnauthenticated, Message: "Not signed in.", Hint: "Run: fic auth login"}
+				return app.NotSignedInFor(sess)
 			}
 			printStatus(a, st, sess, envToken, companyID, companyFrom)
 			return nil

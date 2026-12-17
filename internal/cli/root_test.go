@@ -166,7 +166,7 @@ func TestLogoutKeepsTheSignInWhenTheKeychainCannotBeCleared(t *testing.T) {
 	e := clitest.New(t)
 	dir := e.ConfigDir()
 	os.MkdirAll(dir, 0o700)
-	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","user_email":"m@example.com"}`), 0o600)
 	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT"}`)
 	e.Keyring.Fail = true
 	r := e.Run("auth", "logout")
@@ -282,7 +282,7 @@ func TestOverviewReflectsFICTokenAndFICCompanyID(t *testing.T) {
 	e := clitest.New(t)
 	dir := e.ConfigDir()
 	os.MkdirAll(dir, 0o700)
-	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"stored@example.com","user_name":"Stored"}`), 0o600)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","user_email":"stored@example.com","user_name":"Stored"}`), 0o600)
 	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"schema_version":1,"company_id":1}`), 0o600)
 	e.Keyring.Fail = true // the keychain must not be read
 	e.Vars["FIC_TOKEN"] = "env-token"

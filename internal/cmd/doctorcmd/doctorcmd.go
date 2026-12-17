@@ -202,7 +202,8 @@ func run(ctx context.Context, a *app.App) []Check {
 		}
 		token = sess.AccessToken
 	default:
-		d.add("signed_in", statusFail, "Run: fic auth login", "Not signed in.")
+		e := app.NotSignedInFor(md)
+		d.add("signed_in", statusFail, e.Hint, "%s", e.Message)
 	}
 
 	if envToken == "" && sess.SignedIn() {

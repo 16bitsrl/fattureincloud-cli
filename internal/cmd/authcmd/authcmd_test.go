@@ -577,7 +577,7 @@ func TestCompanyListMarksTheDefault(t *testing.T) {
 func TestStatusWithFICTokenReportsNothingOfTheStoredSignIn(t *testing.T) {
 	e := newEnv(t, &fakeAPI{})
 	os.MkdirAll(e.ConfigDir(), 0o700)
-	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"stored@example.com","scopes":["entity.clients:r"],"expires_at":1797580988,"client_id":"cid"}`), 0o600)
+	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","user_email":"stored@example.com","scopes":["entity.clients:r"],"expires_at":1797580988,"client_id":"cid"}`), 0o600)
 	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT","refresh_token":"RT"}`)
 	e.Keyring.Fail = true // the keychain must not be read
 	e.Vars["FIC_TOKEN"] = "env-token"
@@ -873,5 +873,48 @@ func TestGrantHintKeepsThePermissions(t *testing.T) {
 	r := e.Run("auth", "grant", "entity.clients:a", "entity.suppliers:a")
 	if r.Code != 1 || !strings.Contains(r.Stderr, "FIC_NO_KEYRING=1 fic auth grant entity.clients:a entity.suppliers:a") {
 		t.Fatalf("got %+v", r)
+	}
+}
+
+func TestASignInThatCannotBeUsedIsSignedOutEverywhere(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		setup func(e *clitest.Env)
+		hint  string
+	}{
+		{"release candidate folder", func(e *clitest.Env) {
+			// fic 2.0.0-rc kept every folder's tokens under "default".
+			e.Keyring.Set("default", `{"access_token":"someone-else"}`)
+			os.MkdirAll(e.ConfigDir(), 0o700)
+			os.WriteFile(authFile(e), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"rc@example.com","client_id":"cid"}`), 0o600)
+		}, "fic auth login"},
+		{"FIC_NO_KEYRING", func(e *clitest.Env) {
+			if r := e.Run("auth", "login"); r.Code != 0 {
+				t.Fatalf("login: %+v", r)
+			}
+			e.Vars["FIC_NO_KEYRING"] = "1"
+		}, "FIC_NO_KEYRING=1 fic auth login"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEnv(t, &fakeAPI{tokens: []tokenAnswer{granted("at", "rt")}})
+			var reached bool
+			e.Mux.HandleFunc("GET /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) { reached = true })
+			tc.setup(e)
+			if r := e.Run("--json"); !strings.Contains(r.Stdout, `"signed_in":false`) {
+				t.Errorf("overview: %+v", r)
+			}
+			if r := e.Run("auth", "status", "--json"); !strings.Contains(r.Stdout, `"authenticated":false`) {
+				t.Errorf("status --json: %+v", r)
+			}
+			if r := e.Run("auth", "status"); r.Code != 3 || !strings.Contains(r.Stderr, tc.hint) {
+				t.Errorf("status: %+v", r)
+			}
+			if r := e.Run("api", "list-clients", "--company-id", "42"); r.Code != 3 || !strings.Contains(r.Stderr, tc.hint) || reached {
+				t.Errorf("request: %+v (reached %v)", r, reached)
+			}
+			if r := e.Run("doctor"); !strings.Contains(r.Stdout, tc.hint) {
+				t.Errorf("doctor: %+v", r)
+			}
+		})
 	}
 }

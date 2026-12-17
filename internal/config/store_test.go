@@ -351,3 +351,77 @@ func TestKeyringAccountFollowsSymlinks(t *testing.T) {
 		t.Fatalf("the target of the default folder: %q", got)
 	}
 }
+
+func TestFICNoKeyringNeverReadsAKeychainSignIn(t *testing.T) {
+	kr := &countingKeyring{}
+	p := pathsFor(t, filepath.Join(t.TempDir(), "cfg"))
+	if err := openStore(t, p, kr, false).SaveSession(&config.Session{AccessToken: "AT", UserEmail: "m@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	kr.calls = nil
+	st := openStore(t, p, kr, true)
+	md, err := st.Metadata()
+	if err != nil || md.HasSignIn() {
+		t.Fatalf("metadata: %+v %v", md, err)
+	}
+	s, err := st.Session()
+	if err != nil || s.SignedIn() {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+	if !strings.Contains(s.Unusable, "FIC_NO_KEYRING") || !strings.Contains(s.UnusableHint, "FIC_NO_KEYRING=1 fic auth login") {
+		t.Fatalf("explanation: %q %q", s.Unusable, s.UnusableHint)
+	}
+	if len(kr.calls) != 0 {
+		t.Fatalf("keychain touched: %v", kr.calls)
+	}
+}
+
+func TestAReleaseCandidateSignInOfAnotherFolderMustBeRenewed(t *testing.T) {
+	// fic 2.0.0-rc kept the tokens of every folder under "default".
+	kr := &countingKeyring{}
+	kr.MemoryKeyring.Set("default", `{"access_token":"DEFAULT-AT"}`)
+	rcAuth := `{"schema_version":2,"credential_store":"keyring","user_email":"rc@example.com","client_id":"cid"}`
+	p := pathsFor(t, filepath.Join(t.TempDir(), "custom"))
+	os.MkdirAll(p.ConfigDir, 0o700)
+	os.WriteFile(p.AuthFile(), []byte(rcAuth), 0o600)
+	st := openStore(t, p, kr, false)
+	md, err := st.Metadata()
+	if err != nil || md.HasSignIn() {
+		t.Fatalf("metadata says signed in: %+v %v", md, err)
+	}
+	s, err := st.Session()
+	if err != nil || s.SignedIn() || !strings.Contains(s.UnusableHint, "fic auth login") {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+	for _, c := range kr.calls {
+		if c == "get default" {
+			t.Fatalf("read another folder's sign-in: %v", kr.calls)
+		}
+	}
+	// Signing in again makes it usable, and leaves "default" alone.
+	if err := st.SaveSession(&config.Session{AccessToken: "NEW", UserEmail: "rc@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := st.Session(); s.AccessToken != "NEW" || s.Unusable != "" {
+		t.Fatalf("after signing in: %+v", s)
+	}
+	if v, _ := kr.MemoryKeyring.Get("default"); v != `{"access_token":"DEFAULT-AT"}` {
+		t.Fatalf("default entry changed: %q", v)
+	}
+}
+
+func TestAReleaseCandidateSignInOfTheStandardFolderStillWorks(t *testing.T) {
+	home := t.TempDir()
+	p := config.ResolvePaths(env(map[string]string{"HOME": home}), "linux")
+	kr := &config.MemoryKeyring{}
+	kr.Set("default", `{"access_token":"AT"}`)
+	os.MkdirAll(p.ConfigDir, 0o700)
+	os.WriteFile(p.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
+	st := openStore(t, p, kr, false)
+	if md, _ := st.Metadata(); !md.HasSignIn() {
+		t.Fatalf("metadata: %+v", md)
+	}
+	if s, err := st.Session(); err != nil || s.AccessToken != "AT" {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+}
