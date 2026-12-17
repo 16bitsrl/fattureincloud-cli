@@ -407,10 +407,24 @@ func (st *Store) writeSession(sess *Session) error {
 	// The keychain first: a 1.x file being moved is still unversioned, so
 	// other runs wait for the move. Until auth.json is saved the two session
 	// ids differ, and the tokens are used by no one.
+	prev, prevErr := st.kr.Get(st.account)
+	if prevErr != nil && !errors.Is(prevErr, ErrKeyringNotFound) {
+		return prevErr
+	}
 	if err := st.kr.Set(st.account, string(mustJSON(sec))); err != nil {
 		return err
 	}
-	return writeObject(st.paths.AuthFile(), out, 0o600)
+	if err := writeObject(st.paths.AuthFile(), out, 0o600); err != nil {
+		// Put the previous entry back, so the sign-in auth.json still
+		// names keeps working.
+		if prevErr != nil {
+			_ = st.kr.Delete(st.account)
+		} else {
+			_ = st.kr.Set(st.account, prev)
+		}
+		return err
+	}
+	return nil
 }
 
 // ClearSession forgets the sign-in (keychain entry and auth.json).

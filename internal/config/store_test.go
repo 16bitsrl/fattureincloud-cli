@@ -531,7 +531,7 @@ func TestAReleaseCandidateSignInNeverUsesTheEntryOfANewerSignIn(t *testing.T) {
 	}
 }
 
-func TestASignInWhoseFileCannotBeSavedLeavesNoTokensOfIt(t *testing.T) {
+func TestASignInWhoseFileCannotBeSavedKeepsThePreviousOne(t *testing.T) {
 	kr := &config.MemoryKeyring{}
 	p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
 	st := openStore(t, p, kr, false)
@@ -545,7 +545,7 @@ func TestASignInWhoseFileCannotBeSavedLeavesNoTokensOfIt(t *testing.T) {
 		t.Skip("the folder stayed writable (running as root?)")
 	}
 	s, err := openStore(t, p, kr, false).Session()
-	if err != nil || s.AccessToken == "anna-at" {
+	if err != nil || s.AccessToken != "mario-at" || s.UserEmail != "mario@example.com" {
 		t.Fatalf("session: %+v %v", s, err)
 	}
 }
