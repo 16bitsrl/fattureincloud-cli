@@ -51,7 +51,8 @@ func importCmd(a *app.App) *cobra.Command {
 		Use:   "import PATH",
 		Short: "Import FatturaPA XML files (.xml or signed .p7m) as documents",
 		Long: `Import one FatturaPA XML file, or every .xml and .p7m file in a folder
-(recursively), by recreating each document in Fatture in Cloud.
+(recursively), by recreating each document in Fatture in Cloud. The XML
+inside a signed .p7m file is imported; the signature is not verified.
 
 The direction is detected from the XML: if your company is the seller the
 document becomes an issued invoice or credit note, if it is the buyer a

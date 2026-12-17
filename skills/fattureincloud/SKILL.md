@@ -33,7 +33,7 @@ If a command or flag described here is missing, run `fic --version` and `fic hel
 - **Never ask for, print or log secrets.** Do not ask the person to paste an access token or an OAuth client secret into the chat, and never put one on a command line. If they already have a token, they can run `fic auth login --with-token < token.txt` or `fic auth login --token-file PATH` themselves; in CI they set `FIC_TOKEN`.
 - **Use the default company.** `--company-id` is optional on every command: fic uses the company chosen with `fic company set` (or `FIC_COMPANY_ID`). Pass `--company-id` only when the person names another company; never change the default with `fic company set` unless they ask.
 - **Batch, do not loop.** `fic einvoice import` takes a whole folder; `--all` fetches every page in one command.
-- **After an unknown outcome, check before retrying.** Exit code 4 means the connection dropped during a write: look the record up (e.g. list the latest documents) before running the write again, or you may create a duplicate.
+- **After an unknown outcome, check before retrying.** Exit code 4 means a write may or may not have happened (the connection dropped, the API answered HTTP 408 or 5xx, or the answer to an import could not be read): look the record up (e.g. list the latest documents) before running the write again, or you may create a duplicate.
 - `-q` is `--quiet`. The Fatture in Cloud query filter is `--q` (two dashes).
 
 ## Exit codes
@@ -44,7 +44,7 @@ If a command or flag described here is missing, run `fic --version` and `fic hel
 | 1 | Failed: the API refused, not found, network error, quota, confirmation declined | Read `error.message` and `error.hint` on stderr; for 404 check ids and company; for a quota wait `retry_after_seconds` |
 | 2 | Usage: unknown command or flag, invalid value, or input needed without a terminal | Fix the command; the hint names the flag to add (e.g. `--yes` once the person agreed, `--exchange-rate`) |
 | 3 | Not signed in, sign-in expired, or a permission is missing | Run the command in the hint (`fic auth login` or `fic auth grant SCOPE`), show the person the link and code, then retry |
-| 4 | Outcome unknown (connection lost during a write) | Check in Fatture in Cloud whether it happened before running it again |
+| 4 | Outcome unknown: connection lost during a write, HTTP 408 or 5xx to a write, or an unreadable answer to a document created by `fic einvoice import` | Check in Fatture in Cloud whether it happened before running it again |
 | 5 | Partial: a batch where some items failed (report on stdout) | Read the report, fix or retry only the failed items |
 | 130 / 143 | Interrupted / terminated | Check state before running again |
 

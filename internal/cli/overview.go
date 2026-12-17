@@ -141,7 +141,8 @@ func helpTopics() []*cobra.Command {
        a terminal (the error names the flag to add, e.g. --yes)
   3    not signed in, sign-in expired, or a permission is missing
        (run the command in the hint: fic auth login / fic auth grant SCOPE)
-  4    the outcome is unknown (connection lost during a write): check in
+  4    the outcome is unknown (connection lost during a write, HTTP 408 or
+       5xx to a write, or an unreadable answer to an import): check in
        Fatture in Cloud before running it again
   5    partial: a batch where some items failed (report on stdout)
   130  interrupted (Ctrl-C)

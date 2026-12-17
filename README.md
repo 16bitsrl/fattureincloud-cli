@@ -152,7 +152,7 @@ Signing in needs a person: the agent runs `fic auth login` and shows you the lin
 | 1 | Failed: the API refused, network error, not found, confirmation declined |
 | 2 | Usage: unknown command or flag, invalid value, or input needed without a terminal (the error names the flag to add, e.g. `--yes`) |
 | 3 | Not signed in, sign-in expired, or a permission is missing (run the command in the hint) |
-| 4 | The outcome is unknown (connection lost during a write): check in Fatture in Cloud before running it again |
+| 4 | The outcome is unknown: the connection was lost during a write, the API answered HTTP 408 or 5xx to a write, or the answer to a document created by `fic einvoice import` could not be read. Check in Fatture in Cloud before running it again |
 | 5 | Partial: a batch where some items failed (report on stdout) |
 | 130 | Interrupted (Ctrl-C) |
 | 143 | Terminated (SIGTERM) |
@@ -193,7 +193,7 @@ fic einvoice import /absolute/path/to/fattura.xml.p7m --dry-run
 fic einvoice import /absolute/path/to/xml-dir --yes
 ```
 
-The import supports recap before creation, dry runs, `.xml` and `.xml.p7m` inputs, client/supplier matching, embedded attachment carry-over, automatic direction inference (issued/received/self-invoice), and structured mapping for supported e-invoice fields before falling back to `ei_raw`. If neither XML party matches the selected company, the import is rejected. The same document found twice in one run (for example an XML and its signed `.p7m`) is imported only once. With `--json` it prints a report with the outcome of every file (embedded attachments appear as name, size and sha256, not their content).
+The import supports recap before creation, dry runs, `.xml` and `.xml.p7m` inputs (the XML inside a `.p7m` is imported, its signature is not verified), client/supplier matching, embedded attachment carry-over, automatic direction inference (issued/received/self-invoice), and structured mapping for supported e-invoice fields before falling back to `ei_raw`. If neither XML party matches the selected company, the import is rejected. The same document found twice in one run (for example an XML and its signed `.p7m`) is imported only once. With `--json` it prints a report with the outcome of every file (embedded attachments appear as name, size and sha256, not their content).
 
 ## API coverage
 
