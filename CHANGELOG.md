@@ -76,6 +76,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - Secrets typed at a terminal (`--with-token`, `--client-secret-stdin`) are no longer shown on screen; with prompts off (`--no-input`, `FIC_NO_INPUT`, `CI`, `--json`) fic does not wait for one at the terminal but exits 2 with the command that reads it from a file
 - A server error (5xx) or rate limit (429) while signing in or renewing the sign-in exits 1 (`api_error` or `rate_limited`: try again) instead of 3 (sign in again), and `fic auth login` keeps waiting for the approval through it
 - When renewing the sign-in after a 401 fails for another reason (keychain, network, server error), fic reports that error instead of "The sign-in expired" (exit 3)
+- API and sign-in requests no longer follow a redirect to another site (they fail with exit code 1), so neither a token nor the sign-in credentials sent in a request body can reach it; sign-in credentials are sent only over https (or to this computer)
 - Deletes and sends check the sign-in before asking for confirmation: without one they exit 3 (sign in) instead of 2 (add `--yes`)
 - With `FIC_TOKEN` set, `fic --json` and `fic auth status --json` report `"token_from": "FIC_TOKEN"` and leave the stored user, permissions, expiry and `credential_store` null (since 2.0.0-rc.2 they showed the stored sign-in); `fic --json` reports the company in `FIC_COMPANY_ID`
 - `fic einvoice import` and `fic clients|suppliers|products search` refuse `--company-id 0` or a negative id (exit 2) instead of using the default company

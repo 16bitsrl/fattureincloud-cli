@@ -751,3 +751,15 @@ func TestCompanySetAndLoginOfferControlledCompanies(t *testing.T) {
 		t.Errorf("config: %v", cfg)
 	}
 }
+
+func TestRenewalNeverSendsTheRefreshTokenOverPlainHTTP(t *testing.T) {
+	e := newEnv(t, &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1")}})
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	e.Vars["FIC_API_BASE"] = "http://api.example.invalid"
+	r := e.Run("auth", "refresh", "--json")
+	if r.Code != 1 || jsonErr(t, r.Stderr)["kind"] != "config" {
+		t.Fatalf("got %+v", r)
+	}
+}

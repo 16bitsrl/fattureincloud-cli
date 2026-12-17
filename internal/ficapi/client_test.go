@@ -287,3 +287,50 @@ func TestARateLimitPausesEveryRequestOfTheClient(t *testing.T) {
 		t.Fatalf("waits %v, want the rest of the 2s pause", w.d)
 	}
 }
+
+func TestARedirectToAnotherOriginIsNotFollowed(t *testing.T) {
+	var elsewhere atomic.Int32
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		elsewhere.Add(1)
+		io.WriteString(w, `{"access_token":"stolen"}`)
+	}))
+	t.Cleanup(other.Close)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/same" {
+			io.WriteString(w, `{"data":{"ok":true}}`)
+			return
+		}
+		if r.URL.Path == "/here" {
+			http.Redirect(w, r, "/same", http.StatusFound)
+			return
+		}
+		http.Redirect(w, r, other.URL+"/oauth/token", http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(srv.Close)
+	c := &ficapi.Client{BaseURL: srv.URL, HTTP: app.NewHTTPClient(), UserAgent: "test", Tokens: fixedToken{}, MaxAttempts: 1}
+	for _, req := range []*ficapi.Request{
+		{Method: http.MethodPost, Path: "/oauth/token", JSON: map[string]string{"refresh_token": "RT", "client_secret": "CS"}, NoAuth: true, Secret: true},
+		{Method: http.MethodGet, Path: "/user/info"},
+	} {
+		_, err := c.Do(context.Background(), req)
+		if e := appError(t, err); e.Kind != app.KindAPI || !strings.Contains(e.Message, other.Listener.Addr().String()) {
+			t.Errorf("%s %s: %+v", req.Method, req.Path, e)
+		}
+	}
+	if n := elsewhere.Load(); n != 0 {
+		t.Fatalf("the other origin got %d requests", n)
+	}
+	// A redirect on the same origin is still followed.
+	resp, err := c.Do(context.Background(), &ficapi.Request{Method: http.MethodGet, Path: "/here"})
+	if err != nil || resp.Status != 200 {
+		t.Fatalf("same origin: %v %+v", err, resp)
+	}
+}
+
+func TestCredentialsAreNeverSentOverPlainHTTPToAnotherComputer(t *testing.T) {
+	c := &ficapi.Client{BaseURL: "http://api.example.invalid", HTTP: &http.Client{}, UserAgent: "test", MaxAttempts: 1}
+	_, err := c.Do(context.Background(), &ficapi.Request{Method: http.MethodPost, Path: "/oauth/token", JSON: map[string]string{"refresh_token": "RT"}, NoAuth: true, Secret: true})
+	if e := appError(t, err); e.Kind != app.KindConfig {
+		t.Fatalf("got %+v", e)
+	}
+}

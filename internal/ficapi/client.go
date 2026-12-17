@@ -76,6 +76,9 @@ type Request struct {
 	Accept string
 	// NoAuth skips the Authorization header.
 	NoAuth bool
+	// Secret marks a body that carries credentials (OAuth): it is sent only
+	// over https or to this computer.
+	Secret bool
 }
 
 // Response is the API answer.
@@ -341,24 +344,61 @@ func (c *Client) once(ctx context.Context, req *Request, token string) (*Respons
 	}
 	hreq.Header.Set("Accept", accept)
 	hreq.Header.Set("User-Agent", c.UserAgent)
+	plain := !strings.HasPrefix(u, "https://") && !isLocal(hreq.URL)
+	if req.Secret && plain {
+		return nil, &app.Error{Kind: app.KindConfig, Message: "Refusing to send the sign-in credentials over plain http."}
+	}
 	if token != "" {
-		if !strings.HasPrefix(u, "https://") && !isLocal(hreq.URL) {
+		if plain {
 			return nil, &app.Error{Kind: app.KindConfig, Message: "Refusing to send the access token over plain http."}
 		}
 		hreq.Header.Set("Authorization", "Bearer "+token)
 	}
 	c.debugf("%s %s", hreq.Method, hreq.URL.Redacted())
-	hresp, err := c.HTTP.Do(hreq)
+	// Redirects are followed only on the same origin: a request carries a
+	// token or credentials (in its body too, replayed by 307 and 308).
+	hc := *c.HTTP
+	hc.CheckRedirect = sameOrigin(c.HTTP.CheckRedirect)
+	hresp, err := hc.Do(hreq)
 	if err != nil {
 		return nil, &sendError{err}
 	}
 	defer hresp.Body.Close()
+	if loc, err := hresp.Location(); err == nil && hresp.StatusCode >= 300 && hresp.StatusCode < 400 && !sameURLOrigin(loc, hresp.Request.URL) {
+		return nil, &app.Error{
+			Kind:    app.KindAPI,
+			Message: fmt.Sprintf("%s %s was redirected to another site (%s): fic does not follow it.", hreq.Method, req.Path, loc.Host),
+			Hint:    "Check FIC_API_BASE and your proxy settings.",
+			Status:  hresp.StatusCode,
+		}
+	}
 	data, err := io.ReadAll(io.LimitReader(hresp.Body, 256<<20))
 	if err != nil {
 		return nil, &sendError{err}
 	}
 	c.debugf("→ HTTP %d (%d bytes)", hresp.StatusCode, len(data))
 	return &Response{Status: hresp.StatusCode, Header: hresp.Header, Body: data}, nil
+}
+
+// sameOrigin wraps a redirect policy so that a redirect to another scheme,
+// host or port is not followed: the redirect answer is returned instead.
+func sameOrigin(next func(*http.Request, []*http.Request) error) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if !sameURLOrigin(req.URL, via[0].URL) {
+			return http.ErrUseLastResponse
+		}
+		if next != nil {
+			return next(req, via)
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+}
+
+func sameURLOrigin(a, b *url.URL) bool {
+	return a.Scheme == b.Scheme && a.Host == b.Host
 }
 
 func isLocal(u *url.URL) bool {

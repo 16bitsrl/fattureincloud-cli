@@ -205,7 +205,7 @@ func PostToken(ctx context.Context, a *app.App, body map[string]string) (*TokenR
 	c.MaxAttempts = 1
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	resp, err := c.Do(ctx, &ficapi.Request{Method: http.MethodPost, Path: "/oauth/token", JSON: body, NoAuth: true})
+	resp, err := c.Do(ctx, &ficapi.Request{Method: http.MethodPost, Path: "/oauth/token", JSON: body, NoAuth: true, Secret: true})
 	if err != nil {
 		return nil, err
 	}
