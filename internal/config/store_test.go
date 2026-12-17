@@ -454,3 +454,22 @@ func TestThe1xCleanupRemovesOnlyItsOwnFiles(t *testing.T) {
 		t.Fatal("the empty 1.x cache folder was kept")
 	}
 }
+
+func TestA1xSignInAfterTheMoveReplacesTheKeychainOne(t *testing.T) {
+	home := t.TempDir()
+	p := config.ResolvePaths(env(map[string]string{"HOME": home}), "linux")
+	kr := &config.MemoryKeyring{}
+	kr.Set("default", `{"access_token":"mario-at","refresh_token":"mario-rt"}`)
+	os.MkdirAll(p.ConfigDir, 0o700)
+	// fic 1.x signed in as Anna on top of the moved file, keeping its keys.
+	os.WriteFile(p.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","session_id":"mario","user_email":"anna@example.com","access_token":"anna-at","refresh_token":"anna-rt","expires_in":86400}`), 0o600)
+	st := openStore(t, p, kr, false)
+	s, err := st.Session()
+	if err != nil || s.AccessToken != "anna-at" || s.RefreshToken != "anna-rt" || s.UserEmail != "anna@example.com" || s.SessionID == "" || s.SessionID == "mario" {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+	raw, _ := os.ReadFile(p.AuthFile())
+	if strings.Contains(string(raw), "anna-at") || strings.Contains(string(raw), "expires_in") {
+		t.Fatalf("auth.json still holds the tokens: %s", raw)
+	}
+}

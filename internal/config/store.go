@@ -149,7 +149,7 @@ func (st *Store) migrate() error {
 	if err != nil || !exists {
 		return err
 	}
-	if _, versioned := obj["schema_version"]; versioned {
+	if !needsMigration(obj) {
 		return nil
 	}
 	lock, err := st.LockAuth()
@@ -162,7 +162,7 @@ func (st *Store) migrate() error {
 	if err != nil || !exists {
 		return err
 	}
-	if _, versioned := obj["schema_version"]; versioned {
+	if !needsMigration(obj) {
 		return nil
 	}
 	sess := decodeSession(obj)
@@ -189,6 +189,17 @@ func (st *Store) migrate() error {
 		st.opts.Notice("Your sign-in moved to the system keychain: fic 1.x, if still installed, is now signed out.")
 	}
 	return nil
+}
+
+// needsMigration reports whether auth.json was last written by fic 1.x: it
+// has no schema version, or fic 1.x signed in again after the move and left
+// its tokens in a file whose sign-in is in the keychain.
+func needsMigration(obj map[string]json.RawMessage) bool {
+	if _, versioned := obj["schema_version"]; !versioned {
+		return true
+	}
+	s := decodeSession(obj)
+	return s.CredentialStore == StoreKeyring && s.AccessToken != ""
 }
 
 // removeRegular removes path when it is a regular file.

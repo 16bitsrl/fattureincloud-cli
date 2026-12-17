@@ -4,12 +4,6 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning from `1.0.1` onward.
 
-## [2.0.0-rc.2] - 2026-12-17
-
-Release candidate of fic 2.0, for testing: `fic upgrade` and the update notice of 1.x do not offer it. Install it with `curl -fsSL https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/go-rewrite/install.sh | FIC_VERSION=2.0.0-rc.2 sh` (or `fic upgrade 2.0.0-rc.2` from 2.x). The changes are listed under 2.0.0 below.
-
-If you tested an earlier release candidate with `FIC_CONFIG_DIR` (or `XDG_CONFIG_HOME`) pointing at another folder, sign in again there with `fic auth login`: each folder now keeps its own sign-in, and one saved by an earlier release candidate outside the standard folder cannot be told apart from another folder's.
-
 ## [2.0.0] - Unreleased
 
 fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milliseconds instead of half a second, with the same commands, the same config folder and the same API coverage. Upgrade with `fic upgrade`; Composer users with `composer global update 16bitsrl/fattureincloud-cli` (then, to drop PHP, `composer global remove 16bitsrl/fattureincloud-cli` and the one-line installer).
@@ -89,6 +83,12 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic einvoice import` of a self-invoice where your company is the buyer (TD16-TD19 reverse charge and the other self-invoice types) uses the seller as counterparty, looked up among the suppliers and sent with its data from the XML; 1.x and 2.0 sent your own company as the counterparty
 - `fic einvoice import` imports a line with a discount or surcharge (`ScontoMaggiorazione`) at its effective unit price (line total / quantity) and says so in the plan, from a difference of one cent: 1.x and 2.0 sent the undiscounted price, so the created document did not match the XML total
 - The `fic einvoice import --json` report lists embedded attachments as name, size and sha256 (in `documents[].attachments`; `[omitted]` in the payload's `ei_raw`) instead of repeating their base64 content three times, and never shows the attachment upload token
+
+## [2.0.0-rc.2] - 2026-12-17
+
+Release candidate of fic 2.0, for testing: `fic upgrade` and the update notice of 1.x do not offer it. Install it with `curl -fsSL https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/go-rewrite/install.sh | FIC_VERSION=2.0.0-rc.2 sh` (or `fic upgrade 2.0.0-rc.2` from 2.x). The changes are listed under 2.0.0 below.
+
+If you tested an earlier release candidate with `FIC_CONFIG_DIR` (or `XDG_CONFIG_HOME`) pointing at another folder, sign in again there with `fic auth login`: each folder now keeps its own sign-in, and one saved by an earlier release candidate outside the standard folder cannot be told apart from another folder's.
 
 ## [1.4.2] - 2026-12-17
 
