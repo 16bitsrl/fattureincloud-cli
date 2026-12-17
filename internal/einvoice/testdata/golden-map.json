@@ -451,7 +451,7 @@
                             "description": "Mouse, Optical",
                             "qty": 1.0,
                             "measure": "Unit(s)",
-                            "net_price": 10.0,
+                            "net_price": 9.0,
                             "vat": {
                                 "id": 7,
                                 "value": 22,
@@ -644,7 +644,9 @@
                 "recognized_references": 0,
                 "recognition_status": "partial"
             },
-            "warnings": []
+            "warnings": [
+                "Line 1 (Mouse, Optical) has a discount or surcharge: it is imported at the unit price 9 (line total 9 for quantity 1) instead of the XML unit price 10."
+            ]
         },
         "received": {
             "payload": {
@@ -670,7 +672,7 @@
                             "description": "Mouse, Optical",
                             "qty": 1.0,
                             "measure": "Unit(s)",
-                            "net_price": 10.0,
+                            "net_price": 9.0,
                             "vat": {
                                 "id": 7,
                                 "value": 22,
@@ -855,7 +857,9 @@
                 "recognized_references": 0,
                 "recognition_status": "partial"
             },
-            "warnings": []
+            "warnings": [
+                "Line 1 (Mouse, Optical) has a discount or surcharge: it is imported at the unit price 9 (line total 9 for quantity 1) instead of the XML unit price 10."
+            ]
         }
     },
     "IT06363391001_00001.xml": {

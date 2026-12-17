@@ -50,7 +50,7 @@ The dry run should surface recognition details such as whether the selected comp
 
 ## Mapping strategy
 
-- line items become `items_list`
+- line items become `items_list`; a line with a discount or surcharge (`ScontoMaggiorazione`, or a `PrezzoTotale` that is not quantity × `PrezzoUnitario`) is imported at its effective unit price (`PrezzoTotale` / quantity), with a warning in the plan
 - payment deadlines become `payments_list`
 - the buyer or seller becomes the counterparty depending on import direction
 - a self-invoice (`TD16`-`TD19` reverse charge, and the other self-invoice types) where the selected company is the buyer is imported as an issued `self_supplier_invoice` whose counterparty is the seller: it is looked up among the suppliers and sent with the seller's data from the XML (not linked by id), without the XML recipient code and PEC, which are the company's own

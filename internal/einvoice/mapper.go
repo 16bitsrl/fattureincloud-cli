@@ -88,7 +88,8 @@ func Map(inv *Invoice, direction string, vatTypes, paymentMethods []map[string]a
 
 	var items []any
 	recognized := 0
-	for _, it := range inv.Items {
+	for i, it := range inv.Items {
+		price := effectivePrice(i+1, it, &warnings)
 		vat := matchVatType(it.VatRate, it.VatNature, vatTypes)
 		_, hasID := vat.Get("id")
 		if hasID {
@@ -103,7 +104,7 @@ func Map(inv *Invoice, direction string, vatTypes, paymentMethods []map[string]a
 			"description", it.Description,
 			"qty", it.Qty,
 			"measure", it.Measure,
-			"net_price", fv(it.NetPrice),
+			"net_price", fv(price),
 			"vat", vat,
 			"ei_raw", it.Raw,
 		))
@@ -241,6 +242,23 @@ func Map(inv *Invoice, direction string, vatTypes, paymentMethods []map[string]a
 		Summary:  sum,
 		Warnings: uniqueNonEmpty(append(warnings, identity.Warnings...)),
 	}, nil
+}
+
+// effectivePrice is the unit price to send for line n. When the XML line
+// total is not quantity × unit price (ScontoMaggiorazione discounts or
+// surcharges), the line total divided by the quantity is sent instead, with
+// a warning, so the document total matches the XML.
+func effectivePrice(n int, it Item, warnings *[]string) *float64 {
+	if it.NetPrice == nil || it.LineTotal == nil || it.Qty == 0 {
+		return it.NetPrice
+	}
+	if math.Abs(*it.NetPrice*it.Qty-*it.LineTotal) <= 0.01 {
+		return it.NetPrice
+	}
+	price := phpRound(*it.LineTotal/it.Qty, 8)
+	*warnings = append(*warnings, fmt.Sprintf("Line %d (%s) has a discount or surcharge: it is imported at the unit price %s (line total %s for quantity %s) instead of the XML unit price %s.",
+		n, it.Name, phpFloatString(price), phpFloatString(*it.LineTotal), phpFloatString(it.Qty), phpFloatString(*it.NetPrice)))
+	return &price
 }
 
 func uniqueNonEmpty(list []string) []string {
