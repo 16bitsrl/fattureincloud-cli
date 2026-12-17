@@ -9,9 +9,12 @@
  * release's checksums.txt), then runs it with the same arguments, input,
  * output and exit code.
  *
- * Installed with Composer, the native fic goes to ~/.local/bin/fic
- * (%LOCALAPPDATA%\fic\bin\fic.exe on Windows; FIC_INSTALL_DIR changes it).
- * As the 1.x "fic" download, this file replaces itself with the native fic.
+ * The native fic goes to ~/.local/bin/fic (%LOCALAPPDATA%\fic\bin\fic.exe
+ * on Windows; FIC_INSTALL_DIR changes it) and this file stays a launcher.
+ * Only as the 1.x "fic" download, an executable file not named *.phar in a
+ * folder it can write, this file replaces itself with the native fic: a
+ * *.phar or a file that is not executable is run with php, so it must stay
+ * PHP (php would print a native binary as text).
  *
  * Needs PHP 8.2 with the openssl extension, nothing else.
  *
@@ -64,11 +67,16 @@ function main(array $argv): int
     }
 
     // Shown on the first run without --json.
-    if ($composer && empty($state['noticed']) && ! jsonMode()) {
+    if (! sameFile($bin, $self) && empty($state['noticed']) && ! jsonMode()) {
         $dir = dirname($bin);
-        notice("fic: fic is now a native program, installed in {$bin}. Composer is no longer needed:\n"
-            ."fic:   composer global remove 16bitsrl/fattureincloud-cli\n"
-            ."fic: then make sure {$dir} is in your PATH (or reinstall with: ".installer().").\n");
+        if ($composer) {
+            notice("fic: fic is now a native program, installed in {$bin}. Composer is no longer needed:\n"
+                ."fic:   composer global remove 16bitsrl/fattureincloud-cli\n"
+                ."fic: then make sure {$dir} is in your PATH (or reinstall with: ".installer().").\n");
+        } else {
+            notice("fic: fic is now a native program, installed in {$bin}. PHP is no longer needed:\n"
+                ."fic: make sure {$dir} is in your PATH, run fic from there and delete {$self}.\n");
+        }
         $state['noticed'] = true;
         writeState($stateFile, $state);
     }
@@ -157,7 +165,10 @@ function targetPath(string $self, bool $composer, bool $windows): string
     if (is_string($dir) && $dir !== '') {
         return rtrim($dir, '/\\').DIRECTORY_SEPARATOR.$name;
     }
-    if (! $composer && ! $windows && is_writable(dirname($self))) {
+    // Replace this file only when it can run by itself: a *.phar or a file
+    // that is not executable is run with php, so it must stay a PHP script.
+    if (! $composer && ! $windows && is_writable(dirname($self)) && is_executable($self)
+        && ! str_ends_with(strtolower($self), '.phar')) {
         return $self;
     }
     if ($windows) {

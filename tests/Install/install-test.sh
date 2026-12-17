@@ -258,4 +258,32 @@ shim 9.9.9 "$WORK/phar/bin/fic"
 [ "$(head -c 2 "$WORK/phar/bin/fic")" != "#!" ] || fail "the shim did not replace itself"
 [ "$("$WORK/phar/bin/fic" --version)" = "fic 9.9.9" ] || fail "replaced binary does not run"
 
+# Run with php, a launcher must stay PHP: php would print a native binary as
+# text. It installs the native fic in the standard place and says where.
+# $1 is the launcher, $2 its home folder.
+assert_stays_launcher() {
+    for run in 1 2; do
+        HOME="$2" FIC_STATE_DIR="$2/state" php "$1" --version > "$WORK/shim.out" 2> "$WORK/shim.err" ||
+            { cat "$WORK/shim.err"; fail "php $1 (run $run)"; }
+        [ "$(cat "$WORK/shim.out")" = "fic 9.9.9" ] || fail "php $1 (run $run) stdout: $(head -c 200 "$WORK/shim.out")"
+        [ "$(head -c 2 "$1")" = "#!" ] || fail "php $1 (run $run) replaced the launcher"
+        if [ $run = 1 ]; then
+            grep -q "installed in $2/.local/bin/fic" "$WORK/shim.err" || fail "php $1: no notice of the native fic: $(cat "$WORK/shim.err")"
+        else
+            [ ! -s "$WORK/shim.err" ] || fail "php $1 (run $run) printed on stderr: $(cat "$WORK/shim.err")"
+        fi
+    done
+    [ "$("$2/.local/bin/fic" --version)" = "fic 9.9.9" ] || fail "native fic of $1 does not run"
+    assert_clean "$2/.local/bin"
+}
+
+echo "== 1.x PHAR named fic.phar, run with php twice: stays a launcher"
+shim 9.9.9 "$WORK/phar2/fic.phar"
+assert_stays_launcher "$WORK/phar2/fic.phar" "$WORK/home-phar2"
+
+echo "== 1.x PHAR copy that is not executable, run with php twice: stays a launcher"
+shim 9.9.9 "$WORK/phar3/fic"
+chmod 644 "$WORK/phar3/fic"
+assert_stays_launcher "$WORK/phar3/fic" "$WORK/home-phar3"
+
 echo "OK"

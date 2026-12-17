@@ -43,7 +43,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 ### Changed
 
 - The 1.x names with a colon (`auth:login`, `api:list-clients`, `install-skill`) keep working until fic 3.0, with a reminder of the new name
-- `fic upgrade` from 1.x installs the 2.0 binary; with Composer, `builds/fic` is now a small launcher that installs the native binary (checksum verified) and runs it; with `--json` it prints no notices and reports a failure as one JSON error, and it downloads only over https
+- `fic upgrade` from 1.x installs the 2.0 binary; with Composer, `builds/fic` is now a small launcher that installs the native binary (checksum verified) and runs it; with `--json` it prints no notices and reports a failure as one JSON error, and it downloads only over https. The 1.x `fic` PHAR download replaces itself with the native fic only when it is an executable file not named `*.phar`; named `*.phar` (run as `php fic.phar`) or not executable, it stays a launcher, installs the native fic in `~/.local/bin/fic` and says where on its first run
 - The default company is used when `--company-id` is missing, so commands no longer fail asking for it
 - Settings, state and cache follow the usual folders: state (update check, installed skills) in `~/.local/state/fattureincloud-cli`; on Windows the config moves to `%AppData%\fattureincloud-cli` by itself
 - The update check runs in the background and never delays a command
