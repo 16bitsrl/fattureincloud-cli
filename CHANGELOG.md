@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning from `1.0.1` onward.
 
+## [2.0.0-rc.1] - 2026-12-17
+
+Release candidate of fic 2.0, for testing: `fic upgrade` and the update notice of 1.x do not offer it. Install it with `curl -fsSL https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/go-rewrite/install.sh | FIC_VERSION=2.0.0-rc.1 sh` (or `fic upgrade 2.0.0-rc.1` from 2.x). The changes are listed under 2.0.0 below.
+
 ## [2.0.0] - Unreleased
 
 fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milliseconds instead of half a second, with the same commands, the same config folder and the same API coverage. Upgrade with `fic upgrade`; Composer users with `composer global update 16bitsrl/fattureincloud-cli` (then, to drop PHP, `composer global remove 16bitsrl/fattureincloud-cli` and the one-line installer).
