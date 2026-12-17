@@ -177,3 +177,31 @@ func TestDoctorWithAnExpiredRenewableTokenSaysItIsRenewed(t *testing.T) {
 		t.Errorf("auth.json changed: %s", data)
 	}
 }
+
+func TestDoctorChecksThe1xFolderItReadsOnWindows(t *testing.T) {
+	e := clitest.New(t)
+	serve(e, time.Now())
+	home := e.Vars["HOME"]
+	delete(e.Vars, "FIC_CONFIG_DIR")
+	e.GOOS = "windows"
+	e.Vars["USERPROFILE"] = home
+	e.Vars["APPDATA"] = filepath.Join(home, "AppData", "Roaming")
+	e.Vars["LOCALAPPDATA"] = filepath.Join(home, "AppData", "Local")
+	// Only the 1.x folder exists, with a damaged sign-in.
+	legacy := filepath.Join(home, ".config", "fattureincloud-cli")
+	os.MkdirAll(legacy, 0o700)
+	os.WriteFile(filepath.Join(legacy, "auth.json"), []byte("{"), 0o600)
+
+	rep, r := doctor(t, e)
+	if r.Code != 1 || rep.status("auth_file") != "fail" {
+		t.Fatalf("got %+v", rep)
+	}
+	for _, c := range rep.Checks {
+		if c.Name == "auth_file" && !strings.Contains(c.Message, legacy) {
+			t.Errorf("auth_file does not name the 1.x file: %+v", c)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(home, "AppData")); !os.IsNotExist(err) {
+		t.Error("doctor created the new folder")
+	}
+}

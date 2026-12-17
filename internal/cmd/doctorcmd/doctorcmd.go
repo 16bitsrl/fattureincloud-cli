@@ -117,6 +117,12 @@ func (d *doctor) add(name, status, hint, format string, args ...any) {
 func run(ctx context.Context, a *app.App) []Check {
 	d := &doctor{a: a}
 	p := a.Paths()
+	// The store opened for doctor reads nothing yet, but picks the folder:
+	// a 1.x folder not moved yet is read where it is (Windows).
+	st, storeErr := a.Store()
+	if storeErr == nil {
+		p = st.Paths()
+	}
 	d.add("version", statusOK, "", "fic %s (%s/%s)", a.Version, runtime.GOOS, runtime.GOARCH)
 
 	// Folder and files, read directly: a damaged file must be reported, and
@@ -141,16 +147,20 @@ func run(ctx context.Context, a *app.App) []Check {
 	if !filesOK {
 		return d.checks
 	}
-	st, err := a.Store()
-	if err != nil {
-		e := app.AsError(err)
+	if storeErr != nil {
+		e := app.AsError(storeErr)
 		d.add("config_file", statusFail, e.Hint, "%s", e.Message)
 		return d.checks
 	}
 
 	// Credentials.
 	envToken := a.Env("FIC_TOKEN")
-	md, _ := st.Metadata()
+	md, err := st.Metadata()
+	if err != nil {
+		e := app.ConfigError(err)
+		d.add("auth_file", statusFail, e.Hint, "%s", e.Message)
+		return d.checks
+	}
 	var sess *config.Session
 	switch {
 	case md.CredentialStore == config.StoreKeyring && md.HasSignIn():

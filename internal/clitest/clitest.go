@@ -29,7 +29,10 @@ type Env struct {
 	// TTY makes stdin, stdout and stderr look like terminals.
 	TTY     bool
 	Version string
-	Now     func() time.Time
+	// GOOS is the operating system fic believes it runs on ("linux" when
+	// empty), e.g. "windows" to test its folders.
+	GOOS string
+	Now  func() time.Time
 	// Browser records URLs the CLI tried to open.
 	Browser []string
 	// OnBrowser, when set, is called with each URL the CLI opens (e.g. to
@@ -87,6 +90,9 @@ func (e *Env) RunStdin(stdin string, args ...string) Result {
 		a.Keyring = e.Keyring
 		a.InTTY, a.OutTTY, a.ErrTTY = e.TTY, e.TTY, e.TTY
 		a.GOOS = "linux"
+		if e.GOOS != "" {
+			a.GOOS = e.GOOS
+		}
 		if e.Now != nil {
 			a.Now = e.Now
 		}
