@@ -89,3 +89,19 @@ func TestDevicePollerGivesUpWhenTheCodeExpires(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestDevicePollerStopsAtARedirectToAnotherSite(t *testing.T) {
+	polls := 0
+	a := testApp(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		polls++
+		http.Redirect(w, r, "https://elsewhere.example/oauth/token", http.StatusTemporaryRedirect)
+	}))
+	now := time.Unix(1_000_000, 0)
+	p := &DevicePoller{A: a, ClientID: "cid", Code: &DeviceCode{DeviceCode: "dc", ExpiresIn: 60},
+		Now:   func() time.Time { return now },
+		Sleep: func(_ context.Context, d time.Duration) error { now = now.Add(d); return nil }}
+	_, err := p.Poll(context.Background())
+	if e := app.AsError(err); e == nil || !strings.Contains(e.Message, "another site") || polls != 1 {
+		t.Fatalf("got %v after %d polls", err, polls)
+	}
+}

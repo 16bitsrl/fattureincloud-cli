@@ -118,8 +118,9 @@ func (p *DevicePoller) Poll(ctx context.Context) (*TokenResponse, error) {
 		if !errors.As(err, &e) {
 			return nil, err
 		}
-		if e.Kind == app.KindNetwork || e.Kind == app.KindUnknownOutcome || e.Kind == app.KindAPI {
-			// Temporary (a 5xx): the code is still valid, keep polling.
+		if e.Kind == app.KindNetwork || e.Kind == app.KindUnknownOutcome || (e.Kind == app.KindAPI && e.Status >= 500) {
+			// Temporary (connection, 5xx): the code is still valid, keep
+			// polling. Anything else (a refused redirect) stops at once.
 			p.A.Debugf("polling for the sign-in: %v", err)
 			continue
 		}
