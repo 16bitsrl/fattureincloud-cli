@@ -203,8 +203,12 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 				continue
 			}
 			// The token source knows the right fix (e.g. FIC_TOKEN rejected).
-			if e, ok := err.(*app.Error); ok && e.Kind == app.KindUnauthenticated {
-				e.Status = resp.Status
+			// Any other failure of the renewal (keychain, lock, network, a
+			// server error) is the real problem, not an expired sign-in.
+			if e, ok := err.(*app.Error); ok {
+				if e.Kind == app.KindUnauthenticated {
+					e.Status = resp.Status
+				}
 				return nil, e
 			}
 		}

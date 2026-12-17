@@ -664,3 +664,19 @@ func jsonErr(t *testing.T, stderr string) map[string]any {
 	}
 	return env.Error
 }
+
+func TestAFailedRenewalAfterA401ShowsTheRealError(t *testing.T) {
+	f := &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1"), {503, `{}`}}}
+	e := newEnv(t, f)
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	e.Mux.HandleFunc("GET /c/42/entities/clients/1", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(401)
+		io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+	})
+	r := e.Run("api", "get-client", "--client-id", "1", "--json")
+	if r.Code != 1 || strings.Contains(r.Stderr, "expired") || jsonErr(t, r.Stderr)["kind"] != "api_error" {
+		t.Fatalf("got %+v", r)
+	}
+}
