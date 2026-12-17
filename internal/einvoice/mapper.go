@@ -252,7 +252,8 @@ func effectivePrice(n int, it Item, warnings *[]string) *float64 {
 	if it.NetPrice == nil || it.LineTotal == nil || it.Qty == 0 {
 		return it.NetPrice
 	}
-	if math.Abs(*it.NetPrice*it.Qty-*it.LineTotal) <= 0.01 {
+	// Equal at currency precision: less than half a cent apart.
+	if math.Abs(*it.NetPrice*it.Qty-*it.LineTotal) < 0.005 {
 		return it.NetPrice
 	}
 	price := phpRound(*it.LineTotal/it.Qty, 8)

@@ -542,3 +542,19 @@ func TestLineDiscountsAreSentAsTheEffectiveUnitPrice(t *testing.T) {
 		t.Errorf("warnings = %q", m.Warnings)
 	}
 }
+
+// Final review A7: a one-cent discount was below the 0.01 threshold.
+func TestAOneCentDiscountIsSentAsTheEffectiveUnitPrice(t *testing.T) {
+	inv := fixture(t, "basic-v2025.xml")
+	inv.Items[0].Qty, inv.Items[0].NetPrice, inv.Items[0].LineTotal = 1, fp(10), fp(9.99)
+	m, err := Map(inv, Issued, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := roundTrip(t, m.Data())["items_list"].([]any)[0].(map[string]any)["net_price"]; p != 9.99 {
+		t.Errorf("net_price = %v, want 9.99", p)
+	}
+	if len(m.Warnings) == 0 || !strings.HasPrefix(m.Warnings[0], "Line 1 ") {
+		t.Errorf("warnings = %q", m.Warnings)
+	}
+}
