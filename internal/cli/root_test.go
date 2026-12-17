@@ -153,3 +153,13 @@ func TestLogoutKeepsTheSignInWhenTheKeychainCannotBeCleared(t *testing.T) {
 		t.Fatalf("auth.json removed although the keychain still holds the tokens")
 	}
 }
+
+func TestWithoutSignInAndCompanyTheSignInComesFirst(t *testing.T) {
+	e := clitest.New(t)
+	for _, args := range [][]string{{"api", "get-client", "--client-id", "1"}, {"clients", "search", "rossi"}} {
+		r := e.Run(args...)
+		if r.Code != 3 || !strings.Contains(r.Stderr, "fic auth login") {
+			t.Fatalf("%v: got %+v", args, r)
+		}
+	}
+}

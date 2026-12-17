@@ -252,5 +252,9 @@ func ResolveCompany(a *app.App, flagValue int64) (int64, error) {
 	if id > 0 {
 		return id, nil
 	}
+	// Choosing a company needs a sign-in: ask for that first.
+	if _, err := NewTokenSource(a); err != nil {
+		return 0, err
+	}
 	return 0, app.InputRequired("Pass --company-id ID, or choose a default with: fic company set", "No company selected.")
 }
