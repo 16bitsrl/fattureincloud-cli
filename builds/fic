@@ -14,6 +14,9 @@
  * As the 1.x "fic" download, this file replaces itself with the native fic.
  *
  * Needs PHP 8.2 with the openssl extension, nothing else.
+ *
+ * With --json among the arguments it prints no notices, and a failure is one
+ * JSON error object on stderr, as the native fic does.
  */
 
 namespace FattureInCloud\Shim;
@@ -26,14 +29,15 @@ const MAX_DOWNLOAD = 209715200;
 
 function main(array $argv): int
 {
+    jsonMode(wantsJson(array_slice($argv, 1)));
     if (PHP_VERSION_ID < 80200) {
-        return fail('fic needs PHP 8.2 or later to start. Install the standalone fic instead: '.installer());
+        return fail('fic needs PHP 8.2 or later to start.', 'Install the standalone fic instead: '.installer());
     }
 
     // The native fic never runs this script: being here twice means the
     // "native" file is this script again, or another script.
     if (getenv('FIC_SHIM_ACTIVE') === '1') {
-        return fail('fic could not start: the native fic points back to a PHP script. Reinstall it with: '.installer());
+        return fail('fic could not start: the native fic points back to a PHP script.', 'Reinstall it with: '.installer());
     }
 
     $windows = PHP_OS_FAMILY === 'Windows';
@@ -52,16 +56,17 @@ function main(array $argv): int
         clearstatcache();
         $state = ['path' => $bin, 'size' => filesize($bin), 'mtime' => filemtime($bin), 'version' => VERSION] + $state;
         if ($replacingSelf) {
-            fwrite(STDERR, 'fic: this file is now the native fic '.VERSION.", PHP is no longer needed.\n");
+            notice('fic: this file is now the native fic '.VERSION.", PHP is no longer needed.\n");
         }
     }
     if ($state !== $before) {
         writeState($stateFile, $state);
     }
 
-    if ($composer && empty($state['noticed'])) {
+    // Shown on the first run without --json.
+    if ($composer && empty($state['noticed']) && ! jsonMode()) {
         $dir = dirname($bin);
-        fwrite(STDERR, "fic: fic is now a native program, installed in {$bin}. Composer is no longer needed:\n"
+        notice("fic: fic is now a native program, installed in {$bin}. Composer is no longer needed:\n"
             ."fic:   composer global remove 16bitsrl/fattureincloud-cli\n"
             ."fic: then make sure {$dir} is in your PATH (or reinstall with: ".installer().").\n");
         $state['noticed'] = true;
@@ -76,9 +81,49 @@ function installer(): string
     return PHP_OS_FAMILY === 'Windows' ? INSTALLER_WINDOWS : INSTALLER;
 }
 
-function fail(string $message): int
+/** Whether the arguments ask for JSON output (as the native fic reads them). */
+function wantsJson(array $args): bool
 {
-    fwrite(STDERR, "error: {$message}\n");
+    foreach ($args as $arg) {
+        if ($arg === '--') {
+            break;
+        }
+        if ($arg === '--json' || $arg === '--json=true') {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/** Sets (with $on) and returns whether this run uses JSON output. */
+function jsonMode(?bool $on = null): bool
+{
+    static $json = false;
+    if ($on !== null) {
+        $json = $on;
+    }
+
+    return $json;
+}
+
+/** A status line on stderr, never with --json. */
+function notice(string $text): void
+{
+    if (! jsonMode()) {
+        fwrite(STDERR, $text);
+    }
+}
+
+/** Prints the failure on stderr (one JSON error object with --json) and returns 1. */
+function fail(string $message, string $hint = '', string $kind = 'failed'): int
+{
+    if (jsonMode()) {
+        $error = ['kind' => $kind, 'message' => ucfirst($message)] + ($hint === '' ? [] : ['hint' => $hint]);
+        fwrite(STDERR, json_encode(['error' => $error], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
+    } else {
+        fwrite(STDERR, 'error: '.$message.($hint === '' ? '' : ' '.$hint)."\n");
+    }
 
     return 1;
 }
@@ -245,11 +290,6 @@ function assetName(): ?string
 
 function download(string $url): ?string
 {
-    if (str_starts_with($url, 'https://') && ! extension_loaded('openssl')) {
-        fwrite(STDERR, "error: this PHP has no openssl extension, so fic cannot be downloaded with it.\n");
-
-        return null;
-    }
     $context = stream_context_create(['http' => [
         'user_agent' => 'fic-composer-shim/'.VERSION,
         'follow_location' => 1,
@@ -274,18 +314,29 @@ function install(string $bin): bool
 {
     $asset = assetName();
     if ($asset === null) {
-        fail('there is no native fic for '.PHP_OS_FAMILY.' '.php_uname('m').'. See https://github.com/'.REPO.'/releases');
+        fail('there is no native fic for '.PHP_OS_FAMILY.' '.php_uname('m').'.', 'See https://github.com/'.REPO.'/releases');
 
         return false;
     }
     $base = rtrim(getenv('FIC_DOWNLOAD_BASE') ?: 'https://github.com/'.REPO.'/releases', '/');
+    // Plain http only for a test server on this machine, as in install.sh.
+    if (! str_starts_with($base, 'https://') && ! preg_match('#^http://(127\.0\.0\.1|localhost)[:/]#', $base)) {
+        fail('FIC_DOWNLOAD_BASE must be an https:// URL.', '', 'config');
+
+        return false;
+    }
+    if (str_starts_with($base, 'https://') && ! extension_loaded('openssl')) {
+        fail('this PHP has no openssl extension, so fic cannot be downloaded with it.', 'Install the standalone fic instead: '.installer());
+
+        return false;
+    }
     $url = $base.'/download/v'.VERSION;
-    fwrite(STDERR, 'fic: installing the native fic '.VERSION." in {$bin} (one time)...\n");
+    notice('fic: installing the native fic '.VERSION." in {$bin} (one time)...\n");
 
     $sums = download($url.'/checksums.txt');
     $data = $sums === null ? null : download($url.'/'.$asset);
     if ($sums === null || $data === null) {
-        fail('could not download fic '.VERSION." ({$url}/{$asset}). Check your connection, or install it with: ".installer());
+        fail('could not download fic '.VERSION." ({$url}/{$asset}).", 'Check your connection, or install it with: '.installer(), 'network');
 
         return false;
     }
@@ -304,7 +355,7 @@ function install(string $bin): bool
 
     $dir = dirname($bin);
     if (! is_dir($dir) && ! @mkdir($dir, 0755, true)) {
-        fail("cannot create {$dir}. Choose another folder with FIC_INSTALL_DIR, or install with: ".installer());
+        fail("cannot create {$dir}.", 'Choose another folder with FIC_INSTALL_DIR, or install with: '.installer());
 
         return false;
     }
@@ -313,13 +364,14 @@ function install(string $bin): bool
         if ($tmp !== false) {
             @unlink($tmp);
         }
-        fail("cannot write to {$dir}. Choose another folder with FIC_INSTALL_DIR, or install with: ".installer());
+        fail("cannot write to {$dir}.", 'Choose another folder with FIC_INSTALL_DIR, or install with: '.installer());
 
         return false;
     }
     if (PHP_OS_FAMILY === 'Windows') {
         if (! @rename($tmp, $tmp.'.exe')) {
             @unlink($tmp);
+            fail("cannot write to {$dir}.", 'Choose another folder with FIC_INSTALL_DIR, or install with: '.installer());
 
             return false;
         }
@@ -328,13 +380,13 @@ function install(string $bin): bool
     @chmod($tmp, 0755);
     if (reportedVersion($tmp) !== VERSION) {
         @unlink($tmp);
-        fail('the downloaded fic did not start correctly: nothing was installed. Install it with: '.installer());
+        fail('the downloaded fic did not start correctly: nothing was installed.', 'Install it with: '.installer());
 
         return false;
     }
     if (! @rename($tmp, $bin)) {
         @unlink($tmp);
-        fail("cannot replace {$bin}. Install it with: ".installer());
+        fail("cannot replace {$bin}.", 'Install it with: '.installer());
 
         return false;
     }
@@ -355,7 +407,7 @@ function run(string $bin, array $args, bool $composer, bool $windows): int
     }
     $p = proc_open(array_merge([$bin], $args), [0 => STDIN, 1 => STDOUT, 2 => STDERR], $pipes);
     if (! is_resource($p)) {
-        return fail("could not start {$bin}. Reinstall it with: ".installer());
+        return fail("could not start {$bin}.", 'Reinstall it with: '.installer());
     }
     $code = proc_close($p);
 

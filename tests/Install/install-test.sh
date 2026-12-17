@@ -215,6 +215,41 @@ grep -q "does not match its checksum" "$WORK/shim.err" || fail "no checksum erro
 [ ! -e "$WORK/shim-bad/fic" ] || fail "shim left a binary behind"
 assert_clean "$WORK/shim-bad"
 
+# $1 holds exactly one JSON error object (the envelope of the native fic).
+assert_json_error() {
+    [ "$(wc -l < "$1" | tr -d ' ')" = 1 ] || { cat "$1"; fail "stderr is not one line"; }
+    # shellcheck disable=SC2016
+    php -r '$d = json_decode(file_get_contents($argv[1]), true); exit(is_string($d["error"]["kind"] ?? null) && is_string($d["error"]["message"] ?? null) ? 0 : 1);' "$1" ||
+        { cat "$1"; fail "stderr is not a JSON error"; }
+}
+
+echo "== Composer shim with --json: no plain notices, failures as one JSON error"
+shim 9.9.9 "$WORK/composer3/vendor/x/builds/fic"
+FIC_STATE_DIR="$WORK/state-json" FIC_INSTALL_DIR="$WORK/shim-json" php "$WORK/composer3/vendor/x/builds/fic" version --json > "$WORK/shim.out" 2> "$WORK/shim.err" ||
+    { cat "$WORK/shim.err"; fail "shim first run with --json"; }
+grep -q '"version":"9.9.9"' "$WORK/shim.out" || fail "shim --json stdout: $(cat "$WORK/shim.out")"
+[ ! -s "$WORK/shim.err" ] || fail "shim printed notices with --json: $(cat "$WORK/shim.err")"
+# The Composer notice waits for a run without --json.
+FIC_STATE_DIR="$WORK/state-json" FIC_INSTALL_DIR="$WORK/shim-json" php "$WORK/composer3/vendor/x/builds/fic" --version > /dev/null 2> "$WORK/shim.err"
+grep -q "composer global remove 16bitsrl/fattureincloud-cli" "$WORK/shim.err" || fail "Composer notice lost after a --json run"
+if FIC_STATE_DIR="$WORK/state-json" FIC_INSTALL_DIR="$WORK/shim-json-bad" php "$WORK/composer2/vendor/x/builds/fic" --json version > /dev/null 2> "$WORK/shim.err"; then
+    fail "shim installed a tampered binary"
+fi
+assert_json_error "$WORK/shim.err"
+grep -q "does not match its checksum" "$WORK/shim.err" || fail "no checksum error in the JSON error"
+
+echo "== Composer shim downloads only over https (plain http only from this machine)"
+for insecure in "http://example.com/releases" "file://$REL" "ftp://example.com/releases"; do
+    if FIC_DOWNLOAD_BASE="$insecure" FIC_INSTALL_DIR="$WORK/shim-insecure" php "$WORK/composer3/vendor/x/builds/fic" --version > /dev/null 2> "$WORK/shim.err"; then
+        fail "shim downloaded from $insecure"
+    fi
+    grep -q "FIC_DOWNLOAD_BASE must be an https:// URL" "$WORK/shim.err" || { cat "$WORK/shim.err"; fail "no error for $insecure"; }
+    [ ! -e "$WORK/shim-insecure/fic" ] || fail "shim installed from $insecure"
+done
+FIC_DOWNLOAD_BASE="file://$REL" FIC_INSTALL_DIR="$WORK/shim-insecure" php "$WORK/composer3/vendor/x/builds/fic" --version --json > /dev/null 2> "$WORK/shim.err" &&
+    fail "shim downloaded from file:// with --json"
+assert_json_error "$WORK/shim.err"
+
 echo "== 1.x PHAR download: the shim replaces itself with the native fic"
 unset FIC_INSTALL_DIR
 shim 9.9.9 "$WORK/phar/bin/fic"
