@@ -60,6 +60,10 @@ type App struct {
 	colorOut bool
 	colorErr bool
 
+	// errMu serializes writes to Err: parallel requests of one command
+	// print debug lines and warnings at once.
+	errMu sync.Mutex
+
 	pathsOnce sync.Once
 	paths     config.Paths
 	storeOnce sync.Once
@@ -275,20 +279,27 @@ func (a *App) Info(format string, args ...any) {
 	if a.Quiet || a.machine() {
 		return
 	}
-	fmt.Fprintf(a.Err, format+"\n", args...)
+	a.errf(format+"\n", args...)
 }
 
 func (a *App) statusLine(symbol, plainPrefix, color, format string, args ...any) {
 	msg := fmt.Sprintf(format, args...)
 	if a.ErrTTY {
-		fmt.Fprintf(a.Err, "%s %s\n", paint(a.colorErr, color, symbol), msg)
+		a.errf("%s %s\n", paint(a.colorErr, color, symbol), msg)
 		return
 	}
 	if plainPrefix != "" {
-		fmt.Fprintf(a.Err, "%s %s\n", plainPrefix, msg)
+		a.errf("%s %s\n", plainPrefix, msg)
 		return
 	}
-	fmt.Fprintln(a.Err, msg)
+	a.errf("%s\n", msg)
+}
+
+// errf writes to stderr, one call at a time.
+func (a *App) errf(format string, args ...any) {
+	a.errMu.Lock()
+	defer a.errMu.Unlock()
+	fmt.Fprintf(a.Err, format, args...)
 }
 
 // PrintJSON writes v to stdout: indented on a terminal, compact in a pipe.
@@ -321,6 +332,8 @@ func (a *App) Report(err error) int {
 	if e == nil {
 		return ExitOK
 	}
+	a.errMu.Lock()
+	defer a.errMu.Unlock()
 	if a.JSON {
 		if e.Reported {
 			return e.ExitCode()
@@ -362,7 +375,7 @@ func (a *App) Debugf(format string, args ...any) {
 	if !a.Verbose && !a.EnvBool("FIC_DEBUG") {
 		return
 	}
-	fmt.Fprintf(a.Err, "debug: %s\n", Redact(fmt.Sprintf(format, args...)))
+	a.errf("debug: %s\n", Redact(fmt.Sprintf(format, args...)))
 }
 
 // --- prompts ----------------------------------------------------------------
@@ -391,7 +404,7 @@ func (a *App) Confirm(ctx context.Context, question string, yes bool, fixCommand
 // Prompt prints question on stderr and reads one line from stdin. It must
 // only be called when Interactive() is true.
 func (a *App) Prompt(ctx context.Context, question string) (string, error) {
-	fmt.Fprint(a.Err, question)
+	a.errf("%s", question)
 	type result struct {
 		line string
 		err  error
@@ -403,7 +416,7 @@ func (a *App) Prompt(ctx context.Context, question string) (string, error) {
 	}()
 	select {
 	case <-ctx.Done():
-		fmt.Fprintln(a.Err)
+		a.errf("\n")
 		return "", ctx.Err()
 	case r := <-ch:
 		if r.err != nil && r.line == "" {

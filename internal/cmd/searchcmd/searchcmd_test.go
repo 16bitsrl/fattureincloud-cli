@@ -220,3 +220,15 @@ func TestAnExplicitCompanyIDMustBePositive(t *testing.T) {
 		}
 	}
 }
+
+func TestVerboseSearchWritesItsDebugLinesWhole(t *testing.T) {
+	// The three queries run at once and each prints debug lines.
+	e, _ := newEnv(t, nil)
+	r := e.Run("clients", "search", "foo", "--verbose")
+	if r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	if n := strings.Count(r.Stderr, "\ndebug: ") + 1; !strings.HasPrefix(r.Stderr, "debug: ") || n != 6 {
+		t.Fatalf("%d debug lines: %q", n, r.Stderr)
+	}
+}
