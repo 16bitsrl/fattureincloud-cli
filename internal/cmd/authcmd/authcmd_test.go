@@ -1135,3 +1135,26 @@ func TestGrantNeverKeepsTheNameOfThePreviousAccount(t *testing.T) {
 		t.Fatalf("auth.json keeps the previous account: %v", md)
 	}
 }
+
+func TestARequestIsNeverRepeatedWithAKeychainEntryOfAnotherSignIn(t *testing.T) {
+	e := newEnv(t, &fakeAPI{tokens: []tokenAnswer{granted("mario-at", "mario-rt")}})
+	if r := e.Run("auth", "login", "--grant", "entity.clients:a"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	var seen []string
+	e.Mux.HandleFunc("POST /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.Header.Get("Authorization"))
+		if len(seen) == 1 {
+			// A release candidate signs in as Anna in another folder sharing the entry.
+			e.Keyring.Set(e.KeyringAccount(), `{"access_token":"anna-at","refresh_token":"anna-rt"}`)
+			w.WriteHeader(401)
+			io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+			return
+		}
+		io.WriteString(w, `{"data":{"id":1}}`)
+	})
+	r := e.Run("api", "create-client", "--input", `{"data":{"name":"X"}}`, "--json")
+	if r.Code != 3 || len(seen) != 1 {
+		t.Fatalf("got %+v, requests %v", r, seen)
+	}
+}

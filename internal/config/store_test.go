@@ -214,7 +214,7 @@ func TestResetReportsASignInLeftInTheKeychain(t *testing.T) {
 	st.SaveSession(&config.Session{AccessToken: "TOK"})
 	kr.Fail = true
 	moved, err := config.Reset(p, kr, time.Now(), false)
-	if !errors.Is(err, config.ErrKeyringUnavailable) || len(moved) != 1 {
+	if !errors.Is(err, config.ErrKeyringUnavailable) || len(moved) != 0 {
 		t.Fatalf("moved %v, err %v", moved, err)
 	}
 	// A second reset, once the keychain works, still removes the entry.
@@ -547,5 +547,34 @@ func TestASignInWhoseFileCannotBeSavedLeavesNoTokensOfIt(t *testing.T) {
 	s, err := openStore(t, p, kr, false).Session()
 	if err != nil || s.AccessToken == "anna-at" {
 		t.Fatalf("session: %+v %v", s, err)
+	}
+}
+
+func TestSigningOutNeverRemovesTheKeychainEntryOfAnotherFolder(t *testing.T) {
+	for _, how := range []string{"logout", "reset"} {
+		t.Run(how, func(t *testing.T) {
+			kr := &config.MemoryKeyring{}
+			homes := []string{t.TempDir(), t.TempDir()}
+			for i, who := range []string{"mario", "anna"} {
+				p := config.ResolvePaths(env(map[string]string{"HOME": homes[i]}), "linux")
+				if err := openStore(t, p, kr, false).SaveSession(&config.Session{AccessToken: who + "-at", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			mario := openStore(t, config.ResolvePaths(env(map[string]string{"HOME": homes[0]}), "linux"), kr, false)
+			var err error
+			if how == "logout" {
+				err = mario.ClearSession()
+			} else {
+				_, err = mario.Reset()
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := openStore(t, config.ResolvePaths(env(map[string]string{"HOME": homes[1]}), "linux"), kr, false).Session()
+			if err != nil || s.AccessToken != "anna-at" {
+				t.Fatalf("anna: %+v %v", s, err)
+			}
+		})
 	}
 }

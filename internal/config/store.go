@@ -249,9 +249,10 @@ func (st *Store) Session() (*Session, error) {
 			if json.Unmarshal([]byte(raw), &sec) != nil {
 				break
 			}
-			// Entries written before session ids carry none: they are
-			// accepted. An entry of another sign-in never is.
-			if sec.SessionID != "" && sec.SessionID != sess.SessionID {
+			// Every keychain sign-in of fic 2.0 has a session id, in both
+			// places: an entry of another sign-in, or of a release
+			// candidate (none), is never paired with this one.
+			if sec.SessionID != sess.SessionID {
 				sess.SessionID = ""
 				sess.Unusable = "The sign-in saved in " + st.paths.ConfigDir + " does not match the one in the system keychain: sign in again."
 				sess.UnusableHint = "Run: fic auth login"
@@ -403,35 +404,18 @@ func (st *Store) writeSession(sess *Session) error {
 		}
 		return writeObject(st.paths.AuthFile(), out, 0o600)
 	}
-	// auth.json first, so a reader never finds tokens newer than the file
-	// that names their sign-in. Tokens of another sign-in go first: if the
-	// file cannot be saved, nothing pairs them with the wrong account.
-	raw, err := st.kr.Get(st.account)
-	switch {
-	case errors.Is(err, ErrKeyringNotFound):
-	case err != nil:
-		return err
-	default:
-		// An entry from before session ids holding these same tokens is
-		// this sign-in getting its id: it stays, so no reader finds none.
-		var old secrets
-		bad := json.Unmarshal([]byte(raw), &old) != nil
-		same := old.SessionID == sess.SessionID || (old.SessionID == "" && old.AccessToken == sess.AccessToken)
-		if bad || !same {
-			if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
-				return err
-			}
-		}
-	}
-	if err := writeObject(st.paths.AuthFile(), out, 0o600); err != nil {
+	// The keychain first: a 1.x file being moved is still unversioned, so
+	// other runs wait for the move. Until auth.json is saved the two session
+	// ids differ, and the tokens are used by no one.
+	if err := st.kr.Set(st.account, string(mustJSON(sec))); err != nil {
 		return err
 	}
-	return st.kr.Set(st.account, string(mustJSON(sec)))
+	return writeObject(st.paths.AuthFile(), out, 0o600)
 }
 
 // ClearSession forgets the sign-in (keychain entry and auth.json).
 func (st *Store) ClearSession() error {
-	if tokensMayBeInKeyring(st.paths, st.opts.NoKeyring) {
+	if keyringEntryIsOurs(st.paths, st.kr, st.account, st.opts.NoKeyring) {
 		if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
 			// Keep auth.json while the tokens may still be in the keychain,
 			// so a later logout can find and remove them.
@@ -444,18 +428,36 @@ func (st *Store) ClearSession() error {
 	return nil
 }
 
-// tokensMayBeInKeyring reports whether the folder's tokens may be in the
-// keychain: never with FIC_NO_KEYRING or when auth.json keeps them itself;
-// possibly when auth.json is missing or unreadable.
-func tokensMayBeInKeyring(paths Paths, noKeyring bool) bool {
+// keyringEntryIsOurs reports whether the keychain entry holds this folder's
+// tokens, so signing out may remove it: never with FIC_NO_KEYRING or when
+// auth.json keeps the tokens itself, and only when the entry carries the
+// session id of auth.json (folders may share an entry). An entry that
+// cannot be read is reported as ours, so removing it reports the error.
+func keyringEntryIsOurs(paths Paths, kr Keyring, account string, noKeyring bool) bool {
 	if noKeyring {
 		return false
 	}
+	var local string
 	obj, exists, err := readObject(paths.AuthFile())
-	if err != nil || !exists {
+	if err == nil && exists {
+		s := decodeSession(obj)
+		if s.CredentialStore == StoreFile {
+			return false
+		}
+		local = s.SessionID
+	}
+	raw, err := kr.Get(account)
+	if errors.Is(err, ErrKeyringNotFound) {
+		return false
+	}
+	if err != nil {
 		return true
 	}
-	return decodeSession(obj).CredentialStore != StoreFile
+	var sec secrets
+	if json.Unmarshal([]byte(raw), &sec) != nil {
+		return false
+	}
+	return sec.SessionID == local
 }
 
 type secrets struct {
@@ -645,8 +647,7 @@ func (st *Store) Reset() ([]string, error) {
 // files do not parse. noKeyring (FIC_NO_KEYRING) leaves the keychain alone.
 // It holds the settings lock and then the sign-in lock (always in this
 // order), so no other fic writes the files meanwhile. When the keychain entry
-// cannot be removed it returns the moved files and an error: running it again
-// retries.
+// cannot be removed nothing is moved: running it again retries.
 func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, error) {
 	if _, err := os.Stat(paths.ConfigDir); err == nil {
 		configLock, err := lockFile(filepath.Join(paths.ConfigDir, "config.lock"), 10*time.Second)
@@ -660,7 +661,17 @@ func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, er
 		}
 		defer authLock.Unlock()
 	}
-	inKeyring := tokensMayBeInKeyring(paths, noKeyring)
+	// The keychain entry first: auth.json says whether it is this folder's,
+	// so it stays until the entry is gone and a retry can tell again.
+	if keyringEntryIsOurs(paths, kr, paths.KeyringAccount(), noKeyring) {
+		if err := kr.Delete(paths.KeyringAccount()); err != nil && !errors.Is(err, ErrKeyringNotFound) {
+			return nil, &FileError{
+				Msg:  "Could not remove the sign-in from the system keychain: " + err.Error(),
+				Hint: "Unlock the keychain and run: fic config reset --yes",
+				Err:  err,
+			}
+		}
+	}
 	var moved []string
 	for _, p := range []string{paths.ConfigFile(), paths.AuthFile()} {
 		dest, err := moveAside(p, now)
@@ -669,15 +680,6 @@ func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, er
 		}
 		if dest != "" {
 			moved = append(moved, dest)
-		}
-	}
-	if inKeyring {
-		if err := kr.Delete(paths.KeyringAccount()); err != nil && !errors.Is(err, ErrKeyringNotFound) {
-			return moved, &FileError{
-				Msg:  "Could not remove the sign-in from the system keychain: " + err.Error(),
-				Hint: "Unlock the keychain and run: fic config reset --yes",
-				Err:  err,
-			}
 		}
 	}
 	return moved, nil

@@ -139,7 +139,7 @@ func TestConfigResetFailsWhenTheKeychainKeepsTheSignIn(t *testing.T) {
 	e := clitest.New(t)
 	os.MkdirAll(e.ConfigDir(), 0o700)
 	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","session_id":"s1","user_email":"m@example.com"}`), 0o600)
-	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT"}`)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT","session_id":"s1"}`)
 	e.Keyring.Fail = true
 	r := e.Run("config", "reset", "--yes", "--json")
 	var env struct{ Error map[string]any }
@@ -149,8 +149,8 @@ func TestConfigResetFailsWhenTheKeychainKeepsTheSignIn(t *testing.T) {
 	if !strings.Contains(env.Error["message"].(string), "keychain") || !strings.Contains(env.Error["hint"].(string), "fic config reset --yes") {
 		t.Errorf("error: %v", env.Error)
 	}
-	if moved, _ := env.Error["moved"].([]any); len(moved) != 1 {
-		t.Errorf("moved: %v", env.Error)
+	if _, ok := env.Error["moved"]; ok {
+		t.Errorf("files moved although the keychain kept the sign-in: %v", env.Error)
 	}
 	r = e.Run("config", "reset", "--yes")
 	if r.Code != 1 || !strings.Contains(r.Stderr, "keychain") {

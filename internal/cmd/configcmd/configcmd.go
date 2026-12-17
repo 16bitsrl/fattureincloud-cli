@@ -347,8 +347,9 @@ nothing is lost) and remove the sign-in from the system keychain. Use it
 when a file is damaged or to start from scratch; then run fic auth login.
 
 Exit code 1 when the sign-in could not be removed from the keychain (e.g.
-locked): the files are moved anyway; unlock it and run the command again.
-With --json the error lists the moved files in "moved".`,
+locked): nothing is moved; unlock it and run the command again. A keychain
+entry another folder's sign-in uses is left alone. With --json an error
+after some files were moved lists them in "moved".`,
 		Example: `  fic config reset
   fic config reset --yes`,
 		Args: cobra.NoArgs,

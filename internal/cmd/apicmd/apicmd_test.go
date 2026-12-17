@@ -507,7 +507,7 @@ func TestOneCallReadsTheKeychainOnce(t *testing.T) {
 	os.MkdirAll(dir, 0o700)
 	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","session_id":"s1","keyring_account":"`+e.KeyringAccount()+`","user_email":"m@example.com","scopes":["entity.clients:r"]}`), 0o600)
 	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"company_id": 42}`), 0o644)
-	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT"}`)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT","session_id":"s1"}`)
 	mux.HandleFunc("GET /c/42/entities/clients/1", func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{"data":{"id":1}}`)
 	})

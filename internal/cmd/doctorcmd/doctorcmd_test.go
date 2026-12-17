@@ -153,7 +153,7 @@ func TestDoctorWithAnExpiredRenewableTokenSaysItIsRenewed(t *testing.T) {
 	auth := filepath.Join(e.ConfigDir(), "auth.json")
 	content := fmt.Sprintf(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","session_id":"s1","client_id":"cid","user_email":"m@example.com","expires_at":%d}`, time.Now().Add(-3*time.Hour).Unix())
 	os.WriteFile(auth, []byte(content), 0o600)
-	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"expired","refresh_token":"RT"}`)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"expired","refresh_token":"RT","session_id":"s1"}`)
 	e.Vars["FIC_COMPANY_ID"] = "42"
 
 	rep, r := doctor(t, e)
