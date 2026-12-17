@@ -8,11 +8,14 @@
 #
 # The download is checked against the release's checksums.txt (SHA-256).
 # When the GitHub CLI (gh) is installed and signed in, the build provenance
-# is verified too (gh attestation verify); without gh that step is skipped.
+# is verified too (gh attestation verify): a file GitHub did not build for
+# this repository stops the installation. Without gh, or when gh cannot
+# check (too old, offline, API error), the verified checksum is enough.
 #
 # FIC_DOWNLOAD_BASE points the script at a fake release server for tests
 # (default https://github.com/16bitsrl/fattureincloud-cli/releases). It never
-# turns off the checksum verification.
+# turns off the checksum verification; it skips the provenance check, unless
+# FIC_TEST_PROVENANCE=1 (tests with a fake gh).
 
 # Runs a program quietly and tells whether it succeeded. Windows PowerShell
 # 5.1 turns redirected stderr into errors, so they must not stop the script.
@@ -20,6 +23,31 @@ function Test-Program([string]$File, [string[]]$Arguments) {
     $ErrorActionPreference = 'Continue'
     & $File @Arguments *> $null
     return $LASTEXITCODE -eq 0
+}
+
+# Runs a program and returns its exit code and output (stdout and stderr).
+function Invoke-Program([string]$File, [string[]]$Arguments) {
+    $ErrorActionPreference = 'Continue'
+    $out = & $File @Arguments 2>&1 | ForEach-Object { "$_" } | Out-String
+    return @{ Code = $LASTEXITCODE; Output = $out.Trim() }
+}
+
+# Checks the build provenance of $Path with gh. Only a file GitHub did not
+# build for this repository stops the installation.
+function Test-Provenance([string]$Path, [string]$Asset, [string]$Repo) {
+    if (-not (Test-Program 'gh' @('attestation', '--help'))) {
+        Write-Host 'Build provenance not checked: this gh has no "gh attestation" (update gh to check it).'
+        return
+    }
+    $r = Invoke-Program 'gh' @('attestation', 'verify', $Path, '--repo', $Repo)
+    if ($r.Code -eq 0) {
+        Write-Host 'Build provenance verified with gh.'
+    } elseif ($r.Output -match 'no attestations found|verification failed|failed to verify') {
+        throw "$($r.Output)`n$Asset was not built by GitHub for $Repo (gh attestation verify failed): nothing was installed."
+    } else {
+        Write-Host 'Build provenance not checked: gh could not check it (the checksum is verified).'
+        Write-Host (($r.Output -split "`r?`n" | ForEach-Object { "  $_" }) -join "`n")
+    }
 }
 
 function Install-Fic {
@@ -93,13 +121,10 @@ function Install-Fic {
         if ($actual -ne $expected) { throw 'The download does not match its checksum: nothing was installed.' }
         Write-Host 'Checksum verified.'
 
-        # Releases before 2.0 have no attestations.
-        if (-not $env:FIC_DOWNLOAD_BASE -and -not $legacy -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+        # Releases before 2.0 have no attestations, nor has a test server.
+        if ((-not $env:FIC_DOWNLOAD_BASE -or $env:FIC_TEST_PROVENANCE -eq '1') -and -not $legacy -and (Get-Command gh -ErrorAction SilentlyContinue)) {
             if (Test-Program 'gh' @('auth', 'status')) {
-                if (-not (Test-Program 'gh' @('attestation', 'verify', (Join-Path $tmp $asset), '--repo', $repo))) {
-                    throw "The build provenance of $asset could not be verified: nothing was installed."
-                }
-                Write-Host 'Build provenance verified with gh.'
+                Test-Provenance (Join-Path $tmp $asset) $asset $repo
             }
         }
 

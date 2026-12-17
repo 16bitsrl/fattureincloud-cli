@@ -37,6 +37,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic version --json`, `fic help exit-codes`, `fic help environment`, shell completions (`fic completion bash|zsh|fish|powershell`, also in the release archives)
 - `fic einvoice import --json` prints a report with the outcome of every file (`schema_version` 1); exit code 5 when only some documents failed, 4 when the outcome of one is unknown
 - Release archives `fic_<os>_<arch>.tar.gz` (`.zip` on Windows) for macOS, Linux and Windows on amd64 and arm64, with provenance attestation of `checksums.txt`
+- `install.sh` and `install.ps1` also verify the build provenance with `gh attestation verify` when the GitHub CLI is installed and signed in: a file GitHub did not build stops the installation; when gh cannot check (too old, offline, API error) they say why and rely on the verified checksum
 
 ### Changed
 

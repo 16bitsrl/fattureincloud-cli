@@ -14,11 +14,14 @@
 #
 # The download is checked against the release's checksums.txt (SHA-256).
 # When the GitHub CLI (gh) is installed and signed in, the build provenance
-# is verified too (gh attestation verify); without gh that step is skipped.
+# is verified too (gh attestation verify): a file GitHub did not build for
+# this repository stops the installation. Without gh, or when gh cannot
+# check (too old, offline, API error), the verified checksum is enough.
 #
 # FIC_DOWNLOAD_BASE points the script at a fake release server for tests
 # (default https://github.com/16bitsrl/fattureincloud-cli/releases). It never
-# turns off the checksum verification.
+# turns off the checksum verification; it skips the provenance check, unless
+# FIC_TEST_PROVENANCE=1 (tests with a fake gh).
 
 set -eu
 
@@ -122,12 +125,10 @@ main() {
     [ "$(sha256 "$tmp/$asset")" = "$expected" ] || die "the download does not match its checksum: nothing was installed"
     say "Checksum verified."
 
-    # Releases before 2.0 have no attestations.
-    if [ -z "${FIC_DOWNLOAD_BASE:-}" ] && [ "$legacy" = 0 ] &&
+    # Releases before 2.0 have no attestations, nor has a test server.
+    if [ "$legacy" = 0 ] && { [ -z "${FIC_DOWNLOAD_BASE:-}" ] || [ "${FIC_TEST_PROVENANCE:-}" = 1 ]; } &&
         command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-        gh attestation verify "$tmp/$asset" --repo "$REPO" >/dev/null 2>&1 ||
-            die "the build provenance of $asset could not be verified: nothing was installed"
-        say "Build provenance verified with gh."
+        verify_provenance "$tmp/$asset" "$asset"
     fi
 
     if [ "${asset%.tar.gz}" != "$asset" ]; then
@@ -166,6 +167,27 @@ main() {
     say ""
     say "Next: fic auth login    # sign in with your Fatture in Cloud account"
     say "      fic               # status and the main commands"
+}
+
+# Checks the build provenance of $1 (named $2) with gh. Only a file GitHub
+# did not build for this repository stops the installation.
+verify_provenance() {
+    if ! gh attestation --help >/dev/null 2>&1; then
+        say "Build provenance not checked: this gh has no \"gh attestation\" (update gh to check it)."
+        return 0
+    fi
+    if out="$(gh attestation verify "$1" --repo "$REPO" 2>&1)"; then
+        say "Build provenance verified with gh."
+        return 0
+    fi
+    case "$(printf '%s' "$out" | tr '[:upper:]' '[:lower:]')" in
+        *"no attestations found"* | *"verification failed"* | *"failed to verify"*)
+            printf '%s\n' "$out" >&2
+            die "$2 was not built by GitHub for $REPO (gh attestation verify failed): nothing was installed"
+            ;;
+    esac
+    say "Build provenance not checked: gh could not check it (the checksum is verified)."
+    printf '%s\n' "$out" | sed 's/^/  /'
 }
 
 # Other fic copies on the PATH (Composer, the 1.x download) shadow or confuse

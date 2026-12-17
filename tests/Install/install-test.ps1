@@ -96,6 +96,73 @@ try {
     if ($r.Code -ne 0 -or (Get-Version $pinned) -ne 'fic 9.9.9') { Write-Host $r.Output; Fail 'reinstall' }
     if (Test-Path (Join-Path $pinned '.fic-old')) { Fail '.fic-old left behind' }
 
+    Write-Host '== build provenance with gh: checked when possible, a mismatch stops the install'
+    # A fake gh: FAKE_GH picks how `gh attestation` behaves.
+    $ghDir = Join-Path $work 'gh'
+    New-Item -ItemType Directory -Path $ghDir | Out-Null
+    if ($onWindows) {
+        Set-Content -Path (Join-Path $ghDir 'gh.cmd') -Value @'
+@echo off
+echo %*>> "%FAKE_GH_LOG%"
+if "%1 %2"=="auth status" exit /b 0
+if "%1 %2"=="attestation --help" (
+  if "%FAKE_GH%"=="old" (echo unknown command "attestation" for "gh" 1>&2 & exit /b 1)
+  exit /b 0
+)
+if "%1 %2"=="attestation verify" (
+  if "%FAKE_GH%"=="ok" (echo Verification succeeded! & exit /b 0)
+  if "%FAKE_GH%"=="offline" (echo Error: failed to fetch attestations: dial tcp: lookup api.github.com: no such host 1>&2 & exit /b 1)
+  if "%FAKE_GH%"=="mismatch" (echo X No attestations found for subject sha256:0000 1>&2 & exit /b 1)
+)
+exit /b 0
+'@
+    } else {
+        Set-Content -Path (Join-Path $ghDir 'gh') -Value @'
+#!/bin/sh
+echo "$*" >> "$FAKE_GH_LOG"
+case "$1 $2" in
+    "auth status") exit 0 ;;
+    "attestation --help") [ "$FAKE_GH" != old ] || { echo 'unknown command "attestation" for "gh"' >&2; exit 1; }; exit 0 ;;
+    "attestation verify")
+        case "$FAKE_GH" in
+            ok) echo "Verification succeeded!" ;;
+            offline) echo "Error: failed to fetch attestations: dial tcp: lookup api.github.com: no such host" >&2; exit 1 ;;
+            mismatch) echo "X No attestations found for subject sha256:0000" >&2; exit 1 ;;
+        esac ;;
+esac
+'@
+        & chmod 755 (Join-Path $ghDir 'gh')
+    }
+    $savedPath = $env:PATH
+    $env:PATH = "$ghDir$([IO.Path]::PathSeparator)$env:PATH"
+    $env:FAKE_GH_LOG = Join-Path $work 'gh.log'
+    $env:FIC_TEST_PROVENANCE = '1'
+    $results = @{}
+    try {
+        foreach ($mode in 'ok', 'old', 'offline', 'mismatch') {
+            $env:FAKE_GH = $mode
+            Set-Content -Path $env:FAKE_GH_LOG -Value ''
+            $r = Invoke-Installer (Join-Path $work "gh-$mode") '9.9.9'
+            $r.Log = Get-Content -Raw $env:FAKE_GH_LOG
+            $results[$mode] = $r
+        }
+    } finally {
+        $env:PATH = $savedPath
+        Remove-Item Env:FAKE_GH, Env:FAKE_GH_LOG, Env:FIC_TEST_PROVENANCE -ErrorAction SilentlyContinue
+    }
+    $r = $results['ok']
+    if ($r.Code -ne 0 -or $r.Output -notmatch 'Build provenance verified with gh') { Write-Host $r.Output; Fail 'install with a verified provenance' }
+    if ($r.Log -notmatch "attestation verify .*fic_windows_$arch\.zip --repo 16bitsrl/fattureincloud-cli") { Write-Host $r.Log; Fail 'gh attestation verify not called' }
+    $r = $results['old']
+    if ($r.Code -ne 0 -or $r.Output -notmatch 'Build provenance not checked') { Write-Host $r.Output; Fail 'install with a gh without attestation' }
+    if ($r.Log -match 'attestation verify') { Fail 'an old gh was asked to verify' }
+    $r = $results['offline']
+    if ($r.Code -ne 0 -or $r.Output -notmatch 'Build provenance not checked' -or $r.Output -notmatch 'no such host') { Write-Host $r.Output; Fail 'install when gh cannot check' }
+    if ((Get-Version (Join-Path $work 'gh-offline')) -ne 'fic 9.9.9') { Fail 'offline gh: not installed' }
+    $r = $results['mismatch']
+    if ($r.Code -eq 0 -or $r.Output -notmatch 'No attestations found' -or $r.Output -notmatch 'nothing was installed') { Write-Host $r.Output; Fail 'installed a file without a valid provenance' }
+    if (Test-Path (Join-Path $work 'gh-mismatch/fic.exe')) { Fail 'a provenance mismatch left a binary behind' }
+
     if ($onWindows) {
         Write-Host '== fic upgrade replaces the running fic.exe'
         $r = Invoke-Installer $pinned '9.9.8'

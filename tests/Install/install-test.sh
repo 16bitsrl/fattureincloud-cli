@@ -98,6 +98,49 @@ grep -q "does not match its checksum" "$WORK/tampered.log" || { cat "$WORK/tampe
 [ "$("$WORK/tampered/fic" --version)" = "fic 9.9.8" ] || fail "the existing binary was changed"
 assert_clean "$WORK/tampered"
 
+echo "== build provenance with gh: checked when possible, a mismatch stops the install"
+# A fake gh: FAKE_GH picks how `gh attestation` behaves.
+mkdir "$WORK/gh"
+cat > "$WORK/gh/gh" <<'GH'
+#!/bin/sh
+echo "$*" >> "$FAKE_GH_LOG"
+case "$1 $2" in
+    "auth status") exit 0 ;;
+    "attestation --help") [ "$FAKE_GH" != old ] || { echo 'unknown command "attestation" for "gh"' >&2; exit 1; }; exit 0 ;;
+    "attestation verify")
+        case "$FAKE_GH" in
+            ok) echo "Verification succeeded!" ;;
+            offline) echo "Error: failed to fetch attestations: dial tcp: lookup api.github.com: no such host" >&2; exit 1 ;;
+            mismatch) echo "X No attestations found for subject sha256:0000" >&2; exit 1 ;;
+        esac ;;
+esac
+GH
+chmod 755 "$WORK/gh/gh"
+# Only system tools on the PATH: no real gh, and no other fic for the
+# installer to look at.
+provenance() { # $1 behaviour, $2 install folder
+    : > "$WORK/gh.log"
+    FAKE_GH="$1" FAKE_GH_LOG="$WORK/gh.log" FIC_TEST_PROVENANCE=1 PATH="$WORK/gh:/usr/bin:/bin:/usr/sbin:/sbin" \
+        FIC_VERSION=9.9.9 FIC_INSTALL_DIR="$2" sh "$ROOT/install.sh" > "$WORK/gh-$1.log" 2>&1
+}
+provenance ok "$WORK/gh-ok" || { cat "$WORK/gh-ok.log"; fail "install with a verified provenance"; }
+grep -q "Build provenance verified with gh" "$WORK/gh-ok.log" || fail "no provenance message"
+grep -q "^attestation verify .*fic_${OS}_${ARCH}.tar.gz --repo 16bitsrl/fattureincloud-cli\$" "$WORK/gh.log" || { cat "$WORK/gh.log"; fail "gh attestation verify not called"; }
+provenance old "$WORK/gh-old" || { cat "$WORK/gh-old.log"; fail "install with a gh without attestation"; }
+grep -q "Build provenance not checked" "$WORK/gh-old.log" || fail "no notice for an old gh"
+! grep -q "^attestation verify" "$WORK/gh.log" || fail "an old gh was asked to verify"
+[ "$("$WORK/gh-old/fic" --version)" = "fic 9.9.9" ] || fail "old gh: not installed"
+provenance offline "$WORK/gh-offline" || { cat "$WORK/gh-offline.log"; fail "install when gh cannot check"; }
+grep -q "Build provenance not checked" "$WORK/gh-offline.log" || fail "no notice when gh cannot check"
+grep -q "no such host" "$WORK/gh-offline.log" || fail "gh's reason not shown"
+[ "$("$WORK/gh-offline/fic" --version)" = "fic 9.9.9" ] || fail "offline gh: not installed"
+if provenance mismatch "$WORK/gh-mismatch"; then
+    fail "installed a file without a valid provenance"
+fi
+grep -q "No attestations found" "$WORK/gh-mismatch.log" || fail "gh's reason not shown for a mismatch"
+grep -q "nothing was installed" "$WORK/gh-mismatch.log" || fail "no error for a mismatch"
+[ ! -e "$WORK/gh-mismatch/fic" ] || fail "a provenance mismatch left a binary behind"
+
 echo "== fic upgrade --check, then fic upgrade to the latest"
 "$WORK/pinned/fic" upgrade --check --json | grep -q '"update_available":true' || fail "upgrade --check"
 "$WORK/pinned/fic" upgrade > "$WORK/upgrade.log" 2>&1 || { cat "$WORK/upgrade.log"; fail "fic upgrade failed"; }
