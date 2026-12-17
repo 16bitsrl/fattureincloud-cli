@@ -258,12 +258,8 @@ func ResolveCompany(a *app.App, flagValue int64) (int64, error) {
 	if flagValue > 0 {
 		return flagValue, nil
 	}
-	if v := a.Env("FIC_COMPANY_ID"); v != "" {
-		var n int64
-		if err := json.Unmarshal([]byte(v), &n); err == nil && n > 0 {
-			return n, nil
-		}
-		return 0, app.UsageError("Set FIC_COMPANY_ID to a company id, or unset it.", "FIC_COMPANY_ID is not a valid company id: %q", v)
+	if n, err := envCompany(a); err != nil || n > 0 {
+		return n, err
 	}
 	st, err := a.Store()
 	if err != nil {

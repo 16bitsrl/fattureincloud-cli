@@ -978,3 +978,25 @@ func TestCompanyListShowsACompanyListedTwiceOnce(t *testing.T) {
 		t.Fatalf("companies: %s", got)
 	}
 }
+
+func TestFICCompanyIDIsReadAlikeEverywhere(t *testing.T) {
+	e := newEnv(t, &fakeAPI{})
+	e.RunStdin("tok", "auth", "login", "--with-token")
+	var reached string
+	e.Mux.HandleFunc("GET /c/{id}/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+		reached = r.PathValue("id")
+		io.WriteString(w, `{"data":[]}`)
+	})
+	e.Vars["FIC_COMPANY_ID"] = "0123"
+	if r := e.Run("--json"); !strings.Contains(r.Stdout, `"company_id":123`) {
+		t.Errorf("overview: %+v", r)
+	}
+	if r := e.Run("api", "list-clients"); r.Code != 0 || reached != "123" {
+		t.Errorf("request: %+v (company %q)", r, reached)
+	}
+	e.Vars["FIC_COMPANY_ID"] = "12x"
+	r1, r2 := e.Run("--json"), e.Run("api", "list-clients")
+	if strings.Contains(r1.Stdout, `"company_id":12`) || r2.Code != 2 {
+		t.Errorf("invalid value: overview %+v, request %+v", r1, r2)
+	}
+}
