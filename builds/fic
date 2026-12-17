@@ -10,7 +10,8 @@
  * output and exit code.
  *
  * The native fic goes to ~/.local/bin/fic (%LOCALAPPDATA%\fic\bin\fic.exe
- * on Windows; FIC_INSTALL_DIR changes it) and this file stays a launcher.
+ * on Windows; FIC_INSTALL_DIR changes it) and this file stays a launcher;
+ * when this launcher is ~/.local/bin/fic itself, to ~/.local/share/fic/bin/fic.
  * Only as the 1.x "fic" download, an executable file not named *.phar in a
  * folder it can write, this file replaces itself with the native fic: a
  * *.phar or a file that is not executable is run with php, so it must stay
@@ -29,6 +30,7 @@ const REPO = '16bitsrl/fattureincloud-cli';
 const INSTALLER = 'curl -fsSL https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/main/install.sh | sh';
 const INSTALLER_WINDOWS = 'irm https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/main/install.ps1 | iex';
 const MAX_DOWNLOAD = 209715200;
+const MAX_REDIRECTS = 5;
 
 function main(array $argv): int
 {
@@ -47,6 +49,9 @@ function main(array $argv): int
     $self = selfPath();
     $composer = isComposer($self);
     $bin = targetPath($self, $composer, $windows);
+    if (sameFile($bin, $self) && ! replaceable($self, $composer, $windows)) {
+        return fail("the native fic would replace this launcher ({$self}), which is run with php and must stay a PHP script.", 'Choose another folder with FIC_INSTALL_DIR, or install with: '.installer(), 'config');
+    }
     $stateFile = stateDir($windows).DIRECTORY_SEPARATOR.'shim.json';
     $state = readState($stateFile);
     $before = $state;
@@ -158,6 +163,17 @@ function isComposer(string $self): bool
     return str_contains($self, $sep.'vendor'.$sep) || is_file(dirname($self, 2).$sep.'composer.json');
 }
 
+/**
+ * Whether this file may become the native fic: only when it can run by
+ * itself. A *.phar or a file that is not executable is run with php, so it
+ * must stay a PHP script.
+ */
+function replaceable(string $self, bool $composer, bool $windows): bool
+{
+    return ! $composer && ! $windows && is_writable(dirname($self)) && is_executable($self)
+        && ! str_ends_with(strtolower($self), '.phar');
+}
+
 function targetPath(string $self, bool $composer, bool $windows): string
 {
     $name = $windows ? 'fic.exe' : 'fic';
@@ -165,17 +181,16 @@ function targetPath(string $self, bool $composer, bool $windows): string
     if (is_string($dir) && $dir !== '') {
         return rtrim($dir, '/\\').DIRECTORY_SEPARATOR.$name;
     }
-    // Replace this file only when it can run by itself: a *.phar or a file
-    // that is not executable is run with php, so it must stay a PHP script.
-    if (! $composer && ! $windows && is_writable(dirname($self)) && is_executable($self)
-        && ! str_ends_with(strtolower($self), '.phar')) {
+    if (replaceable($self, $composer, $windows)) {
         return $self;
     }
     if ($windows) {
         return localAppData().'\\fic\\bin\\'.$name;
     }
+    $bin = home().'/.local/bin/'.$name;
 
-    return home().'/.local/bin/'.$name;
+    // This launcher is already where the native fic goes: keep it.
+    return sameFile($bin, $self) ? home().'/.local/share/fic/bin/'.$name : $bin;
 }
 
 function localAppData(): string
@@ -299,16 +314,78 @@ function assetName(): ?string
     return "fic-{$os}-{$arch}".($os === 'windows' ? '.exe' : '');
 }
 
+/**
+ * Whether fic may download from $url: https, or plain http only from this
+ * machine (a test server, as in install.sh), never with a user name.
+ */
+function allowedUrl(string $url): bool
+{
+    if (preg_match('/[^\x21-\x7e]|\\\\/', $url)) {
+        return false;
+    }
+    $parts = parse_url($url);
+    if (! is_array($parts) || isset($parts['user']) || isset($parts['pass']) || ! isset($parts['scheme'], $parts['host'])) {
+        return false;
+    }
+    $scheme = strtolower($parts['scheme']);
+    $host = strtolower($parts['host']);
+
+    return ($scheme === 'https' && $host !== '') || ($scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost'], true));
+}
+
+/** $location (a redirect) resolved against $url, or null when it is not absolute. */
+function redirectUrl(string $url, string $location): ?string
+{
+    if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $location)) {
+        return $location;
+    }
+    $parts = parse_url($url);
+    if (str_starts_with($location, '//')) {
+        return $parts['scheme'].':'.$location;
+    }
+    if (str_starts_with($location, '/')) {
+        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '').$location;
+    }
+
+    return null;
+}
+
+/** Downloads $url, following redirects only to allowed URLs. */
 function download(string $url): ?string
 {
     $context = stream_context_create(['http' => [
         'user_agent' => 'fic-composer-shim/'.VERSION,
-        'follow_location' => 1,
-        'max_redirects' => 5,
+        'follow_location' => 0,
         'timeout' => 120,
     ]]);
-    $h = @fopen($url, 'rb', false, $context);
-    if ($h === false) {
+    for ($hop = 0; ; $hop++) {
+        if ($hop > MAX_REDIRECTS || ! allowedUrl($url)) {
+            return null;
+        }
+        $h = @fopen($url, 'rb', false, $context);
+        if ($h === false) {
+            return null;
+        }
+        $headers = stream_get_meta_data($h)['wrapper_data'] ?? [];
+        $status = is_array($headers) && preg_match('#^HTTP/\S+ (\d{3})#', (string) ($headers[0] ?? ''), $m) ? (int) $m[1] : 0;
+        if ($status < 300 || $status > 399) {
+            break;
+        }
+        fclose($h);
+        $location = null;
+        foreach ($headers as $header) {
+            if (preg_match('/^Location:\s*(\S+)/i', (string) $header, $m)) {
+                $location = $m[1];
+            }
+        }
+        $url = $location === null ? null : redirectUrl($url, $location);
+        if ($url === null) {
+            return null;
+        }
+    }
+    if ($status !== 200) {
+        fclose($h);
+
         return null;
     }
     $data = stream_get_contents($h, MAX_DOWNLOAD + 1);
@@ -330,13 +407,12 @@ function install(string $bin): bool
         return false;
     }
     $base = rtrim(getenv('FIC_DOWNLOAD_BASE') ?: 'https://github.com/'.REPO.'/releases', '/');
-    // Plain http only for a test server on this machine, as in install.sh.
-    if (! str_starts_with($base, 'https://') && ! preg_match('#^http://(127\.0\.0\.1|localhost)[:/]#', $base)) {
+    if (! allowedUrl($base)) {
         fail('FIC_DOWNLOAD_BASE must be an https:// URL.', '', 'config');
 
         return false;
     }
-    if (str_starts_with($base, 'https://') && ! extension_loaded('openssl')) {
+    if (str_starts_with(strtolower($base), 'https://') && ! extension_loaded('openssl')) {
         fail('this PHP has no openssl extension, so fic cannot be downloaded with it.', 'Install the standalone fic instead: '.installer());
 
         return false;

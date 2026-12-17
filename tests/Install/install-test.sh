@@ -239,7 +239,8 @@ assert_json_error "$WORK/shim.err"
 grep -q "does not match its checksum" "$WORK/shim.err" || fail "no checksum error in the JSON error"
 
 echo "== Composer shim downloads only over https (plain http only from this machine)"
-for insecure in "http://example.com/releases" "file://$REL" "ftp://example.com/releases"; do
+HOSTPORT="${BASE#http://}"
+for insecure in "http://example.com/releases" "file://$REL" "ftp://example.com/releases" "http://localhost:pw@$HOSTPORT/releases" "http://127.0.0.1.example.com/releases"; do
     if FIC_DOWNLOAD_BASE="$insecure" FIC_INSTALL_DIR="$WORK/shim-insecure" php "$WORK/composer3/vendor/x/builds/fic" --version > /dev/null 2> "$WORK/shim.err"; then
         fail "shim downloaded from $insecure"
     fi
@@ -249,6 +250,21 @@ done
 FIC_DOWNLOAD_BASE="file://$REL" FIC_INSTALL_DIR="$WORK/shim-insecure" php "$WORK/composer3/vendor/x/builds/fic" --version --json > /dev/null 2> "$WORK/shim.err" &&
     fail "shim downloaded from file:// with --json"
 assert_json_error "$WORK/shim.err"
+
+echo "== Composer shim checks every redirect"
+# $1 is the download base, $2 the install folder.
+shim_from() {
+    FIC_DOWNLOAD_BASE="$1" FIC_INSTALL_DIR="$2" php "$WORK/composer3/vendor/x/builds/fic" --version > /dev/null 2> "$WORK/shim.err"
+}
+shim_from "$BASE/redirect/http/$HOSTPORT/releases" "$WORK/shim-redirect" || { cat "$WORK/shim.err"; fail "shim did not follow a redirect to this machine"; }
+[ "$("$WORK/shim-redirect/fic" --version)" = "fic 9.9.9" ] || fail "shim after a redirect: not installed"
+for bad in "redirect/http/localhost:pw@$HOSTPORT/releases" "loop/releases"; do
+    if shim_from "$BASE/$bad" "$WORK/shim-bad-redirect"; then
+        fail "shim followed $bad"
+    fi
+    grep -q "could not download" "$WORK/shim.err" || { cat "$WORK/shim.err"; fail "no download error for $bad"; }
+    [ ! -e "$WORK/shim-bad-redirect/fic" ] || fail "shim installed through $bad"
+done
 
 echo "== 1.x PHAR download: the shim replaces itself with the native fic"
 unset FIC_INSTALL_DIR
@@ -260,21 +276,23 @@ shim 9.9.9 "$WORK/phar/bin/fic"
 
 # Run with php, a launcher must stay PHP: php would print a native binary as
 # text. It installs the native fic in the standard place and says where.
-# $1 is the launcher, $2 its home folder.
+# $1 is the launcher, $2 its home folder, $3 where the native fic goes
+# (default $2/.local/bin/fic).
 assert_stays_launcher() {
+    native="${3:-$2/.local/bin/fic}"
     for run in 1 2; do
         HOME="$2" FIC_STATE_DIR="$2/state" php "$1" --version > "$WORK/shim.out" 2> "$WORK/shim.err" ||
             { cat "$WORK/shim.err"; fail "php $1 (run $run)"; }
         [ "$(cat "$WORK/shim.out")" = "fic 9.9.9" ] || fail "php $1 (run $run) stdout: $(head -c 200 "$WORK/shim.out")"
         [ "$(head -c 2 "$1")" = "#!" ] || fail "php $1 (run $run) replaced the launcher"
         if [ $run = 1 ]; then
-            grep -q "installed in $2/.local/bin/fic" "$WORK/shim.err" || fail "php $1: no notice of the native fic: $(cat "$WORK/shim.err")"
+            grep -q "installed in $native" "$WORK/shim.err" || fail "php $1: no notice of the native fic: $(cat "$WORK/shim.err")"
         else
             [ ! -s "$WORK/shim.err" ] || fail "php $1 (run $run) printed on stderr: $(cat "$WORK/shim.err")"
         fi
     done
-    [ "$("$2/.local/bin/fic" --version)" = "fic 9.9.9" ] || fail "native fic of $1 does not run"
-    assert_clean "$2/.local/bin"
+    [ "$("$native" --version)" = "fic 9.9.9" ] || fail "native fic of $1 does not run"
+    assert_clean "$(dirname "$native")"
 }
 
 echo "== 1.x PHAR named fic.phar, run with php twice: stays a launcher"
@@ -285,5 +303,19 @@ echo "== 1.x PHAR copy that is not executable, run with php twice: stays a launc
 shim 9.9.9 "$WORK/phar3/fic"
 chmod 644 "$WORK/phar3/fic"
 assert_stays_launcher "$WORK/phar3/fic" "$WORK/home-phar3"
+
+echo "== 1.x PHAR copy that is not executable in ~/.local/bin, run with php twice: stays a launcher"
+shim 9.9.9 "$WORK/home-phar4/.local/bin/fic"
+chmod 644 "$WORK/home-phar4/.local/bin/fic"
+assert_stays_launcher "$WORK/home-phar4/.local/bin/fic" "$WORK/home-phar4" "$WORK/home-phar4/.local/share/fic/bin/fic"
+
+echo "== FIC_INSTALL_DIR on the folder of a launcher run with php: refused, the launcher stays"
+shim 9.9.9 "$WORK/phar5/fic"
+chmod 644 "$WORK/phar5/fic"
+if FIC_INSTALL_DIR="$WORK/phar5" HOME="$WORK/home-phar5" FIC_STATE_DIR="$WORK/home-phar5/state" php "$WORK/phar5/fic" --version > /dev/null 2> "$WORK/shim.err"; then
+    fail "the launcher installed the native fic over itself"
+fi
+grep -q "FIC_INSTALL_DIR" "$WORK/shim.err" || { cat "$WORK/shim.err"; fail "no error for FIC_INSTALL_DIR on the launcher"; }
+[ "$(head -c 2 "$WORK/phar5/fic")" = "#!" ] || fail "FIC_INSTALL_DIR on the launcher replaced it"
 
 echo "OK"

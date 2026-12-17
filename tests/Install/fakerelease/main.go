@@ -5,6 +5,8 @@
 //	/releases/latest                 302 to /releases/tag/v<latest>
 //	/releases/download/v<X>/<file>   <dir>/v<X>/<file>
 //	/api/releases                    the releases API (tag_name, assets)
+//	/redirect/<scheme>/<rest>        302 to <scheme>://<rest>
+//	/loop/<rest>                     302 to itself
 //
 // It prints its base URL on stdout (or writes it to -url-file) and serves
 // until killed.
@@ -42,6 +44,13 @@ func main() {
 			return
 		}
 		http.ServeFile(w, r, filepath.Join(*dir, filepath.FromSlash(rel)))
+	})
+	mux.HandleFunc("/redirect/", func(w http.ResponseWriter, r *http.Request) {
+		scheme, rest, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/redirect/"), "/")
+		http.Redirect(w, r, scheme+"://"+rest, http.StatusFound)
+	})
+	mux.HandleFunc("/loop/", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, r.URL.Path, http.StatusFound)
 	})
 	mux.HandleFunc("/api/releases", func(w http.ResponseWriter, r *http.Request) {
 		entries, _ := os.ReadDir(*dir)
