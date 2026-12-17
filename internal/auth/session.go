@@ -106,8 +106,8 @@ func (s *storeTokens) Token(ctx context.Context) (string, error) {
 	if !s.expiring(s.sess) || s.sess.RefreshToken == "" || s.sess.ClientID == "" {
 		return s.sess.AccessToken, nil
 	}
-	tok, err := s.refreshLocked(ctx, s.sess.AccessToken)
-	if err == errSignInChanged {
+	tok, err := s.refreshLocked(ctx, s.sess.AccessToken, true)
+	if errors.Is(err, config.ErrSignInChanged) {
 		return "", err
 	}
 	if err != nil {
@@ -122,7 +122,7 @@ func (s *storeTokens) Token(ctx context.Context) (string, error) {
 func (s *storeTokens) Refresh(ctx context.Context, rejected string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.refreshLocked(ctx, rejected)
+	return s.refreshLocked(ctx, rejected, false)
 }
 
 func (s *storeTokens) expiring(sess *config.Session) bool {
@@ -132,7 +132,9 @@ func (s *storeTokens) expiring(sess *config.Session) bool {
 // refreshLocked takes the credential lock, re-reads the store (another
 // process may have refreshed already), refreshes and saves. Two processes
 // refreshing a rotating refresh token at once would sign each other out.
-func (s *storeTokens) refreshLocked(ctx context.Context, stale string) (string, error) {
+// A preventive renewal (the token is about to expire) reuses the stored
+// token when another run already renewed it.
+func (s *storeTokens) refreshLocked(ctx context.Context, stale string, preventive bool) (string, error) {
 	lock, err := s.st.LockAuth()
 	if err != nil {
 		return "", app.ConfigError(err)
@@ -148,9 +150,9 @@ func (s *storeTokens) refreshLocked(ctx context.Context, stale string) (string, 
 	if cur.SessionID == "" || cur.SessionID != s.sess.SessionID {
 		// Someone signed in again meanwhile, maybe with another account:
 		// never repeat a request under that sign-in.
-		return "", errSignInChanged
+		return "", app.SignInChanged()
 	}
-	if cur.AccessToken != stale && !s.expiring(cur) {
+	if (preventive || cur.AccessToken != stale) && !s.expiring(cur) {
 		s.sess = cur
 		return cur.AccessToken, nil
 	}
@@ -162,8 +164,9 @@ func (s *storeTokens) refreshLocked(ctx context.Context, stale string) (string, 
 		return "", err
 	}
 	// fic 1.x ignores the lock: it may have signed in during the renewal.
-	if now, err := s.st.Session(); err != nil || now.SessionID != cur.SessionID {
-		return "", errSignInChanged
+	// Only auth.json: reading the keychain too would widen the window.
+	if now, err := s.st.Metadata(); err != nil || now.SessionID != cur.SessionID {
+		return "", app.SignInChanged()
 	}
 	cur.AccessToken = tok.AccessToken
 	if tok.RefreshToken != "" {
@@ -173,20 +176,11 @@ func (s *storeTokens) refreshLocked(ctx context.Context, stale string) (string, 
 	if tok.ExpiresIn > 0 {
 		cur.ExpiresAt = s.a.Now().Unix() + tok.ExpiresIn
 	}
-	if err := s.st.SaveSession(cur); err != nil {
-		if errors.Is(err, config.ErrSignInChanged) {
-			return "", errSignInChanged
-		}
+	if err := s.st.SaveRenewal(cur); err != nil {
 		return "", app.ConfigError(err)
 	}
 	s.sess = cur
 	return cur.AccessToken, nil
-}
-
-var errSignInChanged = &app.Error{
-	Kind:    app.KindUnauthenticated,
-	Message: "The sign-in changed while this command was running, so the request was not repeated.",
-	Hint:    "Check who is signed in with: fic auth status, then run the command again.",
 }
 
 // TokenResponse is the OAuth token endpoint answer.

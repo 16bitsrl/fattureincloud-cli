@@ -102,6 +102,18 @@ func InputRequired(hint, format string, args ...any) *Error {
 	return &Error{Kind: KindInputRequired, Message: fmt.Sprintf(format, args...), Hint: hint}
 }
 
+// SignInChanged is the error when the sign-in was replaced while a command
+// ran or saved it (another login, or fic 1.x, which ignores the lock). Each
+// call returns a new error: the API client sets its Status.
+func SignInChanged() *Error {
+	return &Error{
+		Kind:    KindUnauthenticated,
+		Message: "The sign-in changed while this command was running, so the request was not repeated.",
+		Hint:    "Check who is signed in with: fic auth status, then run the command again.",
+		Err:     config.ErrSignInChanged,
+	}
+}
+
 // NotSignedIn is the error for commands that need credentials.
 func NotSignedIn() *Error {
 	return &Error{Kind: KindUnauthenticated, Message: "Not signed in.", Hint: "Run: fic auth login"}

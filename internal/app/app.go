@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -204,6 +205,9 @@ func (a *App) Store() (*config.Store, error) {
 func ConfigError(err error) *Error {
 	if e, ok := err.(*Error); ok {
 		return e
+	}
+	if errors.Is(err, config.ErrSignInChanged) {
+		return SignInChanged()
 	}
 	var hint string
 	if ce, ok := err.(*config.FileError); ok {

@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning from `1.0.1` onward.
 
+## [2.0.1] - 2026-12-18
+
+### Fixed
+
+- A sign-in made with fic 1.x while fic 2.0 was renewing its own is never overwritten by the renewal.
+- Commands started together with an expiring sign-in renew it once instead of once each.
+- If fic 1.x signs in while fic 2.0 moves its sign-in to the keychain, the error says what to do instead of an internal message.
+- `fic auth logout` and `fic config reset` stop with an error when the keychain refuses to remove a release candidate sign-in, instead of leaving it there.
+- Signing in again after using a 2.0 release candidate removes its old keychain entry.
+
 ## [2.0.0] - 2026-12-17
 
 fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milliseconds instead of half a second, with the same commands, the same config folder and the same API coverage. Upgrade with `fic upgrade`; Composer users with `composer global update 16bitsrl/fattureincloud-cli` (then, to drop PHP, `composer global remove 16bitsrl/fattureincloud-cli` and the one-line installer).

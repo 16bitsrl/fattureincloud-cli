@@ -171,18 +171,18 @@ func (st *Store) migrate() error {
 	delete(sess.extra, "expires_in")
 	if !sess.SignedIn() {
 		sess.CredentialStore = StoreFile
-		return st.writeSession(sess)
+		return st.writeSession(sess, false)
 	}
 	sess.SessionID = NewSessionID()
 	sess.CredentialStore = StoreKeyring
 	if st.opts.NoKeyring {
 		sess.CredentialStore = StoreFile
 	}
-	if err := st.writeSession(sess); err != nil {
+	if err := st.writeSession(sess, false); err != nil {
 		if errors.Is(err, ErrKeyringUnavailable) {
 			sess.CredentialStore = StoreFile
 			st.opts.Warn("The system keychain is not available: the sign-in stays in " + st.paths.AuthFile() + " (readable only by you).")
-			return st.writeSession(sess)
+			return st.writeSession(sess, false)
 		}
 		return err
 	}
@@ -284,7 +284,7 @@ func (st *Store) UsableSession() (*Session, error) {
 		return sess, err
 	}
 	sess.SessionID = NewSessionID()
-	if err := st.writeSession(sess); err != nil {
+	if err := st.writeSession(sess, false); err != nil {
 		return nil, err
 	}
 	return sess, nil
@@ -308,6 +308,17 @@ func (st *Store) KeyringUsable() error {
 // and writes nothing: the caller decides whether to fall back to a file.
 // Callers hold LockAuth when they read-modify-write.
 func (st *Store) SaveSession(sess *Session) error {
+	return st.save(sess, false)
+}
+
+// SaveRenewal saves renewed tokens of the sign-in auth.json still names. If
+// another sign-in replaced it meanwhile (fic 1.x ignores the lock), nothing
+// is saved and the error is ErrSignInChanged.
+func (st *Store) SaveRenewal(sess *Session) error {
+	return st.save(sess, true)
+}
+
+func (st *Store) save(sess *Session, renewal bool) error {
 	if sess.CredentialStore == "" {
 		sess.CredentialStore = StoreKeyring
 		if prev, err := st.storedCredentialStore(); err == nil && prev == StoreFile {
@@ -317,7 +328,7 @@ func (st *Store) SaveSession(sess *Session) error {
 	if st.opts.NoKeyring {
 		sess.CredentialStore = StoreFile
 	}
-	return st.writeSession(sess)
+	return st.writeSession(sess, renewal)
 }
 
 func (st *Store) storedCredentialStore() (string, error) {
@@ -330,11 +341,14 @@ func (st *Store) storedCredentialStore() (string, error) {
 	return v, nil
 }
 
-func (st *Store) writeSession(sess *Session) error {
+func (st *Store) writeSession(sess *Session, renewal bool) error {
 	obj, _, err := readObject(st.paths.AuthFile())
 	if err != nil {
 		// Never overwrite a file we cannot read; the caller reports it.
 		return err
+	}
+	if renewal && decodeSession(obj).SessionID != sess.SessionID {
+		return ErrSignInChanged
 	}
 	if v := schemaVersion(obj); v > AuthSchemaVersion {
 		return &FileError{Path: st.paths.AuthFile(), Msg: st.paths.AuthFile() + " was written by a newer fic.", Hint: "Run: fic upgrade"}
@@ -395,6 +409,8 @@ func (st *Store) writeSession(sess *Session) error {
 		_ = json.Unmarshal(obj["credential_store"], &prev)
 		if prev == StoreKeyring && !st.opts.NoKeyring {
 			_ = st.kr.Delete(st.account)
+			// A release candidate's entry is no one's once auth.json is replaced.
+			_ = removeReleaseCandidateEntryOf(obj, st.kr)
 		}
 		return nil
 	}
@@ -434,6 +450,8 @@ func (st *Store) writeSession(sess *Session) error {
 		}
 		return err
 	}
+	// A release candidate's entry is no one's once auth.json is replaced.
+	_ = removeReleaseCandidateEntryOf(obj, st.kr)
 	return nil
 }
 
@@ -451,7 +469,9 @@ func sameObject(a, b map[string]json.RawMessage) bool {
 
 // ClearSession forgets the sign-in (keychain entry and auth.json).
 func (st *Store) ClearSession() error {
-	removeReleaseCandidateEntry(st.paths, st.kr, st.opts.NoKeyring)
+	if err := removeReleaseCandidateEntry(st.paths, st.kr, st.opts.NoKeyring); err != nil {
+		return err
+	}
 	if keyringEntryIsOurs(st.paths, st.kr, st.account, st.opts.NoKeyring) {
 		if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
 			// Keep auth.json while the tokens may still be in the keychain,
@@ -468,17 +488,24 @@ func (st *Store) ClearSession() error {
 // removeReleaseCandidateEntry removes the keychain entry "default" when
 // auth.json holds a keychain sign-in of a fic 2.0 release candidate (no
 // keyring_account): those must be made again, so nothing is lost.
-func removeReleaseCandidateEntry(paths Paths, kr Keyring, noKeyring bool) {
+func removeReleaseCandidateEntry(paths Paths, kr Keyring, noKeyring bool) error {
 	if noKeyring {
-		return
+		return nil
 	}
 	obj, exists, err := readObject(paths.AuthFile())
 	if err != nil || !exists {
-		return
+		return nil
 	}
+	return removeReleaseCandidateEntryOf(obj, kr)
+}
+
+func removeReleaseCandidateEntryOf(obj map[string]json.RawMessage, kr Keyring) error {
 	if s := decodeSession(obj); s.CredentialStore == StoreKeyring && s.keyringAccount == "" {
-		_ = kr.Delete("default")
+		if err := kr.Delete("default"); err != nil && !errors.Is(err, ErrKeyringNotFound) {
+			return &FileError{Msg: "Could not remove the sign-in from the system keychain: " + err.Error(), Hint: "Unlock the keychain and try again.", Err: err}
+		}
 	}
+	return nil
 }
 
 // keyringEntryIsOurs reports whether the keychain entry holds this folder's
@@ -714,7 +741,9 @@ func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, er
 		}
 		defer authLock.Unlock()
 	}
-	removeReleaseCandidateEntry(paths, kr, noKeyring)
+	if err := removeReleaseCandidateEntry(paths, kr, noKeyring); err != nil {
+		return nil, err
+	}
 	// The keychain entry first: auth.json says whether it is this folder's,
 	// so it stays until the entry is gone and a retry can tell again.
 	if keyringEntryIsOurs(paths, kr, paths.KeyringAccount(), noKeyring) {

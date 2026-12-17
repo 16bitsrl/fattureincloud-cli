@@ -398,15 +398,16 @@ func TestAReleaseCandidateSignInOfAnotherFolderMustBeRenewed(t *testing.T) {
 			t.Fatalf("read another folder's sign-in: %v", kr.calls)
 		}
 	}
-	// Signing in again makes it usable, and leaves "default" alone.
+	// Signing in again makes it usable. "default" goes, as with logout:
+	// no release candidate keychain sign-in can use it.
 	if err := st.SaveSession(&config.Session{AccessToken: "NEW", UserEmail: "rc@example.com"}); err != nil {
 		t.Fatal(err)
 	}
 	if s, _ := st.Session(); s.AccessToken != "NEW" || s.Unusable != "" {
 		t.Fatalf("after signing in: %+v", s)
 	}
-	if v, _ := kr.MemoryKeyring.Get("default"); v != `{"access_token":"DEFAULT-AT"}` {
-		t.Fatalf("default entry changed: %q", v)
+	if _, err := kr.MemoryKeyring.Get("default"); err == nil {
+		t.Fatal("the release candidate entry is left")
 	}
 }
 
@@ -659,5 +660,72 @@ func TestSigningOutOfAReleaseCandidateSignInRemovesItsDefaultEntry(t *testing.T)
 				t.Fatal("the release candidate entry is left")
 			}
 		})
+	}
+}
+
+func TestARenewalNeverOverwritesASignInFic1xFinishedBeforeTheSave(t *testing.T) {
+	p := pathsFor(t, t.TempDir())
+	kr := &config.MemoryKeyring{}
+	st := openStore(t, p, kr, false)
+	id := config.NewSessionID()
+	if err := st.SaveSession(&config.Session{AccessToken: "mario-at", CredentialStore: config.StoreKeyring, SessionID: id}); err != nil {
+		t.Fatal(err)
+	}
+	// fic 1.x signs in as Anna after the renewal checked the sign-in.
+	os.WriteFile(p.AuthFile(), []byte(`{"access_token":"anna-at","user_email":"anna@example.com"}`), 0o600)
+	if err := st.SaveRenewal(&config.Session{AccessToken: "mario-at2", CredentialStore: config.StoreKeyring, SessionID: id}); !errors.Is(err, config.ErrSignInChanged) {
+		t.Fatalf("save: %v", err)
+	}
+	if raw, _ := os.ReadFile(p.AuthFile()); !strings.Contains(string(raw), "anna-at") {
+		t.Fatalf("auth.json: %s", raw)
+	}
+}
+
+type denyDefaultKeyring struct{ config.MemoryKeyring }
+
+func (k *denyDefaultKeyring) Delete(account string) error {
+	if account == "default" {
+		return config.ErrKeyringUnavailable
+	}
+	return k.MemoryKeyring.Delete(account)
+}
+
+func TestSigningOutStopsWhenTheReleaseCandidateEntryCannotBeRemoved(t *testing.T) {
+	for _, how := range []string{"logout", "reset"} {
+		t.Run(how, func(t *testing.T) {
+			kr := &denyDefaultKeyring{}
+			kr.Set("default", `{"access_token":"rc-at"}`)
+			p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+			os.MkdirAll(p.ConfigDir, 0o700)
+			os.WriteFile(p.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
+			st := openStore(t, p, kr, false)
+			var err error
+			if how == "logout" {
+				err = st.ClearSession()
+			} else {
+				_, err = st.Reset()
+			}
+			if err == nil {
+				t.Fatal("the failure was ignored")
+			}
+			if _, err := os.Stat(p.AuthFile()); err != nil {
+				t.Fatalf("auth.json is gone while the entry is left: %v", err)
+			}
+		})
+	}
+}
+
+func TestSigningInAgainRemovesTheReleaseCandidateEntry(t *testing.T) {
+	kr := &config.MemoryKeyring{}
+	kr.Set("default", `{"access_token":"rc-at"}`)
+	p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	os.MkdirAll(p.ConfigDir, 0o700)
+	os.WriteFile(p.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
+	st := openStore(t, p, kr, false)
+	if err := st.SaveSession(&config.Session{AccessToken: "new-at", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := kr.Get("default"); err == nil {
+		t.Fatal("the release candidate entry is left")
 	}
 }

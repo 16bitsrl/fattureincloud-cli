@@ -159,7 +159,7 @@ func RefreshNow(ctx context.Context, a *app.App) (*config.Session, error) {
 	ts := &storeTokens{a: a, st: st, sess: sess}
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
-	if _, err := ts.refreshLocked(ctx, sess.AccessToken); err != nil {
+	if _, err := ts.refreshLocked(ctx, sess.AccessToken, false); err != nil {
 		return nil, err
 	}
 	return ts.sess, nil
