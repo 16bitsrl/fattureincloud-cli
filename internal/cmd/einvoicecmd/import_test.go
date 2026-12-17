@@ -23,7 +23,9 @@ type request struct {
 	Method string
 	Path   string
 	Query  string
-	Body   []byte
+	// RawQuery is the whole query string.
+	RawQuery string
+	Body     []byte
 	// Multipart upload: file name, content and the filename field.
 	FileName, FileContent, FilenameField string
 }
@@ -40,6 +42,9 @@ type fakeFIC struct {
 	// onRequest is called with the path of every request before answering.
 	onRequest func(path string)
 	clients   string
+	// settingsStatus, when set, is the answer to GET /settings/vat_types
+	// and /settings/payment_methods (the lists are then under /info).
+	settingsStatus int
 }
 
 func newEnv(t *testing.T) (*clitest.Env, *fakeFIC) {
@@ -50,7 +55,7 @@ func newEnv(t *testing.T) (*clitest.Env, *fakeFIC) {
 	f := &fakeFIC{clients: `{"data":[]}`}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		req := request{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query().Get("q"), Body: body}
+		req := request{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query().Get("q"), RawQuery: r.URL.RawQuery, Body: body}
 		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
 			r.Body = io.NopCloser(bytes.NewReader(body))
 			if err := r.ParseMultipartForm(1 << 20); err == nil {
@@ -71,9 +76,12 @@ func newEnv(t *testing.T) (*clitest.Env, *fakeFIC) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.URL.Path == "/c/123/settings/vat_types":
+		case f.settingsStatus != 0 && strings.HasPrefix(r.URL.Path, "/c/123/settings/"):
+			w.WriteHeader(f.settingsStatus)
+			io.WriteString(w, `{"error":{"message":"not found"}}`)
+		case r.URL.Path == "/c/123/settings/vat_types", r.URL.Path == "/c/123/info/vat_types" && f.settingsStatus != 0:
 			io.WriteString(w, `{"data":[{"id":7,"value":22,"description":"IVA 22%"},{"id":10,"value":10,"description":"IVA 10%"},{"id":21,"value":0,"description":"N3.3","ei_type":"N3.3"}]}`)
-		case r.URL.Path == "/c/123/settings/payment_methods":
+		case r.URL.Path == "/c/123/settings/payment_methods", r.URL.Path == "/c/123/info/payment_methods" && f.settingsStatus != 0:
 			io.WriteString(w, `{"data":[{"id":9,"name":"Bonifico","ei_payment_method":"MP05","is_default":true,"bank_name":"Banca Demo","default_payment_account":{"id":11,"name":"Banca"}}]}`)
 		case r.URL.Path == "/user/companies":
 			io.WriteString(w, `{"data":{"companies":[{"id":123,"name":"16bit S.r.l.","vat_number":"IT01234567890","tax_code":"01234567890"}]}}`)
@@ -565,5 +573,44 @@ func TestACreateAnswerWithANullIDIsCompleted(t *testing.T) {
 	}
 	if it := parseReport(t, r).Items[0]; it.Outcome != "completed" || it.DocumentID != nil {
 		t.Errorf("item: %+v", it)
+	}
+}
+
+func TestSettingsFallBackToTheInfoListsWhenTheSettingsPathsAreGone(t *testing.T) {
+	for _, status := range []int{http.StatusNotFound, http.StatusMethodNotAllowed} {
+		e, f := newEnv(t)
+		f.settingsStatus = status
+		r := e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--yes", "--json")
+		if r.Code != 0 {
+			t.Fatalf("%d: code %d, stderr %q", status, r.Code, r.Stderr)
+		}
+		f.mu.Lock()
+		info := map[string]string{}
+		for _, rq := range f.requests {
+			if strings.HasPrefix(rq.Path, "/c/123/info/") {
+				info[rq.Path] = rq.RawQuery
+			}
+		}
+		f.mu.Unlock()
+		if info["/c/123/info/vat_types"] != "fieldset=detailed" || info["/c/123/info/payment_methods"] != "fieldset=detailed" {
+			t.Errorf("%d: info requests %v", status, info)
+		}
+		var sent map[string]any
+		json.Unmarshal(f.writes()[0].Body, &sent)
+		if want := goldenPayload(t, "basic-v2025.xml"); !reflect.DeepEqual(sent, want) {
+			t.Errorf("%d: payload differs from the one built with /settings", status)
+		}
+	}
+}
+
+func TestOtherSettingsErrorsDoNotFallBack(t *testing.T) {
+	e, f := newEnv(t)
+	f.settingsStatus = http.StatusForbidden
+	r := e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--dry-run", "--json")
+	if r.Code != 3 {
+		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
+	}
+	if n := f.countPath("/c/123/info/vat_types") + f.countPath("/c/123/info/payment_methods"); n != 0 {
+		t.Errorf("info requests: %d", n)
 	}
 }

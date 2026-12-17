@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -164,11 +165,11 @@ func runImport(ctx context.Context, a *app.App, o importOptions) error {
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		vatTypes, vatErr = fetchList(ctx, api, fmt.Sprintf("/c/%d/settings/vat_types", companyID))
+		vatTypes, vatErr = fetchSettings(ctx, api, companyID, "vat_types")
 	}()
 	go func() {
 		defer wg.Done()
-		paymentMethods, payErr = fetchList(ctx, api, fmt.Sprintf("/c/%d/settings/payment_methods", companyID))
+		paymentMethods, payErr = fetchSettings(ctx, api, companyID, "payment_methods")
 	}()
 	go func() {
 		defer wg.Done()
@@ -416,21 +417,38 @@ func collectFiles(input string) ([]string, error) {
 	return files, nil
 }
 
-func fetchList(ctx context.Context, api *ficapi.Client, path string) ([]map[string]any, error) {
-	resp, err := api.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: path})
+// fetchSettings lists the company's vat_types or payment_methods. It asks
+// /settings first, as 1.x always did; the published API documents the lists
+// under /info, so a 404 or 405 there falls back to /info with the detailed
+// fieldset (payment methods need their bank and account fields).
+func fetchSettings(ctx context.Context, api *ficapi.Client, companyID int64, name string) ([]map[string]any, error) {
+	list, status, err := fetchList(ctx, api, fmt.Sprintf("/c/%d/settings/%s", companyID, name), nil)
+	if err != nil && (status == http.StatusNotFound || status == http.StatusMethodNotAllowed) && ctx.Err() == nil {
+		list, _, err = fetchList(ctx, api, fmt.Sprintf("/c/%d/info/%s", companyID, name), url.Values{"fieldset": {"detailed"}})
+	}
+	return list, err
+}
+
+// fetchList returns the data list and, on an API error, its HTTP status.
+func fetchList(ctx context.Context, api *ficapi.Client, path string, query url.Values) ([]map[string]any, int, error) {
+	resp, err := api.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: path, Query: query})
 	if err != nil {
+		status := 0
+		if resp != nil {
+			status = resp.Status
+		}
 		if e, ok := err.(*app.Error); ok && e.Kind == app.KindAPI {
 			e.Message = "Unable to fetch import settings: " + e.Message
 		}
-		return nil, err
+		return nil, status, err
 	}
 	var body struct {
 		Data []map[string]any `json:"data"`
 	}
 	if err := decodeNumbers(resp.Body, &body); err != nil {
-		return nil, &app.Error{Kind: app.KindAPI, Message: "Unable to fetch import settings: the API answered with something that is not JSON.", Err: err}
+		return nil, 0, &app.Error{Kind: app.KindAPI, Message: "Unable to fetch import settings: the API answered with something that is not JSON.", Err: err}
 	}
-	return body.Data, nil
+	return body.Data, 0, nil
 }
 
 func buildPlan(ctx context.Context, r *einvoice.Resolver, companyID int64, file string, vatTypes, paymentMethods []map[string]any) (*plan, error) {
