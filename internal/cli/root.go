@@ -260,7 +260,7 @@ Run fic without arguments for your sign-in status and the main commands.`,
 	doctorcmd.Register(root, a)
 	configcmd.Register(root, a)
 	upgradecmd.Register(root, a)
-	root.AddCommand(versionCmd(a), clearCacheCmd(a))
+	root.AddCommand(versionCmd(a), clearCacheCmd(a), update.Command(a))
 	for _, t := range helpTopics() {
 		root.AddCommand(t)
 	}
