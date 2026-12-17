@@ -48,6 +48,8 @@ func runRaw(cmd *cobra.Command, a *app.App, o *rawOptions, path string) error {
 		return app.UsageError("Use one of: "+strings.Join(rawMethods, "|"), "Invalid method %q.", o.method)
 	}
 
+	// A fragment is never sent.
+	path, _, _ = strings.Cut(path, "#")
 	path, rawQuery, _ := strings.Cut(path, "?")
 	query, err := url.ParseQuery(rawQuery)
 	if err != nil {
@@ -86,6 +88,7 @@ func runRaw(cmd *cobra.Command, a *app.App, o *rawOptions, path string) error {
 	if err != nil {
 		return err
 	}
+	redactCompanyTokens(client)
 	if method != http.MethodGet {
 		if err := a.Confirm(cmd.Context(), "Send "+describe(method, path)+"?", o.yes, commandWithYes(a)); err != nil {
 			return err
@@ -98,6 +101,5 @@ func runRaw(cmd *cobra.Command, a *app.App, o *rawOptions, path string) error {
 	if !resp.OK() {
 		return resp.Err()
 	}
-	resp.Body = auth.RedactCompanyTokens(path, resp.Body)
 	return o.output.printResponse(a, resp, "")
 }

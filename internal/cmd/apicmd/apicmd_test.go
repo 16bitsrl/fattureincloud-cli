@@ -559,3 +559,45 @@ func TestCompanyTokensAreRedactedInTheUserCompaniesAnswer(t *testing.T) {
 		t.Errorf("jq: %+v", r)
 	}
 }
+
+// Final review A2: the tokens leaked through a fragment or a trailing slash
+// in the path, after a redirect on the same origin, and in an error body.
+func TestCompanyTokensAreRedactedWhateverThePathLooksLike(t *testing.T) {
+	e, mux := signedIn(t)
+	companies := `{"data":{"companies":[{"id":42,"access_token":"tok-42","controlled_companies":[{"id":123,"access_token":"tok-123"}]}]}}`
+	mux.HandleFunc("GET /user/companies", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, companies)
+	})
+	mux.HandleFunc("GET /user/companies/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, companies)
+	})
+	mux.HandleFunc("GET /moved", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/user/companies", http.StatusFound)
+	})
+	for _, args := range [][]string{
+		{"api", "/user/companies#foo", "--json"},
+		{"api", "/user/companies/", "--json"},
+		{"api", "/user/companies/?x=1#foo", "--json"},
+		{"api", "/moved", "--json"},
+	} {
+		r := e.Run(args...)
+		if r.Code != 0 || strings.Contains(r.Stdout, "tok-") || strings.Count(r.Stdout, `"access_token":"[redacted]"`) != 2 {
+			t.Errorf("%v: got %+v", args, r)
+		}
+	}
+
+	e2, mux2 := signedIn(t)
+	mux2.HandleFunc("GET /user/companies", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		io.WriteString(w, `{"error":{"message":"no"},"data":{"companies":[{"id":42,"access_token":"tok-42"}]}}`)
+	})
+	for _, args := range [][]string{{"api", "/user/companies#x", "--json"}, {"api", "list-user-companies", "--json"}} {
+		r := e2.Run(args...)
+		if r.Code == 0 || strings.Contains(r.Stderr+r.Stdout, "tok-") || !strings.Contains(r.Stderr, `"access_token":"[redacted]"`) {
+			t.Errorf("%v: got %+v", args, r)
+		}
+	}
+}
