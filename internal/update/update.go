@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/16bitsrl/fattureincloud-cli/internal/app"
@@ -81,6 +82,9 @@ func start(ctx context.Context, a *app.App, command string) (func(), <-chan stru
 	path := a.Paths().StateFile(CacheFile)
 	cached := load(path)
 	now := a.Now()
+	// finish and the background check both rewrite the cache: without this
+	// one of the two writes could be lost.
+	var mu sync.Mutex
 
 	finish := func() {
 		if !release.IsNewer(cached.Latest, a.Version) {
@@ -94,6 +98,8 @@ func start(ctx context.Context, a *app.App, command string) (func(), <-chan stru
 			msg = "\x1b[33m" + msg + "\x1b[0m"
 		}
 		fmt.Fprintln(a.Err, msg)
+		mu.Lock()
+		defer mu.Unlock()
 		c := load(path)
 		c.NotifiedAt, c.NotifiedVersion = now, cached.Latest
 		save(path, c)
@@ -116,6 +122,8 @@ func start(ctx context.Context, a *app.App, command string) (func(), <-chan stru
 		defer cancel()
 		src := release.NewSource(a.HTTP, a.Getenv, a.UserAgent())
 		latest, err := src.Latest(cctx, release.ArchiveName(a.GOOS, runtime.GOARCH))
+		mu.Lock()
+		defer mu.Unlock()
 		c := load(path)
 		c.CheckedAt = now
 		switch {

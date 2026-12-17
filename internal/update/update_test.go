@@ -101,14 +101,17 @@ func TestNoticeAppearsOnTheRunAfterTheCheck(t *testing.T) {
 	if out := f.run("search"); out != "" {
 		t.Fatalf("notice repeated: %q", out)
 	}
-	// A day later: new check, notice again.
+	// A day later: new check, and the cached notice is due again.
 	f.now = f.now.Add(Interval)
-	f.run("search")
+	if out := f.run("search"); !strings.Contains(out, "2.1.0 is available") {
+		t.Fatalf("no notice the next day: %q", out)
+	}
 	if f.calls.Load() != 2 {
 		t.Fatalf("calls = %d, want a daily check", f.calls.Load())
 	}
-	if out := f.run("search"); !strings.Contains(out, "2.1.0 is available") {
-		t.Fatalf("no notice the next day: %q", out)
+	// Shown once: the background check must not erase that it was shown.
+	if out := f.run("search"); out != "" {
+		t.Fatalf("notice repeated the same day: %q", out)
 	}
 }
 
