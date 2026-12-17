@@ -473,3 +473,22 @@ func TestA1xSignInAfterTheMoveReplacesTheKeychainOne(t *testing.T) {
 		t.Fatalf("auth.json still holds the tokens: %s", raw)
 	}
 }
+
+func TestStatusReadsA1xSignInAfterTheMoveLikeTheNextCommand(t *testing.T) {
+	for _, noKeyring := range []bool{false, true} {
+		home := t.TempDir()
+		p := config.ResolvePaths(env(map[string]string{"HOME": home}), "linux")
+		kr := &config.MemoryKeyring{}
+		kr.Set("default", `{"access_token":"mario-at","refresh_token":"mario-rt"}`)
+		os.MkdirAll(p.ConfigDir, 0o700)
+		os.WriteFile(p.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"default","session_id":"mario","user_email":"anna@example.com","access_token":"anna-at","refresh_token":null}`), 0o600)
+		st, err := config.Open(p, kr, config.Options{ReadOnly: true, NoKeyring: noKeyring})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := st.Session()
+		if err != nil || s.AccessToken != "anna-at" || s.RefreshToken != "" || s.CredentialStore != config.StoreFile || s.Unusable != "" || !s.SignedIn() {
+			t.Fatalf("no keyring %v: %+v %v", noKeyring, s, err)
+		}
+	}
+}
