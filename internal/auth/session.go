@@ -66,7 +66,7 @@ func NewTokenSource(a *app.App) (ficapi.TokenSource, error) {
 	if err != nil {
 		return nil, err
 	}
-	sess, err := st.Session()
+	sess, err := st.UsableSession()
 	if err != nil {
 		return nil, app.ConfigError(err)
 	}
@@ -142,7 +142,7 @@ func (s *storeTokens) refreshLocked(ctx context.Context, stale string) (string, 
 	if !cur.SignedIn() {
 		return "", app.NotSignedIn()
 	}
-	if cur.SessionID != s.sess.SessionID {
+	if cur.SessionID == "" || cur.SessionID != s.sess.SessionID {
 		// Someone signed in again meanwhile, maybe with another account:
 		// never repeat a request under that sign-in.
 		return "", &app.Error{

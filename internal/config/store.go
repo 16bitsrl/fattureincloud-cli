@@ -224,6 +224,32 @@ func (st *Store) Session() (*Session, error) {
 	return sess, nil
 }
 
+// UsableSession returns the stored sign-in for a command that uses it. A
+// sign-in saved without a session id (fic 1.x, 2.0 release candidates) gets
+// one first, under the sign-in lock, so a later renewal can tell it from
+// another sign-in. A read-only store changes nothing.
+func (st *Store) UsableSession() (*Session, error) {
+	sess, err := st.Session()
+	if err != nil || !sess.SignedIn() || sess.SessionID != "" || st.opts.ReadOnly {
+		return sess, err
+	}
+	lock, err := st.LockAuth()
+	if err != nil {
+		return nil, err
+	}
+	defer lock.Unlock()
+	// Re-read under the lock: another process may have done it already.
+	sess, err = st.Session()
+	if err != nil || !sess.SignedIn() || sess.SessionID != "" {
+		return sess, err
+	}
+	sess.SessionID = NewSessionID()
+	if err := st.writeSession(sess); err != nil {
+		return nil, err
+	}
+	return sess, nil
+}
+
 // KeyringUsable returns an error wrapping ErrKeyringUnavailable when tokens
 // would go to the keychain and it cannot be used. It only reads.
 func (st *Store) KeyringUsable() error {

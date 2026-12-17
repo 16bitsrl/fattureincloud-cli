@@ -918,3 +918,43 @@ func TestASignInThatCannotBeUsedIsSignedOutEverywhere(t *testing.T) {
 		})
 	}
 }
+
+func TestASignInWithoutSessionIDIsNeverSwappedForAnother(t *testing.T) {
+	// fic 1.x and the 2.0 release candidates wrote no session_id.
+	legacy := func(who string) []byte {
+		return []byte(`{"schema_version":2,"credential_store":"file","access_token":"` + who + `-at","refresh_token":"` + who + `-rt","client_id":"cid","scopes":["entity.clients:a"]}`)
+	}
+	e := newEnv(t, &fakeAPI{})
+	os.MkdirAll(e.ConfigDir(), 0o700)
+	os.WriteFile(authFile(e), legacy("alice"), 0o600)
+	e.Vars["FIC_COMPANY_ID"] = "42"
+	var seen []string
+	e.Mux.HandleFunc("POST /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.Header.Get("Authorization"))
+		if len(seen) == 1 {
+			os.WriteFile(authFile(e), legacy("bob"), 0o600)
+			w.WriteHeader(401)
+			io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+			return
+		}
+		io.WriteString(w, `{"data":{"id":1}}`)
+	})
+	r := e.Run("api", "create-client", "--input", `{"data":{"name":"X"}}`, "--json")
+	if r.Code != 3 || !strings.Contains(r.Stderr, "sign-in changed") || len(seen) != 1 {
+		t.Fatalf("got %+v, requests %v", r, seen)
+	}
+}
+
+func TestASignInWithoutSessionIDGetsOneWhenFirstUsed(t *testing.T) {
+	e := newEnv(t, &fakeAPI{})
+	os.MkdirAll(e.ConfigDir(), 0o700)
+	os.WriteFile(authFile(e), []byte(`{"schema_version":2,"credential_store":"file","access_token":"at","user_email":"m@example.com"}`), 0o600)
+	e.Mux.HandleFunc("GET /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, `{"data":[]}`) })
+	if r := e.Run("api", "list-clients", "--company-id", "42"); r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	md := readJSON(t, authFile(e))
+	if id, _ := md["session_id"].(string); id == "" || md["access_token"] != "at" || md["user_email"] != "m@example.com" {
+		t.Fatalf("auth.json: %v", md)
+	}
+}
