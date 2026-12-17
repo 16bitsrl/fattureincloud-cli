@@ -142,12 +142,12 @@ func RefreshNow(ctx context.Context, a *app.App) (*config.Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	sess, err := st.Session()
+	sess, err := st.UsableSession()
 	if err != nil {
 		return nil, app.ConfigError(err)
 	}
 	if !sess.SignedIn() {
-		return nil, app.NotSignedIn()
+		return nil, app.NotSignedInFor(sess)
 	}
 	if sess.RefreshToken == "" || sess.ClientID == "" {
 		return nil, &app.Error{

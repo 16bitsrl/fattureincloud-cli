@@ -41,9 +41,9 @@ user, permissions, expiry and "credential_store" are null.`,
 			envToken := lc.TokenFrom == "FIC_TOKEN"
 			out := map[string]any{
 				"authenticated":     lc.TokenFrom != "",
-				"user_name":         nullable(sess.UserName),
-				"user_email":        nullable(sess.UserEmail),
-				"has_refresh_token": sess.RefreshToken != "",
+				"user_name":         nil,
+				"user_email":        nil,
+				"has_refresh_token": false,
 				"scopes":            nil,
 				"company_id":        nil,
 				"company_from":      nullable(companyFrom),
@@ -52,13 +52,16 @@ user, permissions, expiry and "credential_store" are null.`,
 				"expires_at":        nil,
 				"token_from":        nil,
 			}
-			if sess.Scopes != nil {
-				out["scopes"] = sess.Scopes
-			}
 			if companyID > 0 {
 				out["company_id"] = companyID
 			}
 			if sess.SignedIn() {
+				out["user_name"] = nullable(sess.UserName)
+				out["user_email"] = nullable(sess.UserEmail)
+				out["has_refresh_token"] = sess.RefreshToken != ""
+				if sess.Scopes != nil {
+					out["scopes"] = sess.Scopes
+				}
 				out["credential_store"] = sess.CredentialStore
 				if sess.ExpiresAt > 0 {
 					out["expires_at"] = time.Unix(sess.ExpiresAt, 0).UTC().Format(time.RFC3339)
@@ -209,6 +212,11 @@ The default company and the other settings are kept.`,
 			md, err := st.Metadata()
 			if err != nil {
 				return app.ConfigError(err)
+			}
+			// With FIC_NO_KEYRING the keychain is not touched: removing
+			// auth.json would leave its tokens there with no record of them.
+			if md.CredentialStore == config.StoreKeyring && a.EnvBool("FIC_NO_KEYRING") {
+				return app.NotSignedInFor(md)
 			}
 			was := md.HasSignIn()
 			if err := st.ClearSession(); err != nil {

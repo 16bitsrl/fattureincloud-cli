@@ -1000,3 +1000,51 @@ func TestFICCompanyIDIsReadAlikeEverywhere(t *testing.T) {
 		t.Errorf("invalid value: overview %+v, request %+v", r1, r2)
 	}
 }
+
+func TestRefreshRenewsASignInWithoutSessionID(t *testing.T) {
+	for name, body := range map[string]string{
+		"1.x":               `{"access_token":"old-at","refresh_token":"old-rt","client_id":"cid","expires_at":1000,"expires_in":86400}`,
+		"release candidate": `{"schema_version":2,"credential_store":"file","access_token":"old-at","refresh_token":"old-rt","client_id":"cid","expires_at":1000}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := &fakeAPI{tokens: []tokenAnswer{granted("new-at", "new-rt")}}
+			e := newEnv(t, f)
+			e.Vars["FIC_NO_KEYRING"] = "1"
+			os.MkdirAll(e.ConfigDir(), 0o700)
+			os.WriteFile(authFile(e), []byte(body), 0o600)
+			r := e.Run("auth", "refresh", "--json")
+			if r.Code != 0 || !strings.Contains(r.Stdout, `"refreshed":true`) || len(f.requests) != 1 {
+				t.Fatalf("got %+v, requests %v", r, f.requests)
+			}
+			md := readJSON(t, authFile(e))
+			if id, _ := md["session_id"].(string); id == "" || md["access_token"] != "new-at" {
+				t.Fatalf("auth.json: %v", md)
+			}
+		})
+	}
+}
+
+func TestAKeychainSignInHiddenByFICNoKeyringIsLeftAlone(t *testing.T) {
+	e := newEnv(t, &fakeAPI{tokens: []tokenAnswer{granted("at", "rt")}})
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	e.Vars["FIC_NO_KEYRING"] = "1"
+	r := e.Run("auth", "status", "--json")
+	s := map[string]any{}
+	json.Unmarshal([]byte(r.Stdout), &s)
+	if s["authenticated"] != false || s["user_email"] != nil || s["user_name"] != nil || s["scopes"] != nil || s["has_refresh_token"] != false {
+		t.Errorf("status: %+v", r)
+	}
+	for _, args := range [][]string{{"auth", "refresh"}, {"auth", "grant", "entity.clients:a"}, {"auth", "logout"}} {
+		if r := e.Run(args...); r.Code != 3 || !strings.Contains(r.Stderr, "FIC_NO_KEYRING=1 fic auth login") {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	if _, err := os.Stat(authFile(e)); err != nil {
+		t.Errorf("auth.json removed: %v", err)
+	}
+	if _, err := e.Keyring.Get(e.KeyringAccount()); err != nil {
+		t.Errorf("keychain entry removed: %v", err)
+	}
+}

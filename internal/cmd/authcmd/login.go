@@ -274,7 +274,7 @@ func runGrant(ctx context.Context, cmd *cobra.Command, a *app.App, o *loginOptio
 		return app.ConfigError(err)
 	}
 	if !cur.SignedIn() {
-		return app.NotSignedIn()
+		return app.NotSignedInFor(cur)
 	}
 	current := cur.Scopes
 	if current == nil {

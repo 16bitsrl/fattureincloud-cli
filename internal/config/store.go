@@ -172,6 +172,7 @@ func (st *Store) migrate() error {
 		sess.CredentialStore = StoreFile
 		return st.writeSession(sess)
 	}
+	sess.SessionID = NewSessionID()
 	sess.CredentialStore = StoreKeyring
 	if st.opts.NoKeyring {
 		sess.CredentialStore = StoreFile
