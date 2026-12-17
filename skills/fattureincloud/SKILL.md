@@ -4,7 +4,7 @@ description: Work with Fatture in Cloud (Italian invoicing and e-invoicing) thro
 license: MIT
 metadata:
   author: 16bit S.r.l.
-  version: 1.4.1
+  version: 2.0.0-rc.1
   repository: https://github.com/16bitsrl/fattureincloud-cli
 ---
 
