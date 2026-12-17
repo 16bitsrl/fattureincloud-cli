@@ -296,7 +296,7 @@ func runOperation(ctx context.Context, cmd *cobra.Command, a *app.App, op *opena
 		if err != nil {
 			return err
 		}
-		return o.output.printJSONBody(a, merged)
+		return o.output.printJSONBody(a, auth.RedactCompanyTokens(path, merged))
 	}
 	resp, err := client.Do(ctx, req)
 	if err != nil {
@@ -305,6 +305,7 @@ func runOperation(ctx context.Context, cmd *cobra.Command, a *app.App, op *opena
 	if !resp.OK() {
 		return resp.Err()
 	}
+	resp.Body = auth.RedactCompanyTokens(path, resp.Body)
 	return o.output.printResponse(a, resp, op.NoContent)
 }
 

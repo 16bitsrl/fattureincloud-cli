@@ -31,7 +31,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `--json` on every command, `--no-input` (also `FIC_NO_INPUT=1` or `CI`) to never prompt, `--quiet`, `--verbose` (tokens redacted), `--color`
 - `fic api` options: `--jq` (built-in jq filter: strings raw like `gh api`, JSON values with `--json`, nothing printed when the filter fails), `--all` (every page merged), `--limit N` (1 or more), `--yaml`, `--minify`, `--headers` (`--yaml` and `--headers` cannot be combined with `--json`), `--dry-run` on writes, `--field key=value`, `--input @file` or `@-`
 - `fic api list [filter]` and raw requests to any path: `fic api /c/{company_id}/... -X METHOD -d @body.json --query key=value`
-- `fic company list` lists your companies with the default one marked
+- `fic company list` lists your companies with the default one marked, including the companies an accountant account manages; `--json` prints one flat list, without access tokens, where each company has `"is_default"` and `"controlled_by"` (the id of the accountant company that manages it, or null). `fic company set`, the company choice of `fic auth login` and `fic doctor` use the same list
 - `fic doctor` checks the installation, the sign-in, the connection and the clock without changing anything (`--json` for agents)
 - `fic config get|set|unset|list|path|reset` shows and changes the settings; `fic config set updates off` turns off the update notice
 - `fic skill install` installs the agent skill for Claude Code, Codex (`--target codex`), Gemini CLI (`--target gemini`) or all of them (`--all`), in your home folder or the current project (`--project`); `fic upgrade` refreshes installed copies you did not edit (`fic skill update` does it by hand)
@@ -45,6 +45,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - The 1.x names with a colon (`auth:login`, `api:list-clients`, `install-skill`) keep working until fic 3.0, with a reminder of the new name
 - `fic upgrade` from 1.x installs the 2.0 binary; with Composer, `builds/fic` is now a small launcher that installs the native binary (checksum verified) and runs it; with `--json` it prints no notices and reports a failure as one JSON error, and it downloads only over https. The 1.x `fic` PHAR download replaces itself with the native fic only when it is an executable file not named `*.phar`; named `*.phar` (run as `php fic.phar`) or not executable, it stays a launcher, installs the native fic in `~/.local/bin/fic` and says where on its first run
 - The default company is used when `--company-id` is missing, so commands no longer fail asking for it
+- `fic api list-user-companies` (and `fic api /user/companies`) prints every company `access_token` as `"[redacted]"`: the rest of the answer is unchanged
 - Settings, state and cache follow the usual folders: state (update check, installed skills) in `~/.local/state/fattureincloud-cli`; on Windows the config moves to `%AppData%\fattureincloud-cli` by itself
 - The update check runs in the background and never delays a command
 - `fic einvoice import` searches each client or supplier once per run instead of once per file, stops as soon as the VAT number or tax code matches exactly, and loads its settings in parallel: a folder of 20 invoices from one supplier needs 4 to 6 requests to check instead of 63

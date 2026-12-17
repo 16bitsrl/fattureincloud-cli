@@ -98,5 +98,6 @@ func runRaw(cmd *cobra.Command, a *app.App, o *rawOptions, path string) error {
 	if !resp.OK() {
 		return resp.Err()
 	}
+	resp.Body = auth.RedactCompanyTokens(path, resp.Body)
 	return o.output.printResponse(a, resp, "")
 }

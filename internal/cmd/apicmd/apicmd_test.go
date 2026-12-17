@@ -540,3 +540,22 @@ func TestSignInIsCheckedBeforeAskingToConfirm(t *testing.T) {
 		})
 	}
 }
+
+func TestCompanyTokensAreRedactedInTheUserCompaniesAnswer(t *testing.T) {
+	e, mux := signedIn(t)
+	mux.HandleFunc("GET /user/companies", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"data":{"companies":[{"id":42,"type":"accountant","access_token":"tok-42","controlled_companies":[{"id":123,"access_token" : "tok-123","name":"a \"access_token\": \"x\""},{"id":7,"access_token":null}]}]}}`)
+	})
+	want := `{"data":{"companies":[{"id":42,"type":"accountant","access_token":"[redacted]","controlled_companies":[{"id":123,"access_token":"[redacted]","name":"a \"access_token\": \"x\""},{"id":7,"access_token":null}]}]}}` + "\n"
+	for _, args := range [][]string{{"api", "list-user-companies"}, {"api", "/user/companies"}, {"api", "/user/companies?x=1"}} {
+		r := e.Run(args...)
+		if r.Code != 0 || r.Stdout != want {
+			t.Errorf("%v: got %+v", args, r)
+		}
+	}
+	r := e.Run("api", "list-user-companies", "--jq", ".data.companies[0].access_token")
+	if r.Code != 0 || strings.Contains(r.Stdout, "tok-") {
+		t.Errorf("jq: %+v", r)
+	}
+}

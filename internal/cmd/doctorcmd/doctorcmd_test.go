@@ -118,3 +118,20 @@ func TestDoctorReportsACorruptFileWithoutChangingIt(t *testing.T) {
 		t.Fatalf("file changed: %q", data)
 	}
 }
+
+func TestDoctorAcceptsACompanyControlledByAnAccountant(t *testing.T) {
+	e := clitest.New(t)
+	mux := e.Serve()
+	mux.HandleFunc("GET /user/info", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"data":{"name":"Studio","email":"studio@example.com"}}`)
+	})
+	mux.HandleFunc("GET /user/companies", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"data":{"companies":[{"id":42,"name":"Studio","type":"accountant","controlled_companies":[{"id":123,"name":"Client Srl","type":"company"}]}]}}`)
+	})
+	e.Vars["FIC_TOKEN"] = "tok"
+	e.Vars["FIC_COMPANY_ID"] = "123"
+	rep, r := doctor(t, e)
+	if r.Code != 0 || rep.status("company") != "ok" {
+		t.Fatalf("got %+v", rep)
+	}
+}

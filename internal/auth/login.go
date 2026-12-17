@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/16bitsrl/fattureincloud-cli/internal/app"
@@ -55,12 +56,15 @@ func FetchUser(ctx context.Context, a *app.App, token string) (*User, error) {
 type Company struct {
 	ID   int64
 	Name string
-	// Raw is the API object, passed through unchanged in --json output.
+	// Raw is the API object for --json output, without access tokens and
+	// without controlled_companies, plus "controlled_by": the id of the
+	// accountant company that controls it, or nil for the account's own.
 	Raw map[string]any
 }
 
 // FetchCompanies returns the companies the token can access
-// (GET /user/companies).
+// (GET /user/companies): the account's own, then those controlled by its
+// accountant companies, each once. Company access tokens are left out.
 func FetchCompanies(ctx context.Context, c *ficapi.Client) ([]Company, error) {
 	resp, err := c.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: "/user/companies"})
 	if err != nil {
@@ -76,17 +80,70 @@ func FetchCompanies(ctx context.Context, c *ficapi.Client) ([]Company, error) {
 	if err := dec.Decode(&body); err != nil {
 		return nil, &app.Error{Kind: app.KindAPI, Message: "The API answered with something that is not JSON.", Err: err}
 	}
-	out := make([]Company, 0, len(body.Data.Companies))
+	seen := map[int64]bool{}
 	for _, raw := range body.Data.Companies {
-		co := Company{Raw: raw}
-		if n, ok := raw["id"].(json.Number); ok {
-			co.ID, _ = n.Int64()
-		}
+		seen[companyID(raw)] = true
+	}
+	out := make([]Company, 0, len(body.Data.Companies))
+	add := func(raw map[string]any, controlledBy any) {
+		co := Company{ID: companyID(raw), Raw: raw}
 		co.Name, _ = raw["name"].(string)
 		co.Name = app.Sanitize(co.Name)
+		delete(raw, "controlled_companies")
+		stripAccessTokens(raw)
+		raw["controlled_by"] = controlledBy
 		out = append(out, co)
 	}
+	for _, raw := range body.Data.Companies {
+		controlled, _ := raw["controlled_companies"].([]any)
+		parent := companyID(raw)
+		add(raw, nil)
+		for _, v := range controlled {
+			child, ok := v.(map[string]any)
+			if !ok || seen[companyID(child)] {
+				continue
+			}
+			seen[companyID(child)] = true
+			add(child, parent)
+		}
+	}
 	return out, nil
+}
+
+func companyID(raw map[string]any) int64 {
+	n, _ := raw["id"].(json.Number)
+	id, _ := n.Int64()
+	return id
+}
+
+// stripAccessTokens removes every "access_token" key from v, at any depth.
+func stripAccessTokens(v any) {
+	switch t := v.(type) {
+	case map[string]any:
+		delete(t, "access_token")
+		for _, x := range t {
+			stripAccessTokens(x)
+		}
+	case []any:
+		for _, x := range t {
+			stripAccessTokens(x)
+		}
+	}
+}
+
+// companyTokenPattern matches an "access_token" key with a string value in
+// a JSON document. Quotes inside JSON strings are escaped, so it cannot
+// match text inside a value.
+var companyTokenPattern = regexp.MustCompile(`"access_token"\s*:\s*"(?:[^"\\]|\\.)*"`)
+
+// RedactCompanyTokens replaces the value of every "access_token" in the
+// answer of GET /user/companies with "[redacted]", keeping everything else
+// byte for byte, so the company tokens never reach the output.
+func RedactCompanyTokens(path string, body []byte) []byte {
+	if strings.Trim(path, "/") != "user/companies" {
+		return body
+	}
+	return companyTokenPattern.ReplaceAll(body, []byte(`"access_token":"[redacted]"`))
 }
 
 // RefreshNow renews the stored access token under the credential lock and

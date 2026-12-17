@@ -130,9 +130,12 @@ func companyListCmd(a *app.App) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "List the companies you can access",
-		Long: `List the companies of your account, with the default one marked.
---json prints the companies as Fatture in Cloud returns them, each with an
-extra "is_default" field.`,
+		Long: `List the companies you can work on, with the default one marked: those of
+your account and, for an accountant, the companies it manages.
+--json prints one flat list of the companies as Fatture in Cloud returns
+them, without their access tokens, each with two extra fields: "is_default"
+and "controlled_by" (the id of the accountant company that manages it, null
+for the companies of your account).`,
 		Example: `  fic company list
   fic company list --json`,
 		Args: cobra.NoArgs,

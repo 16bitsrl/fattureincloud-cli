@@ -114,7 +114,8 @@ For issued documents the scope depends on the document type (`issued_documents.i
 Every command that works on a company uses the default company. Choose it once:
 
 ```bash
-# List the companies (the default one has "is_default": true)
+# List the companies (the default one has "is_default": true; for an
+# accountant, managed companies have "controlled_by": the accountant company id)
 fic company list --json
 
 # Set the default (without an id, fic asks in a terminal)

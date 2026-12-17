@@ -680,3 +680,74 @@ func TestAFailedRenewalAfterA401ShowsTheRealError(t *testing.T) {
 		t.Fatalf("got %+v", r)
 	}
 }
+
+// accountantCompanies is an accountant account (42) that controls 123 and 7;
+// 7 is also one of its own companies. Every level carries an access token.
+const accountantCompanies = `[
+	{"id":7,"name":"Own Srl","type":"company","access_token":"tok-7","controlled_companies":[]},
+	{"id":42,"name":"Studio","type":"accountant","access_token":"tok-42","controlled_companies":[
+		{"id":123,"name":"Client Srl","type":"company","vat_number":"IT123","access_token":"tok-123","controlled_companies":[]},
+		{"id":7,"name":"Own Srl","type":"company","access_token":"tok-7b"}
+	]}
+]`
+
+func TestCompanyListIsFlatWithControlledCompaniesAndNoTokens(t *testing.T) {
+	e := newEnv(t, &fakeAPI{companies: accountantCompanies})
+	e.RunStdin("tok", "auth", "login", "--with-token")
+	e.Run("company", "set", "123")
+	r := e.Run("company", "list", "--json")
+	if r.Code != 0 || strings.Contains(r.Stdout, "tok-") || strings.Contains(r.Stdout, "access_token") || strings.Contains(r.Stdout, "controlled_companies") {
+		t.Fatalf("got %+v", r)
+	}
+	var list []map[string]any
+	if err := json.Unmarshal([]byte(r.Stdout), &list); err != nil || len(list) != 3 {
+		t.Fatalf("got %+v", r)
+	}
+	want := []struct {
+		id           float64
+		controlledBy any
+		isDefault    bool
+	}{{7, nil, false}, {42, nil, false}, {123, float64(42), true}}
+	for i, w := range want {
+		got := list[i]
+		if got["id"] != w.id || got["controlled_by"] != w.controlledBy || got["is_default"] != w.isDefault {
+			t.Errorf("row %d: %v, want id %v controlled_by %v is_default %v", i, got, w.id, w.controlledBy, w.isDefault)
+		}
+		if _, ok := got["controlled_by"]; !ok {
+			t.Errorf("row %d has no controlled_by: %v", i, got)
+		}
+	}
+	if list[2]["vat_number"] != "IT123" {
+		t.Errorf("controlled company lost its fields: %v", list[2])
+	}
+	r = e.Run("company", "list")
+	if r.Code != 0 || !strings.Contains(r.Stdout, "123\tClient Srl\tIT123\tcompany\tyes\n") || strings.Contains(r.Stdout, "tok-") {
+		t.Errorf("tsv: %q", r.Stdout)
+	}
+}
+
+func TestCompanySetAndLoginOfferControlledCompanies(t *testing.T) {
+	// An accountant controlling one company has two choices, not one.
+	f := &fakeAPI{companies: `[{"id":42,"name":"Studio","type":"accountant","access_token":"tok-42","controlled_companies":[{"id":123,"name":"Client Srl","type":"company","access_token":"tok-123"}]}]`}
+	e := newEnv(t, f)
+	r := e.RunStdin("tok", "auth", "login", "--with-token", "--json")
+	if r.Code != 0 || strings.Contains(r.Stdout, "tok-") {
+		t.Fatalf("login: %+v", r)
+	}
+	var out map[string]any
+	json.Unmarshal([]byte(r.Stdout), &out)
+	if out["company_id"] != nil || len(out["companies"].([]any)) != 2 {
+		t.Fatalf("login chose a company by itself: %v", out)
+	}
+	r = e.Run("company", "set")
+	if r.Code != 2 || !strings.Contains(r.Stderr, "Client Srl") {
+		t.Fatalf("set: %+v", r)
+	}
+	e.TTY = true
+	if r = e.RunStdin("2\n", "company", "set"); r.Code != 0 {
+		t.Fatalf("interactive: %+v", r)
+	}
+	if cfg := readJSON(t, configFile(e)); cfg["company_id"] != float64(123) {
+		t.Errorf("config: %v", cfg)
+	}
+}
