@@ -75,6 +75,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - When renewing the sign-in after a 401 fails for another reason (keychain, network, server error), fic reports that error instead of "The sign-in expired" (exit 3)
 - Deletes and sends check the sign-in before asking for confirmation: without one they exit 3 (sign in) instead of 2 (add `--yes`)
 - With `FIC_TOKEN` set, `fic --json` and `fic auth status --json` report `"token_from": "FIC_TOKEN"` and leave the stored user, permissions, expiry and `credential_store` null (since 2.0.0-rc.2 they showed the stored sign-in); `fic --json` reports the company in `FIC_COMPANY_ID`
+- `fic einvoice import` and `fic clients|suppliers|products search` refuse `--company-id 0` or a negative id (exit 2) instead of using the default company
 
 ## [1.4.1] - 2026-11-12
 

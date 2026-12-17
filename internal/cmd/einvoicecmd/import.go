@@ -79,6 +79,9 @@ documents failed, 130 interrupted.`,
   fic einvoice import fattura-usd.xml --yes --exchange-rate 1.0823`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("company-id") && o.CompanyID <= 0 {
+				return app.UsageError("Pass a positive company id, or leave --company-id out to use the configured company.", "Invalid --company-id %d.", o.CompanyID)
+			}
 			o.Path = args[0]
 			return runImport(cmd.Context(), a, o)
 		},

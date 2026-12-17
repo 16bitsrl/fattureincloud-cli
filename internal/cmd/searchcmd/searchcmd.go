@@ -109,6 +109,9 @@ of %s on this page of results; more may exist on later pages (--page).`, k.Name,
 		Example: fmt.Sprintf("  fic %s search rossi\n  fic %s search \"l'arte\" --json\n  fic %s search acme --page 2 --per-page 50", k.Name, k.Name, k.Name),
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("company-id") && o.CompanyID <= 0 {
+				return app.UsageError("Pass a positive company id, or leave --company-id out to use the configured company.", "Invalid --company-id %d.", o.CompanyID)
+			}
 			return runSearch(cmd.Context(), a, k, o, args[0])
 		},
 	}

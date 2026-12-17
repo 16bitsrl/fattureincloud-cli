@@ -210,3 +210,13 @@ func TestLegacyNameWorks(t *testing.T) {
 		t.Fatalf("got %+v", r)
 	}
 }
+
+func TestAnExplicitCompanyIDMustBePositive(t *testing.T) {
+	for _, v := range []string{"0", "-1"} {
+		e, calls := newEnv(t, nil)
+		r := e.Run("clients", "search", "rossi", "--company-id", v, "--json")
+		if r.Code != 2 || r.Stdout != "" || !strings.Contains(r.Stderr, "--company-id") || len(*calls) != 0 {
+			t.Errorf("--company-id %s: %+v, calls %v", v, r, *calls)
+		}
+	}
+}

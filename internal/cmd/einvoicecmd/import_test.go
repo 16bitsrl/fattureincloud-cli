@@ -503,3 +503,14 @@ func TestCtrlCStopsBetweenFilesAndReportsWhatWasDone(t *testing.T) {
 		t.Errorf("outcomes: %v", outcomes)
 	}
 }
+
+func TestAnExplicitCompanyIDMustBePositive(t *testing.T) {
+	for _, v := range []string{"0", "-1"} {
+		e, f := newEnv(t)
+		e.Vars["FIC_COMPANY_ID"] = "123"
+		r := e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", v, "--yes", "--json")
+		if r.Code != 2 || r.Stdout != "" || !strings.Contains(r.Stderr, "--company-id") || f.count() != 0 {
+			t.Errorf("--company-id %s: %+v, %d requests", v, r, f.count())
+		}
+	}
+}
