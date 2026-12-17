@@ -24,12 +24,6 @@ type Paths struct {
 	// LegacyConfigDir is where fic 1.x kept its files when different from
 	// ConfigDir (Windows only), moved on first use.
 	LegacyConfigDir string
-
-	// DefaultConfigDir is the standard config folder, whatever
-	// FIC_CONFIG_DIR and XDG_CONFIG_HOME say (~/.config/fattureincloud-cli,
-	// %AppData%\fattureincloud-cli): its sign-in uses the keychain account
-	// "default".
-	DefaultConfigDir string
 }
 
 // ResolvePaths computes the folders from the environment.
@@ -65,12 +59,10 @@ func ResolvePaths(getenv func(string) string, goos string) Paths {
 		p.CacheDir = filepath.Join(local, AppDir, "cache")
 		// fic 1.x (PHP) used %USERPROFILE%\.config\fattureincloud-cli.
 		p.LegacyConfigDir = filepath.Join(profile, ".config", AppDir)
-		p.DefaultConfigDir = p.ConfigDir
 	} else {
 		p.ConfigDir = xdg(getenv("XDG_CONFIG_HOME"), filepath.Join(home, ".config"))
 		p.StateDir = xdg(getenv("XDG_STATE_HOME"), filepath.Join(home, ".local", "state"))
 		p.CacheDir = xdg(getenv("XDG_CACHE_HOME"), filepath.Join(home, ".cache"))
-		p.DefaultConfigDir = filepath.Join(home, ".config", AppDir)
 	}
 	if v := getenv("FIC_CONFIG_DIR"); v != "" {
 		p.ConfigDir = v
@@ -105,14 +97,11 @@ func (p Paths) ConfigFile() string { return filepath.Join(p.ConfigDir, "config.j
 func (p Paths) StateFile(name string) string { return filepath.Join(p.StateDir, name) }
 
 // KeyringAccount is the keychain account holding this config folder's
-// tokens: "default" for the standard folder (the one fic 2.0 release
-// candidates used), one derived from the physical path (links resolved) for
-// any other folder, so every folder keeps its own sign-in.
+// tokens, derived from its physical path (links resolved): every folder,
+// the standard one of each home folder included, keeps its own sign-in.
+// fic 2.0 release candidates used "default" for every folder.
 func (p Paths) KeyringAccount() string {
 	dir := canonicalDir(p.ConfigDir)
-	if p.DefaultConfigDir == "" || dir == canonicalDir(p.DefaultConfigDir) {
-		return "default"
-	}
 	sum := sha256.Sum256([]byte(dir))
 	return "dir-" + hex.EncodeToString(sum[:8])
 }

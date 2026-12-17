@@ -19,6 +19,10 @@ var ErrKeyringNotFound = errors.New("not found in the keychain")
 // headless, no Secret Service, timeout).
 var ErrKeyringUnavailable = errors.New("the system keychain is not available")
 
+// ErrSignInChanged reports that auth.json changed while a sign-in was being
+// saved (fic 1.x ignores the lock): it was left as it is.
+var ErrSignInChanged = errors.New("the sign-in changed while it was being saved")
+
 // Keyring stores secrets.
 type Keyring interface {
 	Get(account string) (string, error)

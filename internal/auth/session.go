@@ -174,6 +174,9 @@ func (s *storeTokens) refreshLocked(ctx context.Context, stale string) (string, 
 		cur.ExpiresAt = s.a.Now().Unix() + tok.ExpiresIn
 	}
 	if err := s.st.SaveSession(cur); err != nil {
+		if errors.Is(err, config.ErrSignInChanged) {
+			return "", errSignInChanged
+		}
 		return "", app.ConfigError(err)
 	}
 	s.sess = cur

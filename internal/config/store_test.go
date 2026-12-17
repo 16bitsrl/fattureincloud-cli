@@ -60,17 +60,17 @@ func openStore(t *testing.T, p config.Paths, kr config.Keyring, noKeyring bool) 
 	return st
 }
 
-func TestKeyringAccountIsDefaultOnlyForTheDefaultFolder(t *testing.T) {
+func TestKeyringAccountFollowsTheFolder(t *testing.T) {
 	home := t.TempDir()
 	resolve := func(configDir string) config.Paths {
 		return config.ResolvePaths(env(map[string]string{"HOME": home, "FIC_CONFIG_DIR": configDir}), "linux")
 	}
 	def := resolve("")
-	if got := def.KeyringAccount(); got != "default" {
+	if got := def.KeyringAccount(); got == "default" || !strings.HasPrefix(got, "dir-") {
 		t.Fatalf("default folder: %q", got)
 	}
 	same := resolve(filepath.Join(home, ".config", "fattureincloud-cli") + "/")
-	if got := same.KeyringAccount(); got != "default" {
+	if got := same.KeyringAccount(); got != def.KeyringAccount() {
 		t.Fatalf("FIC_CONFIG_DIR naming the default folder: %q", got)
 	}
 	a, b := resolve(filepath.Join(home, "a")), resolve(filepath.Join(home, "b"))
@@ -303,7 +303,7 @@ func TestAFailedMoveOfThe1xFolderIsReportedWithBothPaths(t *testing.T) {
 	}
 }
 
-func TestKeyringAccountIsDefaultOnlyForTheHomeConfigFolder(t *testing.T) {
+func TestKeyringAccountOfXDGAndWindowsFolders(t *testing.T) {
 	home := t.TempDir()
 	resolve := func(vars map[string]string) config.Paths {
 		vars["HOME"] = home
@@ -314,12 +314,12 @@ func TestKeyringAccountIsDefaultOnlyForTheHomeConfigFolder(t *testing.T) {
 	if alice.KeyringAccount() == "default" || bob.KeyringAccount() == "default" || alice.KeyringAccount() == bob.KeyringAccount() {
 		t.Fatalf("other XDG_CONFIG_HOME roots share an account: %q %q", alice.KeyringAccount(), bob.KeyringAccount())
 	}
-	if got := resolve(map[string]string{"XDG_CONFIG_HOME": filepath.Join(home, ".config")}).KeyringAccount(); got != "default" {
+	if got := resolve(map[string]string{"XDG_CONFIG_HOME": filepath.Join(home, ".config")}).KeyringAccount(); got != resolve(map[string]string{}).KeyringAccount() {
 		t.Fatalf("XDG_CONFIG_HOME naming ~/.config: %q", got)
 	}
 	appData := filepath.Join(home, "AppData", "Roaming")
 	win := config.ResolvePaths(env(map[string]string{"USERPROFILE": home, "APPDATA": appData}), "windows")
-	if got := win.KeyringAccount(); got != "default" {
+	if got := win.KeyringAccount(); !strings.HasPrefix(got, "dir-") {
 		t.Fatalf("Windows default folder: %q", got)
 	}
 }
@@ -344,11 +344,11 @@ func TestKeyringAccountFollowsSymlinks(t *testing.T) {
 	if after := resolve(filepath.Join(real, "sub")).KeyringAccount(); before != after {
 		t.Fatalf("before and after creating the folder: %q != %q", before, after)
 	}
-	// The default folder is a link: its target is the default profile too.
+	// The default folder is a link: it shares its target's account.
 	os.MkdirAll(filepath.Join(home, ".config"), 0o700)
 	os.Symlink(real, filepath.Join(home, ".config", "fattureincloud-cli"))
-	if got := resolve(real).KeyringAccount(); got != "default" {
-		t.Fatalf("the target of the default folder: %q", got)
+	if got := resolve("").KeyringAccount(); got != resolve(real).KeyringAccount() {
+		t.Fatalf("the default folder as a link: %q", got)
 	}
 }
 
@@ -497,16 +497,12 @@ func TestStatusReadsA1xSignInAfterTheMoveLikeTheNextCommand(t *testing.T) {
 
 func TestAKeychainEntryOfAnotherSignInIsNeverUsed(t *testing.T) {
 	kr := &config.MemoryKeyring{}
-	homes := []string{t.TempDir(), t.TempDir()}
-	for i, who := range []string{"mario", "anna"} {
-		p := config.ResolvePaths(env(map[string]string{"HOME": homes[i]}), "linux")
-		st := openStore(t, p, kr, false)
-		if err := st.SaveSession(&config.Session{AccessToken: who + "-at", UserEmail: who + "@example.com", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()}); err != nil {
-			t.Fatal(err)
-		}
+	p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	if err := openStore(t, p, kr, false).SaveSession(&config.Session{AccessToken: "mario-at", UserEmail: "mario@example.com", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()}); err != nil {
+		t.Fatal(err)
 	}
-	// Both folders use the same keychain entry: the second sign-in replaced the first.
-	p := config.ResolvePaths(env(map[string]string{"HOME": homes[0]}), "linux")
+	// The entry now holds another sign-in's tokens.
+	kr.Set(p.KeyringAccount(), `{"access_token":"anna-at","session_id":"anna"}`)
 	s, err := openStore(t, p, kr, false).Session()
 	if err != nil || s.SignedIn() || s.AccessToken != "" || s.Unusable == "" || !strings.Contains(s.UnusableHint, "fic auth login") {
 		t.Fatalf("session: %+v %v", s, err)
@@ -574,6 +570,93 @@ func TestSigningOutNeverRemovesTheKeychainEntryOfAnotherFolder(t *testing.T) {
 			s, err := openStore(t, config.ResolvePaths(env(map[string]string{"HOME": homes[1]}), "linux"), kr, false).Session()
 			if err != nil || s.AccessToken != "anna-at" {
 				t.Fatalf("anna: %+v %v", s, err)
+			}
+		})
+	}
+}
+
+func TestEveryHomeFolderHasItsOwnKeychainEntry(t *testing.T) {
+	a := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	b := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	if a.KeyringAccount() == b.KeyringAccount() || a.KeyringAccount() == "default" {
+		t.Fatalf("accounts: %q %q", a.KeyringAccount(), b.KeyringAccount())
+	}
+}
+
+func TestARenewalWhoseFileCannotBeSavedKeepsTheNewTokens(t *testing.T) {
+	kr := &config.MemoryKeyring{}
+	p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	st := openStore(t, p, kr, false)
+	id := config.NewSessionID()
+	if err := st.SaveSession(&config.Session{AccessToken: "at0", RefreshToken: "rt0", CredentialStore: config.StoreKeyring, SessionID: id}); err != nil {
+		t.Fatal(err)
+	}
+	os.Chmod(p.ConfigDir, 0o500)
+	err := st.SaveSession(&config.Session{AccessToken: "at1", RefreshToken: "rt1", CredentialStore: config.StoreKeyring, SessionID: id})
+	os.Chmod(p.ConfigDir, 0o700)
+	if err == nil {
+		t.Skip("the folder stayed writable (running as root?)")
+	}
+	// The old refresh token was used up: the renewed one must survive.
+	s, err := openStore(t, p, kr, false).Session()
+	if err != nil || s.RefreshToken != "rt1" {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+}
+
+func TestASaveNeverOverwritesASignInFic1xWroteMeanwhile(t *testing.T) {
+	p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	kr := &hookKeyring{}
+	st := openStore(t, p, kr, false)
+	id := config.NewSessionID()
+	if err := st.SaveSession(&config.Session{AccessToken: "mario-at", CredentialStore: config.StoreKeyring, SessionID: id}); err != nil {
+		t.Fatal(err)
+	}
+	kr.onSet = func() {
+		// fic 1.x ignores the lock and signs in as Anna during the save.
+		os.WriteFile(p.AuthFile(), []byte(`{"access_token":"anna-at","user_email":"anna@example.com"}`), 0o600)
+	}
+	if err := st.SaveSession(&config.Session{AccessToken: "mario-at2", CredentialStore: config.StoreKeyring, SessionID: id}); !errors.Is(err, config.ErrSignInChanged) {
+		t.Fatalf("save: %v", err)
+	}
+	if raw, _ := os.ReadFile(p.AuthFile()); !strings.Contains(string(raw), "anna-at") {
+		t.Fatalf("auth.json: %s", raw)
+	}
+}
+
+type hookKeyring struct {
+	config.MemoryKeyring
+	onSet func()
+}
+
+func (k *hookKeyring) Set(account, secret string) error {
+	err := k.MemoryKeyring.Set(account, secret)
+	if k.onSet != nil {
+		k.onSet()
+	}
+	return err
+}
+
+func TestSigningOutOfAReleaseCandidateSignInRemovesItsDefaultEntry(t *testing.T) {
+	for _, how := range []string{"logout", "reset"} {
+		t.Run(how, func(t *testing.T) {
+			kr := &config.MemoryKeyring{}
+			kr.Set("default", `{"access_token":"rc-at"}`)
+			p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+			os.MkdirAll(p.ConfigDir, 0o700)
+			os.WriteFile(p.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
+			st := openStore(t, p, kr, false)
+			var err error
+			if how == "logout" {
+				err = st.ClearSession()
+			} else {
+				_, err = st.Reset()
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := kr.Get("default"); err == nil {
+				t.Fatal("the release candidate entry is left")
 			}
 		})
 	}

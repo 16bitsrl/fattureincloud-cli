@@ -414,9 +414,19 @@ func (st *Store) writeSession(sess *Session) error {
 	if err := st.kr.Set(st.account, string(mustJSON(sec))); err != nil {
 		return err
 	}
+	// fic 1.x ignores the lock: if it wrote auth.json meanwhile, its
+	// sign-in is the newest and stays.
+	if now, _, err := readObject(st.paths.AuthFile()); err != nil || !sameObject(now, obj) {
+		return ErrSignInChanged
+	}
 	if err := writeObject(st.paths.AuthFile(), out, 0o600); err != nil {
-		// Put the previous entry back, so the sign-in auth.json still
-		// names keeps working.
+		// A new sign-in: put the previous entry back, so the sign-in
+		// auth.json still names keeps working. A renewal keeps the new
+		// tokens: the old refresh token may be used up.
+		var old secrets
+		if prevErr == nil && json.Unmarshal([]byte(prev), &old) == nil && old.SessionID == sess.SessionID {
+			return err
+		}
 		if prevErr != nil {
 			_ = st.kr.Delete(st.account)
 		} else {
@@ -427,8 +437,21 @@ func (st *Store) writeSession(sess *Session) error {
 	return nil
 }
 
+func sameObject(a, b map[string]json.RawMessage) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if w, ok := b[k]; !ok || string(v) != string(w) {
+			return false
+		}
+	}
+	return true
+}
+
 // ClearSession forgets the sign-in (keychain entry and auth.json).
 func (st *Store) ClearSession() error {
+	removeReleaseCandidateEntry(st.paths, st.kr, st.opts.NoKeyring)
 	if keyringEntryIsOurs(st.paths, st.kr, st.account, st.opts.NoKeyring) {
 		if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
 			// Keep auth.json while the tokens may still be in the keychain,
@@ -440,6 +463,22 @@ func (st *Store) ClearSession() error {
 		return err
 	}
 	return nil
+}
+
+// removeReleaseCandidateEntry removes the keychain entry "default" when
+// auth.json holds a keychain sign-in of a fic 2.0 release candidate (no
+// keyring_account): those must be made again, so nothing is lost.
+func removeReleaseCandidateEntry(paths Paths, kr Keyring, noKeyring bool) {
+	if noKeyring {
+		return
+	}
+	obj, exists, err := readObject(paths.AuthFile())
+	if err != nil || !exists {
+		return
+	}
+	if s := decodeSession(obj); s.CredentialStore == StoreKeyring && s.keyringAccount == "" {
+		_ = kr.Delete("default")
+	}
 }
 
 // keyringEntryIsOurs reports whether the keychain entry holds this folder's
@@ -675,6 +714,7 @@ func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, er
 		}
 		defer authLock.Unlock()
 	}
+	removeReleaseCandidateEntry(paths, kr, noKeyring)
 	// The keychain entry first: auth.json says whether it is this folder's,
 	// so it stays until the entry is gone and a retry can tell again.
 	if keyringEntryIsOurs(paths, kr, paths.KeyringAccount(), noKeyring) {

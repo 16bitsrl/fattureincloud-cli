@@ -188,7 +188,7 @@ func TestWithoutSignInAndCompanyTheSignInComesFirst(t *testing.T) {
 	}
 }
 
-func TestDefaultFolderKeepsTheDefaultKeychainAccount(t *testing.T) {
+func TestThe1xSignInOfTheDefaultFolderMovesToItsOwnKeychainAccount(t *testing.T) {
 	e := clitest.New(t)
 	delete(e.Vars, "FIC_CONFIG_DIR")
 	dir := filepath.Join(e.Vars["HOME"], ".config", "fattureincloud-cli")
@@ -197,8 +197,9 @@ func TestDefaultFolderKeepsTheDefaultKeychainAccount(t *testing.T) {
 	if r := e.Run(); r.Code != 0 {
 		t.Fatalf("got %+v", r)
 	}
-	if v, err := e.Keyring.Get("default"); err != nil || !strings.Contains(v, `"AT"`) {
-		t.Fatalf("1.x sign-in not migrated to the default account: %q %v", v, err)
+	account := e.KeyringAccount()
+	if v, err := e.Keyring.Get(account); err != nil || !strings.Contains(v, `"AT"`) {
+		t.Fatalf("1.x sign-in not moved to %s: %q %v", account, v, err)
 	}
 }
 
