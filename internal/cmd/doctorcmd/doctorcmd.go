@@ -185,6 +185,8 @@ func run(ctx context.Context, a *app.App) []Check {
 	}
 
 	token := envToken
+	// Why the sign-in is not checked against the API ("" when it is).
+	unchecked := "no working sign-in"
 	switch {
 	case envToken != "":
 		d.add("signed_in", statusOK, "", "Using the token in FIC_TOKEN.")
@@ -213,7 +215,11 @@ func run(ctx context.Context, a *app.App) []Check {
 			case left > 0:
 				d.add("token_expiry", statusOK, "", "Expires in %s.", rough(left))
 			case hasRefresh:
-				d.add("token_expiry", statusOK, "", "Expired %s ago: it is renewed automatically on the next command.", rough(-left))
+				// Doctor changes nothing: the expired token is not sent (it
+				// would only be refused) and not renewed here.
+				d.add("token_expiry", statusWarn, "Renew it now with: fic auth refresh", "Expired %s ago: it is renewed automatically on the next command.", rough(-left))
+				token = ""
+				unchecked = "the sign-in is renewed on the next command"
 			default:
 				d.add("token_expiry", statusFail, "Run: fic auth login", "Expired %s ago.", rough(-left))
 			}
@@ -260,7 +266,7 @@ func run(ctx context.Context, a *app.App) []Check {
 		case companyID == 0:
 			d.add("company", statusWarn, "Run: fic company set (or pass --company-id to each command)", "No default company set.")
 		case token == "" || err != nil || (resp != nil && !resp.OK()):
-			d.add("company", statusOK, "", "Default company %d%s (not checked: no working sign-in).", companyID, fromText(companyFrom))
+			d.add("company", statusOK, "", "Default company %d%s (not checked: %s).", companyID, fromText(companyFrom), unchecked)
 		default:
 			companies, cerr := auth.FetchCompanies(ctx, client)
 			found := ""

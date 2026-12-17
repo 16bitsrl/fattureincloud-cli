@@ -2,6 +2,7 @@ package doctorcmd_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -133,5 +134,46 @@ func TestDoctorAcceptsACompanyControlledByAnAccountant(t *testing.T) {
 	rep, r := doctor(t, e)
 	if r.Code != 0 || rep.status("company") != "ok" {
 		t.Fatalf("got %+v", rep)
+	}
+}
+
+func TestDoctorWithAnExpiredRenewableTokenSaysItIsRenewed(t *testing.T) {
+	e := clitest.New(t)
+	var sent []string
+	var renewals int
+	mux := e.Serve()
+	mux.HandleFunc("GET /user/info", func(w http.ResponseWriter, r *http.Request) {
+		sent = append(sent, r.Header.Get("Authorization"))
+		w.Header().Set("Date", time.Now().UTC().Format(http.TimeFormat))
+		w.WriteHeader(401)
+		io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+	})
+	mux.HandleFunc("POST /oauth/token", func(w http.ResponseWriter, r *http.Request) { renewals++ })
+	os.MkdirAll(e.ConfigDir(), 0o700)
+	auth := filepath.Join(e.ConfigDir(), "auth.json")
+	content := fmt.Sprintf(`{"schema_version":2,"credential_store":"keyring","client_id":"cid","user_email":"m@example.com","expires_at":%d}`, time.Now().Add(-3*time.Hour).Unix())
+	os.WriteFile(auth, []byte(content), 0o600)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"expired","refresh_token":"RT"}`)
+	e.Vars["FIC_COMPANY_ID"] = "42"
+
+	rep, r := doctor(t, e)
+	if r.Code != 0 || !rep.OK || rep.status("token_expiry") != "warn" || rep.status("api") != "ok" {
+		t.Fatalf("got %+v", rep)
+	}
+	for _, c := range rep.Checks {
+		if strings.Contains(c.Hint, "fic auth login") {
+			t.Errorf("%s says to sign in again: %+v", c.Name, c)
+		}
+	}
+	for _, h := range sent {
+		if h != "" {
+			t.Errorf("sent the expired token: %q", h)
+		}
+	}
+	if renewals != 0 {
+		t.Error("doctor renewed the sign-in")
+	}
+	if data, _ := os.ReadFile(auth); string(data) != content {
+		t.Errorf("auth.json changed: %s", data)
 	}
 }
