@@ -38,7 +38,7 @@ func TestMain(m *testing.M) {
 			a.GOOS = "linux"
 			a.Keyring = &config.MemoryKeyring{}
 			a.InTTY, a.OutTTY, a.ErrTTY = true, true, true
-			Start(context.Background(), a, "auth status")()
+			Start(context.Background(), a, "company list")()
 			os.Exit(0)
 		}
 	}
@@ -251,6 +251,8 @@ func TestSuppressed(t *testing.T) {
 		"config":        {"config set", nil},
 		"upgrade":       {"upgrade", nil},
 		"api list":      {"api list", nil},
+		"auth status":   {"auth status", nil},
+		"doctor":        {"doctor", nil},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

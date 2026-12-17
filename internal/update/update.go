@@ -215,14 +215,15 @@ func upgradeCommand(a *app.App, command, exe string) string {
 }
 
 // skipped lists commands that never start a check: offline ones, the
-// upgrade itself and the hidden ones (completion, the check).
+// diagnostics that change nothing, the upgrade itself and the hidden ones
+// (completion, the check).
 func skipped(command string) bool {
 	first, _, _ := strings.Cut(command, " ")
 	switch first {
-	case "", "fic", "help", "version", "completion", "config", "upgrade":
+	case "", "fic", "help", "version", "completion", "config", "upgrade", "doctor":
 		return true
 	}
-	return strings.HasPrefix(first, "__") || command == "api list"
+	return strings.HasPrefix(first, "__") || command == "api list" || command == "auth status"
 }
 
 func executable(a *app.App) string {
