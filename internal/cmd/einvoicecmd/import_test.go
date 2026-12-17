@@ -821,3 +821,22 @@ func TestTheReportOmitsTheContentOfSeveralAttachments(t *testing.T) {
 		t.Errorf("attachments: %d", n)
 	}
 }
+
+// Final review A10: an answer with something after the JSON, or without the
+// created document's id, is not the API's answer: the outcome is unknown.
+func TestACreateAnswerThatIsNotExactlyTheAPIsIsUnknown(t *testing.T) {
+	for _, body := range []string{`{"data":{"id":12}}x`, `{"data":{"id":12}}{"data":{"id":13}}`, `{}`, `{"data":{}}`, `{"data":null}`} {
+		e, f := newEnv(t)
+		f.onCreate = func(w http.ResponseWriter, r *http.Request, _ []byte) bool {
+			io.WriteString(w, body)
+			return true
+		}
+		r := e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--yes", "--json")
+		if r.Code != 4 {
+			t.Fatalf("%s: code %d, stderr %q", body, r.Code, r.Stderr)
+		}
+		if it := parseReport(t, r).Items[0]; it.Outcome != "unknown" {
+			t.Errorf("%s: item %+v", body, it)
+		}
+	}
+}

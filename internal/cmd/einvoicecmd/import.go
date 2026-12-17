@@ -736,13 +736,14 @@ func importPlan(ctx context.Context, a *app.App, api *ficapi.Client, companyID i
 		return
 	}
 	var body struct {
-		Data struct {
-			ID any `json:"id"`
-		} `json:"data"`
+		Data map[string]any `json:"data"`
 	}
-	if err := decodeNumbers(resp.Body, &body); err != nil {
+	err = decodeNumbers(resp.Body, &body)
+	_, hasID := body.Data["id"]
+	if err != nil || !hasID {
 		// A success status with a body that is not the API's answer (a
-		// proxy or login page): the document may or may not exist.
+		// proxy or login page): the document may or may not exist. An
+		// explicit null id is the API's.
 		p.Outcome = OutcomeUnknown
 		p.ErrKind = app.KindUnknownOutcome
 		p.ErrMessage = "The answer to the create request could not be read: the document may or may not have been created. Check in Fatture in Cloud before importing it again."
@@ -750,8 +751,8 @@ func importPlan(ctx context.Context, a *app.App, api *ficapi.Client, companyID i
 		return
 	}
 	p.Outcome = OutcomeCompleted
-	p.DocumentID = body.Data.ID
-	p.Result = &legacyResult{File: p.FileName, Status: "imported", ID: body.Data.ID, Message: "OK" + suffix}
+	p.DocumentID = body.Data["id"]
+	p.Result = &legacyResult{File: p.FileName, Status: "imported", ID: body.Data["id"], Message: "OK" + suffix}
 }
 
 type preparedAttachment struct {

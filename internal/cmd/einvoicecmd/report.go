@@ -16,10 +16,18 @@ import (
 	"github.com/16bitsrl/fattureincloud-cli/internal/einvoice"
 )
 
+// decodeNumbers decodes exactly one JSON document, keeping numbers as
+// json.Number: anything after it is an error.
 func decodeNumbers(data []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
-	return dec.Decode(v)
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return fmt.Errorf("unexpected data after the JSON answer")
+	}
+	return nil
 }
 
 func roundTo(f float64, places int) float64 {
