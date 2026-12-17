@@ -178,3 +178,28 @@ func TestResetForgetsOnlyThisFoldersKeychainEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReadOnlyStoreReadsA1xFolderWithoutMovingIt(t *testing.T) {
+	root := t.TempDir()
+	p := config.Paths{ConfigDir: filepath.Join(root, "new"), LegacyConfigDir: filepath.Join(root, "old")}
+	os.MkdirAll(p.LegacyConfigDir, 0o700)
+	legacyAuth := filepath.Join(p.LegacyConfigDir, "auth.json")
+	os.WriteFile(legacyAuth, []byte(`{"access_token":"AT"}`), 0o600)
+	kr := &countingKeyring{}
+	st, err := config.Open(p, kr, config.Options{ReadOnly: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s, err := st.Session(); err != nil || s.AccessToken != "AT" {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+	if _, err := os.Stat(p.ConfigDir); !os.IsNotExist(err) {
+		t.Fatal("the 1.x folder was moved")
+	}
+	if data, _ := os.ReadFile(legacyAuth); string(data) != `{"access_token":"AT"}` {
+		t.Fatalf("auth.json changed: %s", data)
+	}
+	if len(kr.calls) != 0 {
+		t.Fatalf("keychain touched: %v", kr.calls)
+	}
+}

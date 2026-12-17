@@ -214,3 +214,61 @@ func TestAScratchFolderWithoutKeyringLeavesTheRealSignInAlone(t *testing.T) {
 		t.Fatalf("the real keychain entry was touched: %q %v", v, err)
 	}
 }
+
+func TestDoctorAndAuthStatusChangeNoFile(t *testing.T) {
+	for _, args := range [][]string{{"doctor", "--json"}, {"auth", "status", "--json"}, {"auth", "status"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			e := clitest.New(t)
+			e.Serve()
+			dir := e.ConfigDir()
+			os.MkdirAll(filepath.Join(dir, "cache"), 0o700)
+			files := map[string]string{
+				"auth.json":                            `{"access_token":"AT","user_email":"m@example.com","expires_at":1797580988}`,
+				"update-check.json":                    `{"checked_at":1,"latest":"1.4.2"}`,
+				"cache/fattureincloud-normalized.yaml": "openapi: 3.0.0\n",
+				"cache/mine.txt":                       "keep me",
+			}
+			for name, data := range files {
+				os.WriteFile(filepath.Join(dir, name), []byte(data), 0o600)
+			}
+			r := e.Run(args...)
+			if !strings.Contains(r.Stdout, "m@example.com") {
+				t.Fatalf("the 1.x sign-in is not reported: %+v", r)
+			}
+			for name, data := range files {
+				if got, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(got) != data {
+					t.Fatalf("%s changed: %q %v", name, got, err)
+				}
+			}
+			if _, err := e.Keyring.Get(e.KeyringAccount()); err == nil {
+				t.Fatal("tokens moved to the keychain")
+			}
+		})
+	}
+}
+
+func TestMigrationRemovesOnlyThe1xFiles(t *testing.T) {
+	e := clitest.New(t)
+	dir := e.ConfigDir()
+	os.MkdirAll(filepath.Join(dir, "cache"), 0o700)
+	os.WriteFile(filepath.Join(dir, "update-check.json"), []byte(`{}`), 0o600)
+	os.WriteFile(filepath.Join(dir, "cache", "fattureincloud-normalized.yaml"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(dir, "cache", "mine.txt"), []byte("keep me"), 0o600)
+	if r := e.Run(); r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "cache", "fattureincloud-normalized.yaml")); !os.IsNotExist(err) {
+		t.Fatal("1.x spec cache left behind")
+	}
+	if data, err := os.ReadFile(filepath.Join(dir, "cache", "mine.txt")); err != nil || string(data) != "keep me" {
+		t.Fatalf("unrelated file removed: %v", err)
+	}
+	os.Remove(filepath.Join(dir, "cache", "mine.txt"))
+	os.WriteFile(filepath.Join(dir, "cache", "fattureincloud-normalized.yaml"), []byte("x"), 0o600)
+	if r := e.Run(); r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "cache")); !os.IsNotExist(err) {
+		t.Fatal("empty 1.x cache folder left behind")
+	}
+}

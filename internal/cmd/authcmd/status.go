@@ -14,8 +14,9 @@ import (
 
 func statusCmd(a *app.App) *cobra.Command {
 	return &cobra.Command{
-		Use:   "status",
-		Short: "Show who is signed in, the permissions and the default company",
+		Use:         "status",
+		Annotations: map[string]string{app.AnnotationNoMigrate: "true"},
+		Short:       "Show who is signed in, the permissions and the default company",
 		Long: `Show who is signed in, the granted permissions, when the sign-in expires
 and the default company. It reads only local data (and the system keychain).
 

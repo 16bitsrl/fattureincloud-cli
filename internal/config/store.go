@@ -31,6 +31,9 @@ type Options struct {
 	Now       func() time.Time
 	// Warn prints a one-line warning on stderr (human mode only).
 	Warn func(string)
+	// ReadOnly opens the store without migrating the 1.x files, for
+	// commands that must change nothing (doctor, auth status).
+	ReadOnly bool
 }
 
 // Store reads and writes config.json and the sign-in.
@@ -70,7 +73,8 @@ func (s *Session) SignedIn() bool { return s != nil && s.AccessToken != "" }
 // Paths returns the store's folders.
 func (st *Store) Paths() Paths { return st.paths }
 
-// Open returns the store, migrating 1.x files on first use.
+// Open returns the store, migrating 1.x files on first use (unless
+// opts.ReadOnly).
 func Open(paths Paths, kr Keyring, opts Options) (*Store, error) {
 	if opts.Now == nil {
 		opts.Now = time.Now
@@ -79,6 +83,17 @@ func Open(paths Paths, kr Keyring, opts Options) (*Store, error) {
 		opts.Warn = func(string) {}
 	}
 	st := &Store{paths: paths, kr: kr, opts: opts, account: paths.KeyringAccount()}
+	if opts.ReadOnly {
+		// Read a 1.x folder not moved yet where it is (Windows).
+		if legacy := paths.LegacyConfigDir; legacy != "" {
+			if _, err := os.Stat(paths.ConfigDir); errors.Is(err, fs.ErrNotExist) {
+				if _, err := os.Stat(legacy); err == nil {
+					st.paths.ConfigDir = legacy
+				}
+			}
+		}
+		return st, nil
+	}
 	if err := st.migrate(); err != nil {
 		return nil, err
 	}
@@ -98,9 +113,12 @@ func (st *Store) migrate() error {
 			}
 		}
 	}
-	// 1.x kept the update check and a spec cache in the config folder.
+	// 1.x kept the update check and a spec cache in the config folder. The
+	// cache folder goes only when nothing else is left in it.
+	cache := filepath.Join(st.paths.ConfigDir, "cache")
 	_ = os.Remove(filepath.Join(st.paths.ConfigDir, "update-check.json"))
-	_ = os.RemoveAll(filepath.Join(st.paths.ConfigDir, "cache"))
+	_ = os.Remove(filepath.Join(cache, "fattureincloud-normalized.yaml"))
+	_ = os.Remove(cache)
 
 	obj, exists, err := readObject(st.paths.AuthFile())
 	if err != nil || !exists {

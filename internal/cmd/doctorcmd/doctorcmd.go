@@ -41,8 +41,9 @@ type Check struct {
 // Register adds the commands of this package to root.
 func Register(root *cobra.Command, a *app.App) {
 	root.AddCommand(&cobra.Command{
-		Use:   "doctor",
-		Short: "Check the installation, the sign-in and the connection",
+		Use:         "doctor",
+		Annotations: map[string]string{app.AnnotationNoMigrate: "true"},
+		Short:       "Check the installation, the sign-in and the connection",
 		Long: `Check that fic can work: config files, stored sign-in, token expiry,
 default company, connection to Fatture in Cloud and the computer clock.
 It changes nothing (it does not even renew the sign-in).

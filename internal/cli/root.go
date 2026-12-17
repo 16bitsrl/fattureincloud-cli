@@ -73,6 +73,7 @@ func RunApp(ctx context.Context, a *app.App, args []string) int {
 		}
 		a.ResolveColor()
 		a.Command = strings.TrimPrefix(cmd.CommandPath(), "fic ")
+		a.NoMigrate = cmd.Annotations[app.AnnotationNoMigrate] != ""
 		if a.UsedLegacyName != "" && !a.JSON && a.ErrTTY && !a.Quiet {
 			a.Warn("`fic %s` is now `fic %s`. The old name keeps working until fic 3.0.", a.UsedLegacyName, a.Command)
 		}

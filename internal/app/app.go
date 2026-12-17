@@ -66,6 +66,10 @@ type App struct {
 	store     *config.Store
 	storeErr  error
 
+	// NoMigrate opens the store without migrating the 1.x files: set for
+	// commands annotated with AnnotationNoMigrate, which change nothing.
+	NoMigrate bool
+
 	// UsedLegacyName is set when the command was invoked with its 1.x name.
 	UsedLegacyName string
 
@@ -166,11 +170,17 @@ func (a *App) Paths() config.Paths {
 	return a.paths
 }
 
-// Store opens the config and credential store (migrating 1.x files once).
+// AnnotationNoMigrate marks a command that must change no file (doctor,
+// auth status): the store is opened without migrating the 1.x files.
+const AnnotationNoMigrate = "fic:no-migrate"
+
+// Store opens the config and credential store (migrating 1.x files once,
+// unless NoMigrate).
 func (a *App) Store() (*config.Store, error) {
 	a.storeOnce.Do(func() {
 		a.store, a.storeErr = config.Open(a.Paths(), a.Keyring, config.Options{
 			NoKeyring: a.EnvBool("FIC_NO_KEYRING"),
+			ReadOnly:  a.NoMigrate,
 			Now:       a.Now,
 			Warn: func(msg string) {
 				a.Warn("%s", msg)
