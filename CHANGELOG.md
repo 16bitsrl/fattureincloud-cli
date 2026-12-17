@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning from `1.0.1` onward.
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-17
 
 fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milliseconds instead of half a second, with the same commands, the same config folder and the same API coverage. Upgrade with `fic upgrade`; Composer users with `composer global update 16bitsrl/fattureincloud-cli` (then, to drop PHP, `composer global remove 16bitsrl/fattureincloud-cli` and the one-line installer).
 
