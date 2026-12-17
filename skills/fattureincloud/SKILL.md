@@ -48,7 +48,7 @@ If a command or flag described here is missing, run `fic --version` and `fic hel
 | 5 | Partial: a batch where some items failed (report on stdout) | Read the report, fix or retry only the failed items |
 | 130 / 143 | Interrupted / terminated | Check state before running again |
 
-With `--json`, errors look like `{"error": {"kind": "missing_scope", "message": "...", "hint": "...", "status": 403}}`. `fic help exit-codes` prints this list.
+With `--json`, errors look like `{"error": {"kind": "missing_scope", "message": "...", "hint": "...", "status": 403}}`. Some errors add fields to the same object: `api_error` (the API answer, e.g. validation errors), `retry_after_seconds` (quota exhausted), `required_scopes` (missing permissions). `fic help exit-codes` prints this list.
 
 ## Reference docs bundled with this skill
 
@@ -302,7 +302,7 @@ fic turns HTTP errors into an exit code and, with `--json`, a JSON error on stde
 | 403 with `Retry-After` | Hourly/monthly quota exhausted (`kind: rate_limited`, `retry_after_seconds`) | 1 |
 | 404 | Not found - the resource does not exist | 1 |
 | 409 | Conflict - cannot perform the operation | 1 |
-| 422 | Unprocessable entity - invalid request body (the API answer is in `error.details.api_error`) | 1 |
+| 422 | Unprocessable entity - invalid request body (the API answer is in `error.api_error`) | 1 |
 | 429 | Too many requests - short-term rate limit exceeded. Wait for `Retry-After` seconds | 1 |
 
 ## Rate limits
@@ -673,5 +673,5 @@ See [references/workflows.md](references/workflows.md) for detailed multi-step w
 - The `--input` flag accepts a JSON body inline, from a file (`--input @body.json`) or from stdin (`--input @-`); `--field key=value` sets single fields (`data[name]=x` nests, `key=@path` uploads a file)
 - Attachment upload is token-based: upload first, then pass `attachment_token` to the document create/modify call
 - Field filtering is available with `--fields` and `--fieldset` parameters
-- When an API call fails, fic exits with a non-zero code (see "Exit codes") and, with `--json`, prints `{"error": {...}}` on stderr with the API answer in `error.details`
+- When an API call fails, fic exits with a non-zero code (see "Exit codes") and, with `--json`, prints `{"error": {...}}` on stderr with the API answer in `error.api_error`
 - `--date-from` / `--date-to` are only available on `fic api list-cashbook-entries`. For all other list endpoints, use `--q` with date filters
