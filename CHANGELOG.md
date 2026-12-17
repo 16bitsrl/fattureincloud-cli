@@ -4,6 +4,59 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning from `1.0.1` onward.
 
+## [2.0.0] - Unreleased
+
+fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milliseconds instead of half a second, with the same commands, the same config folder and the same API coverage. Upgrade with `fic upgrade`; Composer users with `composer global update 16bitsrl/fattureincloud-cli` (then, to drop PHP, `composer global remove 16bitsrl/fattureincloud-cli` and the one-line installer).
+
+### Breaking
+
+- Deletes, `fic api send-e-invoice` and `fic api schedule-email` ask for confirmation, and without a terminal they need `--yes`: scripts that delete or send must add it
+- Errors go to stderr instead of stdout; with `--json` they are one JSON object: `{"error": {"kind", "message", "hint", "status"}}`
+- Exit codes go beyond 1: 2 for usage errors or input needed without a terminal, 3 for sign-in or missing permissions, 4 when the outcome of a write is unknown, 5 for a partial batch, 130 and 143 when interrupted (`fic help exit-codes`)
+- `fic auth status` exits 3 when nobody is signed in (with `--json` it still exits 0: check `authenticated`)
+- `fic api` prints compact JSON when the output is piped (indented on a terminal); `--minify` forces compact output everywhere
+- The `fic einvoice import` confirmation now defaults to No
+
+### Added
+
+- Command names with spaces: `fic auth login`, `fic company set`, `fic api list-clients`, `fic clients search`, `fic einvoice import`, `fic skill install`
+- `--company-id` is optional on every command: the default company (`fic company set` or `FIC_COMPANY_ID`) is used
+- The sign-in is stored in the system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux); `FIC_NO_KEYRING=1`, or a system without a keychain, keeps it in `auth.json` readable only by you. The 1.x sign-in moves there on first run
+- `fic auth login --with-token` (token on stdin) and `--token-file PATH`; `FIC_TOKEN` uses a token without storing anything (CI)
+- `--json` on every command, `--no-input` (also `FIC_NO_INPUT=1` or `CI`) to never prompt, `--quiet`, `--verbose` (tokens redacted), `--color`
+- `fic api` options: `--jq` (built-in jq filter), `--all` (every page merged), `--limit N`, `--yaml`, `--minify`, `--headers`, `--dry-run` on writes, `--field key=value`, `--input @file` or `@-`
+- `fic api list [filter]` and raw requests to any path: `fic api /c/{company_id}/... -X METHOD -d @body.json --query key=value`
+- `fic company list` lists your companies with the default one marked
+- `fic doctor` checks the installation, the sign-in, the connection and the clock without changing anything (`--json` for agents)
+- `fic config get|set|unset|list|path|reset` shows and changes the settings; `fic config set updates off` turns off the update notice
+- `fic skill install` installs the agent skill for Claude Code, Codex (`--target codex`), Gemini CLI (`--target gemini`) or all of them (`--all`), in your home folder or the current project (`--project`); `fic upgrade` refreshes installed copies you did not edit (`fic skill update` does it by hand)
+- `fic version --json`, `fic help exit-codes`, `fic help environment`, shell completions (`fic completion bash|zsh|fish|powershell`, also in the release archives)
+- `fic einvoice import --json` prints a report with the outcome of every file (`schema_version` 1); exit code 5 when only some documents failed, 4 when the outcome of one is unknown
+- Release archives `fic_<os>_<arch>.tar.gz` (`.zip` on Windows) for macOS, Linux and Windows on amd64 and arm64, with provenance attestation of `checksums.txt`
+
+### Changed
+
+- The 1.x names with a colon (`auth:login`, `api:list-clients`, `install-skill`) keep working until fic 3.0, with a reminder of the new name
+- `fic upgrade` from 1.x installs the 2.0 binary; with Composer, `builds/fic` is now a small launcher that installs the native binary (checksum verified) and runs it
+- The default company is used when `--company-id` is missing, so commands no longer fail asking for it
+- Settings, state and cache follow the usual folders: state (update check, installed skills) in `~/.local/state/fattureincloud-cli`; on Windows the config moves to `%AppData%\fattureincloud-cli` by itself
+- The update check runs in the background and never delays a command
+
+### Deprecated
+
+- `fic auth login --token VALUE`: it leaves the token in your shell history. Use `--with-token` (stdin), `--token-file` or `FIC_TOKEN`
+- `fic auth login --client-secret VALUE`: use `FIC_CLIENT_SECRET` or `--client-secret-stdin`
+
+### Removed
+
+- The PHP application and the PHAR: fic no longer needs PHP (only the Composer launcher does, to install the native binary)
+
+### Fixed
+
+- When the API asks to slow down (429, or 403 with `Retry-After`), fic waits and retries for up to two minutes; requests that are safe to repeat are retried after network errors
+- A write that loses the connection, or gets a server error (5xx), is never retried automatically: fic reports the outcome as unknown (exit code 4) instead of risking a duplicate
+- Secrets typed at a terminal (`--with-token`, `--client-secret-stdin`) are no longer shown on screen
+
 ## [1.4.1] - 2026-11-12
 
 ### Fixed

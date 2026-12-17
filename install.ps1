@@ -1,57 +1,181 @@
-# Install the Fatture in Cloud CLI (fic) as a single static binary on Windows.
+# Install the Fatture in Cloud CLI (fic) on Windows: one native binary, no PHP needed.
 #
 #   irm https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/main/install.ps1 | iex
 #
 # Environment variables:
-#   FIC_VERSION      version to install, e.g. 1.2.0 (default: latest release)
-#   FIC_INSTALL_DIR  target directory (default: %LOCALAPPDATA%\fic\bin)
+#   FIC_VERSION      version to install, e.g. 2.1.0 (default: the latest release)
+#   FIC_INSTALL_DIR  target folder (default: %LOCALAPPDATA%\fic\bin, added to the user PATH)
+#
+# The download is checked against the release's checksums.txt (SHA-256).
+# When the GitHub CLI (gh) is installed and signed in, the build provenance
+# is verified too (gh attestation verify); without gh that step is skipped.
+#
+# FIC_DOWNLOAD_BASE points the script at a fake release server for tests
+# (default https://github.com/16bitsrl/fattureincloud-cli/releases). It never
+# turns off the checksum verification.
 
-$ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
-
-$repo = '16bitsrl/fattureincloud-cli'
-$asset = 'fic-windows-x86_64.exe'
-$version = "$env:FIC_VERSION".TrimStart('v')
-$installDir = if ($env:FIC_INSTALL_DIR) { $env:FIC_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'fic\bin' }
-
-$baseUrl = if ($version) {
-    "https://github.com/$repo/releases/download/v$version"
-} else {
-    "https://github.com/$repo/releases/latest/download"
+# Runs a program quietly and tells whether it succeeded. Windows PowerShell
+# 5.1 turns redirected stderr into errors, so they must not stop the script.
+function Test-Program([string]$File, [string[]]$Arguments) {
+    $ErrorActionPreference = 'Continue'
+    & $File @Arguments *> $null
+    return $LASTEXITCODE -eq 0
 }
 
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
-New-Item -ItemType Directory -Path $tmp | Out-Null
+function Install-Fic {
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference = 'SilentlyContinue'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    } catch { }
 
-try {
-    Write-Host "Downloading $asset from github.com/$repo..."
-    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$asset" -OutFile "$tmp\fic.exe"
-    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/checksums.txt" -OutFile "$tmp\checksums.txt"
+    $repo = '16bitsrl/fattureincloud-cli'
+    $base = if ($env:FIC_DOWNLOAD_BASE) { $env:FIC_DOWNLOAD_BASE.TrimEnd('/') } else { "https://github.com/$repo/releases" }
+    if ($base -notmatch '^https://' -and $base -notmatch '^http://(127\.0\.0\.1|localhost)[:/]') {
+        throw 'FIC_DOWNLOAD_BASE must be an https:// URL'
+    }
 
-    $line = Get-Content "$tmp\checksums.txt" | Where-Object { ($_ -split '\s+')[1] -replace '^\*', '' -eq $asset }
-    if (-not $line) { throw "No checksum found for $asset" }
+    $machine = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    $arch = switch ($machine) {
+        'AMD64' { 'amd64' }
+        'ARM64' { 'arm64' }
+        default { throw "Unsupported architecture: $machine. See https://github.com/$repo/releases" }
+    }
 
-    $expected = ($line -split '\s+')[0]
-    $actual = (Get-FileHash "$tmp\fic.exe" -Algorithm SHA256).Hash
-    if ($actual -ne $expected) { throw "Checksum mismatch for $asset" }
+    $version = "$env:FIC_VERSION".Trim().TrimStart('v')
+    if (-not $version) {
+        # The latest release, from the redirect of /releases/latest (no API rate limit).
+        $request = [Net.HttpWebRequest]::Create("$base/latest")
+        $request.AllowAutoRedirect = $false
+        $request.UserAgent = 'fic-installer'
+        $response = $request.GetResponse()
+        $location = $response.Headers['Location']
+        $response.Close()
+        if ($location -notmatch '/releases/tag/(.+)$') {
+            throw "Could not find the latest release at $base/latest; set FIC_VERSION to choose one."
+        }
+        $version = $Matches[1].TrimStart('v')
+    }
+    if ($version -notmatch '^[0-9A-Za-z.-]+$') { throw "Invalid version: $version" }
 
-    New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-    Move-Item -Force "$tmp\fic.exe" (Join-Path $installDir 'fic.exe')
-} finally {
-    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    # fic 1.x was published as raw binaries with other names.
+    $legacy = $version -match '^[01]\.'
+    $asset = if ($legacy) { 'fic-windows-x86_64.exe' } else { "fic_windows_$arch.zip" }
+
+    $installDir = if ($env:FIC_INSTALL_DIR) { $env:FIC_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'fic\bin' }
+    $target = Join-Path $installDir 'fic.exe'
+    $old = Join-Path $installDir '.fic-old'
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
+    $staged = $null
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+
+    try {
+        $url = "$base/download/v$version"
+        Write-Host "Downloading fic $version ($asset)..."
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri "$url/checksums.txt" -OutFile (Join-Path $tmp 'checksums.txt')
+        } catch {
+            throw "fic $version was not found. See the releases: https://github.com/$repo/releases"
+        }
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri "$url/$asset" -OutFile (Join-Path $tmp $asset)
+        } catch {
+            throw "fic $version has no download for windows/$arch ($asset). See https://github.com/$repo/releases"
+        }
+
+        $expected = $null
+        foreach ($line in Get-Content (Join-Path $tmp 'checksums.txt')) {
+            $parts = $line.Trim() -split '\s+'
+            if ($parts.Count -eq 2 -and $parts[1].TrimStart('*') -eq $asset) { $expected = $parts[0].ToLower() }
+        }
+        if (-not $expected) { throw "checksums.txt has no entry for $asset" }
+        $actual = (Get-FileHash (Join-Path $tmp $asset) -Algorithm SHA256).Hash.ToLower()
+        if ($actual -ne $expected) { throw 'The download does not match its checksum: nothing was installed.' }
+        Write-Host 'Checksum verified.'
+
+        # Releases before 2.0 have no attestations.
+        if (-not $env:FIC_DOWNLOAD_BASE -and -not $legacy -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+            if (Test-Program 'gh' @('auth', 'status')) {
+                if (-not (Test-Program 'gh' @('attestation', 'verify', (Join-Path $tmp $asset), '--repo', $repo))) {
+                    throw "The build provenance of $asset could not be verified: nothing was installed."
+                }
+                Write-Host 'Build provenance verified with gh.'
+            }
+        }
+
+        if ($legacy) {
+            $binary = (Join-Path $tmp $asset)
+        } else {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $tmp $asset))
+            try {
+                $entry = $zip.Entries | Where-Object { $_.FullName -eq 'fic.exe' } | Select-Object -First 1
+                if (-not $entry) { throw 'The archive does not contain fic.exe.' }
+                $binary = (Join-Path $tmp 'fic.exe')
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $binary)
+            } finally {
+                $zip.Dispose()
+            }
+        }
+
+        New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+        $staged = Join-Path $installDir (".fic-new-" + [Guid]::NewGuid() + '.exe')
+        Copy-Item $binary $staged
+        if ($IsWindows -eq $false) { & chmod 755 $staged }  # pwsh on macOS/Linux (tests)
+        $reported = (& $staged --version | Out-String).Trim()
+        if (-not $legacy -and $reported -ne "fic $version") {
+            throw "The downloaded fic did not start correctly ($reported): nothing was installed."
+        }
+
+        # A running fic.exe cannot be overwritten but can be renamed: park it
+        # as .fic-old (fic deletes it on its next start) and put it back if
+        # the move fails.
+        Remove-Item -Force $old -ErrorAction SilentlyContinue
+        $parked = $false
+        if (Test-Path $target) {
+            Move-Item -Force $target $old
+            $parked = $true
+        }
+        try {
+            Move-Item $staged $target
+            $staged = $null
+        } catch {
+            if ($parked) { Move-Item -Force $old $target }
+            throw
+        }
+        if ($parked) { Remove-Item -Force $old -ErrorAction SilentlyContinue }
+    } finally {
+        if ($staged) { Remove-Item -Force $staged -ErrorAction SilentlyContinue }
+        Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    }
+
+    $installed = (& $target --version | Out-String).Trim()
+    Write-Host "Installed $installed to $target"
+
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if ($IsWindows -ne $false -and ((("$userPath" -split ';') | Where-Object { $_ }) -notcontains $installDir)) {
+        $newPath = if ($userPath) { "$installDir;$userPath" } else { $installDir }
+        [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+        Write-Host "Added $installDir to your user PATH (open a new terminal to pick it up)."
+    }
+    if ((($env:Path -split [IO.Path]::PathSeparator) | Where-Object { $_ }) -notcontains $installDir) {
+        $env:Path = "$installDir$([IO.Path]::PathSeparator)$env:Path"
+    }
+
+    # Other fic copies on the PATH (Composer, the 1.x download) shadow or
+    # confuse the new one: say how to remove them.
+    foreach ($cmd in Get-Command fic -All -CommandType Application -ErrorAction SilentlyContinue) {
+        $path = $cmd.Source
+        if ([IO.Path]::GetFullPath($path) -eq [IO.Path]::GetFullPath($target)) { continue }
+        $how = if ($path -match '[\\/](vendor[\\/]bin|Composer)[\\/]') { "composer global remove $repo" } else { "Remove-Item `"$path`"" }
+        Write-Host ''
+        Write-Host "Found another fic at $path. Remove it so the new fic is the one you run:"
+        Write-Host "  $how"
+    }
+
+    Write-Host ''
+    Write-Host 'Next: fic auth login    # sign in with your Fatture in Cloud account'
+    Write-Host '      fic               # status and the main commands'
 }
 
-$installed = & (Join-Path $installDir 'fic.exe') --version
-Write-Host "Installed $installed to $installDir\fic.exe"
-
-$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($userPath -split ';') -notcontains $installDir) {
-    [Environment]::SetEnvironmentVariable('Path', "$installDir;$userPath", 'User')
-    $env:Path = "$installDir;$env:Path"
-    Write-Host "Added $installDir to your user PATH (open a new terminal to pick it up)."
-}
-
-Write-Host ''
-Write-Host 'Next steps:'
-Write-Host '  fic auth:login    # sign in with your Fatture in Cloud account'
-Write-Host '  fic               # overview of commands and docs'
+Install-Fic

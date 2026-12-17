@@ -37,37 +37,39 @@
 
         <h2>2. Collega il tuo account</h2>
         <p>Lancia:</p>
-        <div class="install"><code>fic auth:login</code></div>
+        <div class="install"><code>fic auth login</code></div>
         <p>CLI ti mostra un indirizzo e un codice di otto caratteri, per esempio <code>QQPF-TGMR</code>, e prova ad aprire il browser da solo.</p>
         <ol>
             <li>Apri l'indirizzo indicato (<code>https://fattureincloud.it/connetti</code>) e accedi con il tuo account Fatture in Cloud, se non l'hai già fatto.</li>
             <li>Inserisci il codice mostrato nel terminale.</li>
             <li>Controlla i permessi richiesti e conferma.</li>
         </ol>
-        <p>Il codice vale 5 minuti: se scade, rilancia <code>fic auth:login</code>. Appena confermi, il terminale mostra il tuo nome. Se hai una sola azienda viene impostata come predefinita, altrimenti scegli quale usare con <code>fic company:set</code>.</p>
-        <p>Al primo collegamento CLI chiede solo permessi di <strong>lettura</strong>. Non serve inserire la password nel terminale, e funziona anche se usi CLI su un server remoto: basta aprire l'indirizzo da qualsiasi dispositivo.</p>
+        <p>Il codice vale 5 minuti: se scade, rilancia <code>fic auth login</code>. Appena confermi, il terminale mostra il tuo nome. Se hai una sola azienda viene impostata come predefinita, altrimenti scegli quale usare con <code>fic company set</code>: tutti i comandi lavoreranno su quella, senza doverla indicare ogni volta.</p>
+        <p>Al primo collegamento CLI chiede solo permessi di <strong>lettura</strong>. Non serve inserire la password nel terminale, e funziona anche se usi CLI su un server remoto: basta aprire l'indirizzo da qualsiasi dispositivo. Le credenziali vengono salvate nel portachiavi del sistema (Portachiavi su macOS, Gestione credenziali su Windows, il portachiavi del desktop su Linux) o, dove non c'è, in un file leggibile solo dal tuo utente.</p>
 
         <h2>3. Aggiungi permessi quando servono</h2>
         <p>Se un comando deve scrivere sul tuo account, per esempio per creare una fattura, CLI si ferma prima di fare qualsiasi modifica e ti indica il permesso da aggiungere:</p>
         <div class="terminal" style="margin-top:12px"><div class="terminal-bar"><span></span><span></span><span></span></div>
-<pre><span class="t-red">Missing permission: this command needs issued_documents.invoices:a.</span>
-Grant it with: fic auth:grant issued_documents.invoices:a</pre></div>
-        <p>Lancia il comando suggerito e conferma come al punto 2: verranno chiesti i permessi che avevi già più quello nuovo. Puoi vedere in ogni momento i permessi attivi con <code>fic auth:status</code>.</p>
-        <p>Se sai già cosa ti serve puoi chiederlo subito, per esempio <code>fic auth:login --grant=issued_documents.invoices:a</code>, oppure dare accesso completo con <code>fic auth:login --full</code>. Rilanciando <code>fic auth:login</code> senza opzioni torni alla sola lettura.</p>
+<pre><span class="t-red">✗ Missing permission: this command needs issued_documents.invoices:a.</span>
+  Grant it with: fic auth grant issued_documents.invoices:a, approve it with
+  the link and code it prints, then run this command again.</pre></div>
+        <p>Lancia il comando suggerito e conferma come al punto 2: verranno chiesti i permessi che avevi già più quello nuovo. Puoi vedere in ogni momento i permessi attivi con <code>fic auth status</code>.</p>
+        <p>Se sai già cosa ti serve puoi chiederlo subito, per esempio <code>fic auth login --grant issued_documents.invoices:a</code>, oppure dare accesso completo con <code>fic auth login --full</code>. Rilanciando <code>fic auth login</code> senza opzioni torni alla sola lettura.</p>
 
         <h2>4. Usa CLI</h2>
-        <p>Lancia <code>fic</code> per vedere i comandi principali e <code>fic skill</code> per la guida completa. Se usi un agente AI come Claude Code, Codex o Cursor, chiedigli di lanciare <code>fic</code> e di seguire le istruzioni: quando deve collegare l'account o aggiungere un permesso ti mostrerà indirizzo e codice da confermare.</p>
+        <p>Lancia <code>fic</code> per vedere i comandi principali e <code>fic skill</code> per la guida completa. Se usi un agente AI come Claude Code, Codex o Cursor, chiedigli di lanciare <code>fic</code> e di seguire le istruzioni: quando deve collegare l'account o aggiungere un permesso ti mostrerà indirizzo e codice da confermare, e prima di cancellare o inviare qualcosa ti chiederà il permesso.</p>
 
         <h2>Scollegare l'account</h2>
-        <p>Per eliminare le credenziali salvate sul tuo computer lancia <code>fic auth:logout</code>. Puoi revocare l'autorizzazione anche dalle impostazioni del tuo account Fatture in Cloud.</p>
+        <p>Per eliminare le credenziali salvate sul tuo computer lancia <code>fic auth logout</code>. Puoi revocare l'autorizzazione anche dalle impostazioni del tuo account Fatture in Cloud.</p>
 
         <h2>Problemi frequenti</h2>
         <ul>
-            <li><strong>"Not signed in"</strong>: non hai ancora collegato l'account, lancia <code>fic auth:login</code>.</li>
+            <li><strong>"Not signed in"</strong>: non hai ancora collegato l'account, lancia <code>fic auth login</code>.</li>
             <li><strong>Il codice è scaduto</strong>: rilancia il comando, ne viene generato uno nuovo.</li>
-            <li><strong>"Missing permission"</strong>: aggiungi il permesso indicato con <code>fic auth:grant</code>.</li>
+            <li><strong>"Missing permission"</strong>: aggiungi il permesso indicato con <code>fic auth grant</code>.</li>
             <li><strong>"Permission denied" pur avendo il permesso</strong>: il tuo utente su Fatture in Cloud potrebbe non avere accesso a quella funzione, oppure il piano dell'azienda non la comprende.</li>
-            <li><strong>Aggiornare CLI</strong>: rilancia il comando di installazione, scarica sempre l'ultima versione.</li>
+            <li><strong>Qualcosa non funziona e non sai perché</strong>: lancia <code>fic doctor</code>, controlla installazione, collegamento e connessione e ti dice come risolvere.</li>
+            <li><strong>Aggiornare CLI</strong>: lancia <code>fic upgrade</code>. Se avevi una versione 1.x funziona allo stesso modo, e i vecchi comandi con i due punti (<code>fic auth:login</code>) continuano a funzionare.</li>
         </ul>
         <p>Per altro aiuto apri una <a href="https://github.com/16bitsrl/fattureincloud-cli/issues">issue su GitHub</a> o scrivi a <a href="mailto:hello@16bit.it">hello@16bit.it</a>.</p>
     </div>

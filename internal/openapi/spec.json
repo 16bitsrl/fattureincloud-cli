@@ -1,0 +1,4981 @@
+{
+ "version": "2.1.6",
+ "operations": [
+  {
+   "id": "getUserInfo",
+   "command": "get-user-info",
+   "method": "GET",
+   "path": "/user/info",
+   "summary": "Get User Info",
+   "description": "Gets the current user's info.",
+   "tags": [
+    "User"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listUserCompanies",
+   "command": "list-user-companies",
+   "method": "GET",
+   "path": "/user/companies",
+   "summary": "List User Companies",
+   "description": "Lists the companies controlled by the current user.",
+   "tags": [
+    "User"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getCompanyInfo",
+   "command": "get-company-info",
+   "method": "GET",
+   "path": "/c/{company_id}/company/info",
+   "summary": "Get Company Info",
+   "description": "Gets the company detailed info.",
+   "tags": [
+    "Companies"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getCompanyPlanUsage",
+   "command": "get-company-plan-usage",
+   "method": "GET",
+   "path": "/c/{company_id}/company/plan_usage",
+   "summary": "Get Company Plan Usage",
+   "description": "Gets the company limits usage.",
+   "tags": [
+    "Companies"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "category",
+     "in": "query",
+     "flag": "category",
+     "required": true,
+     "description": "Category",
+     "type": "string",
+     "enum": [
+      "clients",
+      "suppliers",
+      "products",
+      "documents"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listClients",
+   "command": "list-clients",
+   "method": "GET",
+   "path": "/c/{company_id}/entities/clients",
+   "summary": "List Clients",
+   "description": "Lists the clients.",
+   "tags": [
+    "Clients"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.clients:r"
+   ]
+  },
+  {
+   "id": "createClient",
+   "command": "create-client",
+   "method": "POST",
+   "path": "/c/{company_id}/entities/clients",
+   "summary": "Create Client",
+   "description": "Creates a new client.",
+   "tags": [
+    "Clients"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.clients:a"
+   ]
+  },
+  {
+   "id": "getClient",
+   "command": "get-client",
+   "method": "GET",
+   "path": "/c/{company_id}/entities/clients/{client_id}",
+   "summary": "Get Client",
+   "description": "Gets the specified client.",
+   "tags": [
+    "Clients"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "client_id",
+     "in": "path",
+     "flag": "client-id",
+     "required": true,
+     "description": "The ID of the client.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.clients:r"
+   ]
+  },
+  {
+   "id": "modifyClient",
+   "command": "modify-client",
+   "method": "PUT",
+   "path": "/c/{company_id}/entities/clients/{client_id}",
+   "summary": "Modify Client",
+   "description": "Modifies the specified client.",
+   "tags": [
+    "Clients"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "client_id",
+     "in": "path",
+     "flag": "client-id",
+     "required": true,
+     "description": "The ID of the client.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.clients:a"
+   ]
+  },
+  {
+   "id": "deleteClient",
+   "command": "delete-client",
+   "method": "DELETE",
+   "path": "/c/{company_id}/entities/clients/{client_id}",
+   "summary": "Delete Client",
+   "description": "Deletes the specified client.",
+   "tags": [
+    "Clients"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "client_id",
+     "in": "path",
+     "flag": "client-id",
+     "required": true,
+     "description": "The ID of the client.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "entity.clients:a"
+   ]
+  },
+  {
+   "id": "getClientInfo",
+   "command": "get-client-info",
+   "method": "GET",
+   "path": "/c/{company_id}/entities/clients/info",
+   "summary": "Get Client info",
+   "description": "Retrieves the information useful while creating a new Client.",
+   "tags": [
+    "Clients"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.clients:r"
+   ]
+  },
+  {
+   "id": "listSuppliers",
+   "command": "list-suppliers",
+   "method": "GET",
+   "path": "/c/{company_id}/entities/suppliers",
+   "summary": "List Suppliers",
+   "description": "Lists the suppliers.",
+   "tags": [
+    "Suppliers"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.suppliers:r"
+   ]
+  },
+  {
+   "id": "createSupplier",
+   "command": "create-supplier",
+   "method": "POST",
+   "path": "/c/{company_id}/entities/suppliers",
+   "summary": "Create Supplier",
+   "description": "Creates a new supplier.",
+   "tags": [
+    "Suppliers"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.suppliers:a"
+   ]
+  },
+  {
+   "id": "getSupplier",
+   "command": "get-supplier",
+   "method": "GET",
+   "path": "/c/{company_id}/entities/suppliers/{supplier_id}",
+   "summary": "Get Supplier",
+   "description": "Gets the specified supplier.",
+   "tags": [
+    "Suppliers"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "supplier_id",
+     "in": "path",
+     "flag": "supplier-id",
+     "required": true,
+     "description": "The ID of the supplier.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.suppliers:r"
+   ]
+  },
+  {
+   "id": "modifySupplier",
+   "command": "modify-supplier",
+   "method": "PUT",
+   "path": "/c/{company_id}/entities/suppliers/{supplier_id}",
+   "summary": "Modify Supplier",
+   "description": "Modifies the specified supplier.",
+   "tags": [
+    "Suppliers"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "supplier_id",
+     "in": "path",
+     "flag": "supplier-id",
+     "required": true,
+     "description": "The ID of the supplier.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "entity.suppliers:a"
+   ]
+  },
+  {
+   "id": "deleteSupplier",
+   "command": "delete-supplier",
+   "method": "DELETE",
+   "path": "/c/{company_id}/entities/suppliers/{supplier_id}",
+   "summary": "Delete Supplier",
+   "description": "Deletes the specified supplier.",
+   "tags": [
+    "Suppliers"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "supplier_id",
+     "in": "path",
+     "flag": "supplier-id",
+     "required": true,
+     "description": "The ID of the supplier.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "entity.suppliers:a"
+   ]
+  },
+  {
+   "id": "listProducts",
+   "command": "list-products",
+   "method": "GET",
+   "path": "/c/{company_id}/products",
+   "summary": "List Products",
+   "description": "Lists the products.",
+   "tags": [
+    "Products"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "products:r"
+   ]
+  },
+  {
+   "id": "createProduct",
+   "command": "create-product",
+   "method": "POST",
+   "path": "/c/{company_id}/products",
+   "summary": "Create Product",
+   "description": "Creates a new product.",
+   "tags": [
+    "Products"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "products:a"
+   ]
+  },
+  {
+   "id": "getProduct",
+   "command": "get-product",
+   "method": "GET",
+   "path": "/c/{company_id}/products/{product_id}",
+   "summary": "Get Product",
+   "description": "Gets the specified product.",
+   "tags": [
+    "Products"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "product_id",
+     "in": "path",
+     "flag": "product-id",
+     "required": true,
+     "description": "The ID of the product.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "products:r"
+   ]
+  },
+  {
+   "id": "modifyProduct",
+   "command": "modify-product",
+   "method": "PUT",
+   "path": "/c/{company_id}/products/{product_id}",
+   "summary": "Modify Product",
+   "description": "Modifies the specified product.",
+   "tags": [
+    "Products"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "product_id",
+     "in": "path",
+     "flag": "product-id",
+     "required": true,
+     "description": "The ID of the product.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "products:a"
+   ]
+  },
+  {
+   "id": "deleteProduct",
+   "command": "delete-product",
+   "method": "DELETE",
+   "path": "/c/{company_id}/products/{product_id}",
+   "summary": "Delete Product",
+   "description": "Deletes the specified product.",
+   "tags": [
+    "Products"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "product_id",
+     "in": "path",
+     "flag": "product-id",
+     "required": true,
+     "description": "The ID of the product.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "products:a"
+   ]
+  },
+  {
+   "id": "listIssuedDocuments",
+   "command": "list-issued-documents",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents",
+   "summary": "List Issued Documents",
+   "description": "Lists the issued documents.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "required": true,
+     "description": "The type of the issued document.",
+     "type": "string",
+     "enum": [
+      "invoice",
+      "quote",
+      "proforma",
+      "receipt",
+      "delivery_note",
+      "credit_note",
+      "order",
+      "work_report",
+      "supplier_order",
+      "self_own_invoice",
+      "self_supplier_invoice"
+     ]
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    },
+    {
+     "name": "inclusive",
+     "in": "query",
+     "flag": "inclusive",
+     "description": "(Only for type = delivery_notes) Include invoices delivery notes.",
+     "type": "integer",
+     "enum": [
+      "0",
+      "1"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "issued_documents.invoices:r",
+    "issued_documents.credit_notes:r",
+    "issued_documents.receipts:r",
+    "issued_documents.orders:r",
+    "issued_documents.quotes:r",
+    "issued_documents.proformas:r",
+    "issued_documents.delivery_notes:r"
+   ]
+  },
+  {
+   "id": "createIssuedDocument",
+   "command": "create-issued-document",
+   "method": "POST",
+   "path": "/c/{company_id}/issued_documents",
+   "summary": "Create Issued Document",
+   "description": "Creates a new document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "issued_documents.invoices:a",
+    "issued_documents.credit_notes:a",
+    "issued_documents.receipts:a",
+    "issued_documents.orders:a",
+    "issued_documents.quotes:a",
+    "issued_documents.proformas:a",
+    "issued_documents.delivery_notes:a"
+   ]
+  },
+  {
+   "id": "getIssuedDocument",
+   "command": "get-issued-document",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/{document_id}",
+   "summary": "Get Issued Document",
+   "description": "Gets the specified document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "issued_documents.invoices:r",
+    "issued_documents.credit_notes:r",
+    "issued_documents.receipts:r",
+    "issued_documents.orders:r",
+    "issued_documents.quotes:r",
+    "issued_documents.proformas:r",
+    "issued_documents.delivery_notes:r"
+   ]
+  },
+  {
+   "id": "modifyIssuedDocument",
+   "command": "modify-issued-document",
+   "method": "PUT",
+   "path": "/c/{company_id}/issued_documents/{document_id}",
+   "summary": "Modify Issued Document",
+   "description": "Modifies the specified document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "issued_documents.invoices:a",
+    "issued_documents.credit_notes:a",
+    "issued_documents.receipts:a",
+    "issued_documents.orders:a",
+    "issued_documents.quotes:a",
+    "issued_documents.proformas:a",
+    "issued_documents.delivery_notes:a"
+   ]
+  },
+  {
+   "id": "deleteIssuedDocument",
+   "command": "delete-issued-document",
+   "method": "DELETE",
+   "path": "/c/{company_id}/issued_documents/{document_id}",
+   "summary": "Delete Issued Document",
+   "description": "Deletes the specified document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "issued_documents.invoices:a",
+    "issued_documents.credit_notes:a",
+    "issued_documents.receipts:a",
+    "issued_documents.orders:a",
+    "issued_documents.quotes:a",
+    "issued_documents.proformas:a",
+    "issued_documents.delivery_notes:a"
+   ]
+  },
+  {
+   "id": "getNewIssuedDocumentTotals",
+   "command": "get-new-issued-document-totals",
+   "method": "POST",
+   "path": "/c/{company_id}/issued_documents/totals",
+   "summary": "Get New Issued Document Totals",
+   "description": "Returns the totals for a new document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getExistingIssuedDocumentTotals",
+   "command": "get-existing-issued-document-totals",
+   "method": "POST",
+   "path": "/c/{company_id}/issued_documents/{document_id}/totals",
+   "summary": "Get Existing Issued Document Totals",
+   "description": "Returns the totals for a specified document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "uploadIssuedDocumentAttachment",
+   "command": "upload-issued-document-attachment",
+   "method": "POST",
+   "path": "/c/{company_id}/issued_documents/attachment",
+   "summary": "Upload Issued Document Attachment",
+   "description": "Uploads an attachment destined to an issued document. The actual association between the document and the attachment must be implemented separately, using the returned token.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "multipart/form-data"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "deleteIssuedDocumentAttachment",
+   "command": "delete-issued-document-attachment",
+   "method": "DELETE",
+   "path": "/c/{company_id}/issued_documents/{document_id}/attachment",
+   "summary": "Delete Issued Document Attachment",
+   "description": "Removes the attachment of the specified document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "id": "getIssuedDocumentPreCreateInfo",
+   "command": "get-issued-document-pre-create-info",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/info",
+   "summary": "Get Issued Document Pre-Create Info",
+   "description": "Retrieves the information useful while creating a new document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "required": true,
+     "description": "The type of the issued document.",
+     "type": "string",
+     "enum": [
+      "invoice",
+      "quote",
+      "proforma",
+      "receipt",
+      "delivery_note",
+      "credit_note",
+      "order",
+      "work_report",
+      "supplier_order",
+      "self_own_invoice",
+      "self_supplier_invoice"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getEmailData",
+   "command": "get-email-data",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/{document_id}/email",
+   "summary": "Get Email Data",
+   "description": "Gets the pre-compiled email details.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "issued_documents.invoices:r",
+    "issued_documents.credit_notes:r",
+    "issued_documents.receipts:r",
+    "issued_documents.orders:r",
+    "issued_documents.quotes:r",
+    "issued_documents.proformas:r",
+    "issued_documents.delivery_notes:r"
+   ]
+  },
+  {
+   "id": "scheduleEmail",
+   "command": "schedule-email",
+   "method": "POST",
+   "path": "/c/{company_id}/issued_documents/{document_id}/email",
+   "summary": "Schedule Email",
+   "description": "Schedules the sending of a document by email.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "scopes": [
+    "issued_documents.invoices:r",
+    "issued_documents.credit_notes:r",
+    "issued_documents.receipts:r",
+    "issued_documents.orders:r",
+    "issued_documents.quotes:r",
+    "issued_documents.proformas:r",
+    "issued_documents.delivery_notes:r"
+   ]
+  },
+  {
+   "id": "sendEInvoice",
+   "command": "send-e-invoice",
+   "method": "POST",
+   "path": "/c/{company_id}/issued_documents/{document_id}/e_invoice/send",
+   "summary": "Send E-Invoice",
+   "description": "Sends the e-invoice to SDI.",
+   "tags": [
+    "Issued e-invoices"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "verifyEInvoiceXml",
+   "command": "verify-e-invoice-xml",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/{document_id}/e_invoice/xml_verify",
+   "summary": "Verify E-Invoice XML",
+   "description": "Verifies the e-invoice XML format. Checks if all of the mandatory fields are filled and compliant to the right format.",
+   "tags": [
+    "Issued e-invoices"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getEInvoiceXml",
+   "command": "get-e-invoice-xml",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/{document_id}/e_invoice/xml",
+   "summary": "Get E-Invoice XML",
+   "description": "Downloads the e-invoice in XML format.",
+   "tags": [
+    "Issued e-invoices"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    },
+    {
+     "name": "include_attachment",
+     "in": "query",
+     "flag": "include-attachment",
+     "description": "Include the attachment to the XML e-invoice.",
+     "type": "boolean"
+    }
+   ],
+   "response_types": [
+    "text/xml"
+   ]
+  },
+  {
+   "id": "getEInvoiceRejectionReason",
+   "command": "get-e-invoice-rejection-reason",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/{document_id}/e_invoice/error_reason",
+   "summary": "Get E-Invoice Rejection Reason",
+   "description": "Get e-invoice rejection reason",
+   "tags": [
+    "Issued e-invoices"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listReceivedDocuments",
+   "command": "list-received-documents",
+   "method": "GET",
+   "path": "/c/{company_id}/received_documents",
+   "summary": "List Received Documents",
+   "description": "Lists the received documents.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "required": true,
+     "description": "The type of the received document.",
+     "type": "string",
+     "enum": [
+      "expense",
+      "passive_credit_note",
+      "passive_delivery_note",
+      "self_invoice"
+     ]
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:r",
+    "stock:r"
+   ]
+  },
+  {
+   "id": "createReceivedDocument",
+   "command": "create-received-document",
+   "method": "POST",
+   "path": "/c/{company_id}/received_documents",
+   "summary": "Create Received Document",
+   "description": "Creates a new document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:a",
+    "stock:a"
+   ]
+  },
+  {
+   "id": "getReceivedDocument",
+   "command": "get-received-document",
+   "method": "GET",
+   "path": "/c/{company_id}/received_documents/{document_id}",
+   "summary": "Get Received Document",
+   "description": "Gets the specified document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:r",
+    "stock:r"
+   ]
+  },
+  {
+   "id": "modifyReceivedDocument",
+   "command": "modify-received-document",
+   "method": "PUT",
+   "path": "/c/{company_id}/received_documents/{document_id}",
+   "summary": "Modify Received Document",
+   "description": "Modifies the specified document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:a",
+    "stock:a"
+   ]
+  },
+  {
+   "id": "deleteReceivedDocument",
+   "command": "delete-received-document",
+   "method": "DELETE",
+   "path": "/c/{company_id}/received_documents/{document_id}",
+   "summary": "Delete Received Document",
+   "description": "Deletes the specified document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "received_documents:a",
+    "stock:a"
+   ]
+  },
+  {
+   "id": "listPendingReceivedDocuments",
+   "command": "list-pending-received-documents",
+   "method": "GET",
+   "path": "/c/{company_id}/received_documents/pending",
+   "summary": "List Pending Received Documents",
+   "description": "Lists the pending received documents.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "required": true,
+     "description": "The type of the pending received document.",
+     "type": "string",
+     "enum": [
+      "agyo",
+      "mail",
+      "browser"
+     ]
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:r"
+   ]
+  },
+  {
+   "id": "getPendingReceivedDocument",
+   "command": "get-pending-received-document",
+   "method": "GET",
+   "path": "/c/{company_id}/received_documents/pending/{document_id}",
+   "summary": "Get Pending Received Document",
+   "description": "Gets the specified pending received document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:r"
+   ]
+  },
+  {
+   "id": "getNewReceivedDocumentTotals",
+   "command": "get-new-received-document-totals",
+   "method": "POST",
+   "path": "/c/{company_id}/received_documents/totals",
+   "summary": "Get New Received Document Totals",
+   "description": "Returns the totals for a new document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:a",
+    "stock:a"
+   ]
+  },
+  {
+   "id": "getExistingReceivedDocumentTotals",
+   "command": "get-existing-received-document-totals",
+   "method": "POST",
+   "path": "/c/{company_id}/received_documents/{document_id}/totals",
+   "summary": "Get Existing Received Document Totals",
+   "description": "Returns the totals for the specified document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:a",
+    "stock:a"
+   ]
+  },
+  {
+   "id": "uploadReceivedDocumentAttachment",
+   "command": "upload-received-document-attachment",
+   "method": "POST",
+   "path": "/c/{company_id}/received_documents/attachment",
+   "summary": "Upload Received Document Attachment",
+   "description": "Uploads an attachment destined to a received document. The actual association between the document and the attachment must be implemented separately, using the returned token.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "multipart/form-data"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:a",
+    "stock:a"
+   ]
+  },
+  {
+   "id": "deleteReceivedDocumentAttachment",
+   "command": "delete-received-document-attachment",
+   "method": "DELETE",
+   "path": "/c/{company_id}/received_documents/{document_id}/attachment",
+   "summary": "Delete Received Document Attachment",
+   "description": "Removes the attachment of the specified document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "received_documents:a",
+    "stock:a"
+   ]
+  },
+  {
+   "id": "getReceivedDocumentPreCreateInfo",
+   "command": "get-received-document-pre-create-info",
+   "method": "GET",
+   "path": "/c/{company_id}/received_documents/info",
+   "summary": "Get Received Document Pre-Create Info",
+   "description": "Retrieves the information useful while creating a new document.",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "required": true,
+     "description": "The type of the received document.",
+     "type": "string",
+     "enum": [
+      "expense",
+      "passive_credit_note",
+      "passive_delivery_note",
+      "self_invoice"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "received_documents:r"
+   ]
+  },
+  {
+   "id": "listReceipts",
+   "command": "list-receipts",
+   "method": "GET",
+   "path": "/c/{company_id}/receipts",
+   "summary": "List Receipts",
+   "description": "Lists the receipts.",
+   "tags": [
+    "Receipts"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "receipts:r"
+   ]
+  },
+  {
+   "id": "createReceipt",
+   "command": "create-receipt",
+   "method": "POST",
+   "path": "/c/{company_id}/receipts",
+   "summary": "Create Receipt",
+   "description": "Creates a new receipt.",
+   "tags": [
+    "Receipts"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "receipts:a"
+   ]
+  },
+  {
+   "id": "getReceipt",
+   "command": "get-receipt",
+   "method": "GET",
+   "path": "/c/{company_id}/receipts/{document_id}",
+   "summary": "Get Receipt",
+   "description": "Gets the specified receipt.",
+   "tags": [
+    "Receipts"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "receipts:r"
+   ]
+  },
+  {
+   "id": "modifyReceipt",
+   "command": "modify-receipt",
+   "method": "PUT",
+   "path": "/c/{company_id}/receipts/{document_id}",
+   "summary": "Modify Receipt",
+   "description": "Modifies the specified receipt.",
+   "tags": [
+    "Receipts"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "receipts:a"
+   ]
+  },
+  {
+   "id": "deleteReceipt",
+   "command": "delete-receipt",
+   "method": "DELETE",
+   "path": "/c/{company_id}/receipts/{document_id}",
+   "summary": "Delete Receipt",
+   "description": "Deletes the specified receipt.",
+   "tags": [
+    "Receipts"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "receipts:a"
+   ]
+  },
+  {
+   "id": "getReceiptPreCreateInfo",
+   "command": "get-receipt-pre-create-info",
+   "method": "GET",
+   "path": "/c/{company_id}/receipts/info",
+   "summary": "Get Receipt Pre-Create Info",
+   "description": "Retrieves the information useful while creating a new receipt.",
+   "tags": [
+    "Receipts"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "receipts:r"
+   ]
+  },
+  {
+   "id": "getReceiptsMonthlyTotals",
+   "command": "get-receipts-monthly-totals",
+   "method": "GET",
+   "path": "/c/{company_id}/receipts/monthly_totals",
+   "summary": "Get Receipts Monthly Totals",
+   "description": "Returns the monthly totals by year and receipt type.",
+   "tags": [
+    "Receipts"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "required": true,
+     "description": "Receipt Type",
+     "type": "string",
+     "enum": [
+      "sales_receipt",
+      "till_receipt"
+     ]
+    },
+    {
+     "name": "year",
+     "in": "query",
+     "flag": "year",
+     "required": true,
+     "description": "Year for which you want monthly totals",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "receipts:r"
+   ]
+  },
+  {
+   "id": "listF24",
+   "command": "list-f24",
+   "method": "GET",
+   "path": "/c/{company_id}/taxes",
+   "summary": "List F24",
+   "description": "Lists the F24s.",
+   "tags": [
+    "Taxes"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "taxes:r"
+   ]
+  },
+  {
+   "id": "createF24",
+   "command": "create-f24",
+   "method": "POST",
+   "path": "/c/{company_id}/taxes",
+   "summary": "Create F24",
+   "description": "Creates a new F24.",
+   "tags": [
+    "Taxes"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "taxes:a"
+   ]
+  },
+  {
+   "id": "getF24",
+   "command": "get-f24",
+   "method": "GET",
+   "path": "/c/{company_id}/taxes/{document_id}",
+   "summary": "Get F24",
+   "description": "Gets the specified F24.",
+   "tags": [
+    "Taxes"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "taxes:r"
+   ]
+  },
+  {
+   "id": "modifyF24",
+   "command": "modify-f24",
+   "method": "PUT",
+   "path": "/c/{company_id}/taxes/{document_id}",
+   "summary": "Modify F24",
+   "description": "Modifies the specified F24.",
+   "tags": [
+    "Taxes"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "taxes:a"
+   ]
+  },
+  {
+   "id": "deleteF24",
+   "command": "delete-f24",
+   "method": "DELETE",
+   "path": "/c/{company_id}/taxes/{document_id}",
+   "summary": "Delete F24",
+   "description": "Removes the specified F24.",
+   "tags": [
+    "Taxes"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "taxes:a"
+   ]
+  },
+  {
+   "id": "uploadF24Attachment",
+   "command": "upload-f24attachment",
+   "method": "POST",
+   "path": "/c/{company_id}/taxes/attachment",
+   "summary": "Upload F24 Attachment",
+   "description": "Uploads an attachment destined to a F24. The actual association between the document and the attachment must be implemented separately, using the returned token.",
+   "tags": [
+    "Taxes"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "multipart/form-data"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "taxes:a"
+   ]
+  },
+  {
+   "id": "deleteF24Attachment",
+   "command": "delete-f24attachment",
+   "method": "DELETE",
+   "path": "/c/{company_id}/taxes/{document_id}/attachment",
+   "summary": "Delete F24 Attachment",
+   "description": "Removes the attachment of the specified F24.",
+   "tags": [
+    "Taxes"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "taxes:a"
+   ]
+  },
+  {
+   "id": "listArchiveDocuments",
+   "command": "list-archive-documents",
+   "method": "GET",
+   "path": "/c/{company_id}/archive",
+   "summary": "List Archive Documents",
+   "description": "Lists the archive documents.",
+   "tags": [
+    "Archive"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "archive:r"
+   ]
+  },
+  {
+   "id": "createArchiveDocument",
+   "command": "create-archive-document",
+   "method": "POST",
+   "path": "/c/{company_id}/archive",
+   "summary": "Create Archive Document",
+   "description": "Creates a new archive document.",
+   "tags": [
+    "Archive"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "archive:a"
+   ]
+  },
+  {
+   "id": "getArchiveDocument",
+   "command": "get-archive-document",
+   "method": "GET",
+   "path": "/c/{company_id}/archive/{document_id}",
+   "summary": "Get Archive Document",
+   "description": "Gets the specified archive document.",
+   "tags": [
+    "Archive"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "archive:r"
+   ]
+  },
+  {
+   "id": "modifyArchiveDocument",
+   "command": "modify-archive-document",
+   "method": "PUT",
+   "path": "/c/{company_id}/archive/{document_id}",
+   "summary": "Modify Archive Document",
+   "description": "Modifies the specified archive document.",
+   "tags": [
+    "Archive"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "archive:a"
+   ]
+  },
+  {
+   "id": "deleteArchiveDocument",
+   "command": "delete-archive-document",
+   "method": "DELETE",
+   "path": "/c/{company_id}/archive/{document_id}",
+   "summary": "Delete Archive Document",
+   "description": "Deletes the specified archive document.",
+   "tags": [
+    "Archive"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "archive:a"
+   ]
+  },
+  {
+   "id": "uploadArchiveDocumentAttachment",
+   "command": "upload-archive-document-attachment",
+   "method": "POST",
+   "path": "/c/{company_id}/archive/attachment",
+   "summary": "Upload Archive Document Attachment",
+   "description": "Uploads an attachment destined to an archive document. The actual association between the document and the attachment must be implemented separately, using the returned token.",
+   "tags": [
+    "Archive"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "multipart/form-data"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "archive:a"
+   ]
+  },
+  {
+   "id": "listCashbookEntries",
+   "command": "list-cashbook-entries",
+   "method": "GET",
+   "path": "/c/{company_id}/cashbook",
+   "summary": "List Cashbook Entries",
+   "description": "Lists the cashbook entries.",
+   "tags": [
+    "Cashbook"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "date_from",
+     "in": "query",
+     "flag": "date-from",
+     "required": true,
+     "description": "Start date.",
+     "type": "string"
+    },
+    {
+     "name": "date_to",
+     "in": "query",
+     "flag": "date-to",
+     "required": true,
+     "description": "End date.",
+     "type": "string"
+    },
+    {
+     "name": "year",
+     "in": "query",
+     "flag": "year",
+     "description": "Filter cashbook by year.",
+     "type": "integer"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "description": "Filter cashbook by type.",
+     "type": "string",
+     "enum": [
+      "all",
+      "in",
+      "out"
+     ]
+    },
+    {
+     "name": "payment_account_id",
+     "in": "query",
+     "flag": "payment-account-id",
+     "description": "Filter by payment account.",
+     "type": "integer"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "cashbook:r"
+   ]
+  },
+  {
+   "id": "createCashbookEntry",
+   "command": "create-cashbook-entry",
+   "method": "POST",
+   "path": "/c/{company_id}/cashbook",
+   "summary": "Create Cashbook Entry",
+   "description": "Creates a new cashbook entry.",
+   "tags": [
+    "Cashbook"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "cashbook:a"
+   ]
+  },
+  {
+   "id": "getCashbookEntry",
+   "command": "get-cashbook-entry",
+   "method": "GET",
+   "path": "/c/{company_id}/cashbook/{document_id}",
+   "summary": "Get Cashbook Entry",
+   "description": "Gets the specified cashbook entry.",
+   "tags": [
+    "Cashbook"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "string"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "cashbook:r"
+   ]
+  },
+  {
+   "id": "modifyCashbookEntry",
+   "command": "modify-cashbook-entry",
+   "method": "PUT",
+   "path": "/c/{company_id}/cashbook/{document_id}",
+   "summary": "Modify Cashbook Entry",
+   "description": "Modifies the specified cashbook entry.",
+   "tags": [
+    "Cashbook"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "string"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "cashbook:a"
+   ]
+  },
+  {
+   "id": "deleteCashbookEntry",
+   "command": "delete-cashbook-entry",
+   "method": "DELETE",
+   "path": "/c/{company_id}/cashbook/{document_id}",
+   "summary": "Delete Cashbook Entry",
+   "description": "Deletes the specified cashbook entry.",
+   "tags": [
+    "Cashbook"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "string"
+    }
+   ],
+   "scopes": [
+    "cashbook:a"
+   ]
+  },
+  {
+   "id": "listCountries",
+   "command": "list-countries",
+   "method": "GET",
+   "path": "/info/countries",
+   "summary": "List Countries",
+   "description": "Lists the supported countries.",
+   "tags": [
+    "Info"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listDetailedCountries",
+   "command": "list-detailed-countries",
+   "method": "GET",
+   "path": "/info/detailed_countries",
+   "summary": "List Detailed Countries",
+   "description": "Lists the supported countries.",
+   "tags": [
+    "Info"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listCities",
+   "command": "list-cities",
+   "method": "GET",
+   "path": "/info/cities",
+   "summary": "List Cities",
+   "description": "Lists the Italian cities.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "postal_code",
+     "in": "query",
+     "flag": "postal-code",
+     "description": "Postal code for filtering.",
+     "type": "string"
+    },
+    {
+     "name": "city",
+     "in": "query",
+     "flag": "city",
+     "description": "City for filtering (ignored if postal_code is passed).",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listLanguages",
+   "command": "list-languages",
+   "method": "GET",
+   "path": "/info/languages",
+   "summary": "List Languages",
+   "description": "Lists the supported languages.",
+   "tags": [
+    "Info"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listDefaultTemplates",
+   "command": "list-default-templates",
+   "method": "GET",
+   "path": "/info/templates",
+   "summary": "List Default Templates",
+   "description": "Lists the default available templates.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "description": "Type of the templates.",
+     "type": "string",
+     "enum": [
+      "all",
+      "standard",
+      "delivery_note",
+      "accompanying_invoice"
+     ],
+     "default": "all"
+    },
+    {
+     "name": "by_type",
+     "in": "query",
+     "flag": "by-type",
+     "description": "[Only if type=all] If true, splits the list in objects, grouping templates by type.",
+     "type": "boolean",
+     "default": "false"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listCurrencies",
+   "command": "list-currencies",
+   "method": "GET",
+   "path": "/info/currencies",
+   "summary": "List Currencies",
+   "description": "Lists the supported currencies.",
+   "tags": [
+    "Info"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listUnitsOfMeasure",
+   "command": "list-units-of-measure",
+   "method": "GET",
+   "path": "/info/measures",
+   "summary": "List Units of Measure",
+   "description": "Lists the units of measure.",
+   "tags": [
+    "Info"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listDeliveryNotesDefaultCausals",
+   "command": "list-delivery-notes-default-causals",
+   "method": "GET",
+   "path": "/info/dn_causals",
+   "summary": "List Delivery Notes Default Causals",
+   "description": "Lists the delivery note default causals.",
+   "tags": [
+    "Info"
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listVatTypes",
+   "command": "list-vat-types",
+   "method": "GET",
+   "path": "/c/{company_id}/info/vat_types",
+   "summary": "List Vat Types",
+   "description": "Lists the available vat types.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:r"
+   ]
+  },
+  {
+   "id": "listPaymentMethods",
+   "command": "list-payment-methods",
+   "method": "GET",
+   "path": "/c/{company_id}/info/payment_methods",
+   "summary": "List Payment Methods",
+   "description": "Lists the available payment methods.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listPaymentAccounts",
+   "command": "list-payment-accounts",
+   "method": "GET",
+   "path": "/c/{company_id}/info/payment_accounts",
+   "summary": "List Payment Accounts",
+   "description": "Lists the available payment accounts.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listRevenueCenters",
+   "command": "list-revenue-centers",
+   "method": "GET",
+   "path": "/c/{company_id}/info/revenue_centers",
+   "summary": "List Revenue Centers",
+   "description": "Lists the revenue centers.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listCostCenters",
+   "command": "list-cost-centers",
+   "method": "GET",
+   "path": "/c/{company_id}/info/cost_centers",
+   "summary": "List Cost Centers",
+   "description": "Lists the cost centers.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listProductCategories",
+   "command": "list-product-categories",
+   "method": "GET",
+   "path": "/c/{company_id}/info/product_categories",
+   "summary": "List Product Categories",
+   "description": "Lists the product categories.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "context",
+     "in": "query",
+     "flag": "context",
+     "required": true,
+     "description": "Categories resource type.",
+     "type": "string",
+     "enum": [
+      "products",
+      "issued_documents",
+      "received_documents"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listReceivedDocumentCategories",
+   "command": "list-received-document-categories",
+   "method": "GET",
+   "path": "/c/{company_id}/info/received_document_categories",
+   "summary": "List Received Document Categories",
+   "description": "Lists the received document categories.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listArchiveCategories",
+   "command": "list-archive-categories",
+   "method": "GET",
+   "path": "/c/{company_id}/info/archive_categories",
+   "summary": "List Archive Categories",
+   "description": "Lists the archive categories.",
+   "tags": [
+    "Info"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "createPaymentMethod",
+   "command": "create-payment-method",
+   "method": "POST",
+   "path": "/c/{company_id}/settings/payment_methods",
+   "summary": "Create Payment Method",
+   "description": "Creates a new payment method.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "getPaymentMethod",
+   "command": "get-payment-method",
+   "method": "GET",
+   "path": "/c/{company_id}/settings/payment_methods/{payment_method_id}",
+   "summary": "Get Payment Method",
+   "description": "Gets the specified payment method.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "payment_method_id",
+     "in": "path",
+     "flag": "payment-method-id",
+     "required": true,
+     "description": "The Referred Payment Method Id.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "modifyPaymentMethod",
+   "command": "modify-payment-method",
+   "method": "PUT",
+   "path": "/c/{company_id}/settings/payment_methods/{payment_method_id}",
+   "summary": "Modify Payment Method",
+   "description": "Modifies the specified payment method.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "payment_method_id",
+     "in": "path",
+     "flag": "payment-method-id",
+     "required": true,
+     "description": "The Referred Payment Method Id.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "deletePaymentMethod",
+   "command": "delete-payment-method",
+   "method": "DELETE",
+   "path": "/c/{company_id}/settings/payment_methods/{payment_method_id}",
+   "summary": "Delete Payment Method",
+   "description": "Deletes the specified payment method.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "payment_method_id",
+     "in": "path",
+     "flag": "payment-method-id",
+     "required": true,
+     "description": "The Referred Payment Method Id.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "createPaymentAccount",
+   "command": "create-payment-account",
+   "method": "POST",
+   "path": "/c/{company_id}/settings/payment_accounts",
+   "summary": "Create Payment Account",
+   "description": "Creates a new payment account.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "getTaxProfile",
+   "command": "get-tax-profile",
+   "method": "GET",
+   "path": "/c/{company_id}/settings/tax_profile",
+   "summary": "Get Tax Profile",
+   "description": "Gets the Tax Profile",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:r"
+   ]
+  },
+  {
+   "id": "getPaymentAccount",
+   "command": "get-payment-account",
+   "method": "GET",
+   "path": "/c/{company_id}/settings/payment_accounts/{payment_account_id}",
+   "summary": "Get Payment Account",
+   "description": "Gets the specified payment account.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "payment_account_id",
+     "in": "path",
+     "flag": "payment-account-id",
+     "required": true,
+     "description": "The Referred Payment Account Id.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "modifyPaymentAccount",
+   "command": "modify-payment-account",
+   "method": "PUT",
+   "path": "/c/{company_id}/settings/payment_accounts/{payment_account_id}",
+   "summary": "Modify Payment Account",
+   "description": "Modifies the specified payment account.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "payment_account_id",
+     "in": "path",
+     "flag": "payment-account-id",
+     "required": true,
+     "description": "The Referred Payment Account Id.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "deletePaymentAccount",
+   "command": "delete-payment-account",
+   "method": "DELETE",
+   "path": "/c/{company_id}/settings/payment_accounts/{payment_account_id}",
+   "summary": "Delete Payment Account",
+   "description": "Deletes the specified payment account.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "payment_account_id",
+     "in": "path",
+     "flag": "payment-account-id",
+     "required": true,
+     "description": "The Referred Payment Account Id.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "createVatType",
+   "command": "create-vat-type",
+   "method": "POST",
+   "path": "/c/{company_id}/settings/vat_types",
+   "summary": "Create Vat Type",
+   "description": "Creates a vat type.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "listTemplates",
+   "command": "list-templates",
+   "method": "GET",
+   "path": "/c/{company_id}/settings/templates",
+   "summary": "List Templates",
+   "description": "Gets all the standard and private templates.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getTemplate",
+   "command": "get-template",
+   "method": "GET",
+   "path": "/c/{company_id}/settings/templates/{template_id}",
+   "summary": "Get Template",
+   "description": "Gets a specified template.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "template_id",
+     "in": "path",
+     "flag": "template-id",
+     "required": true,
+     "description": "The Referred Template Id.",
+     "type": "integer"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getVatType",
+   "command": "get-vat-type",
+   "method": "GET",
+   "path": "/c/{company_id}/settings/vat_types/{vat_type_id}",
+   "summary": "Get Vat Type",
+   "description": "Gets the specified vat type.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "vat_type_id",
+     "in": "path",
+     "flag": "vat-type-id",
+     "required": true,
+     "description": "The Referred Vat Type Id.",
+     "type": "integer"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "modifyVatType",
+   "command": "modify-vat-type",
+   "method": "PUT",
+   "path": "/c/{company_id}/settings/vat_types/{vat_type_id}",
+   "summary": "Modify Vat Type",
+   "description": "Modifies the specified vat type.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "vat_type_id",
+     "in": "path",
+     "flag": "vat-type-id",
+     "required": true,
+     "description": "The Referred Vat Type Id.",
+     "type": "integer"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "deleteVatType",
+   "command": "delete-vat-type",
+   "method": "DELETE",
+   "path": "/c/{company_id}/settings/vat_types/{vat_type_id}",
+   "summary": "Delete Vat Type",
+   "description": "Deletes the specified vat type.",
+   "tags": [
+    "Settings"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "vat_type_id",
+     "in": "path",
+     "flag": "vat-type-id",
+     "required": true,
+     "description": "The Referred Vat Type Id.",
+     "type": "integer"
+    }
+   ],
+   "scopes": [
+    "settings:a"
+   ]
+  },
+  {
+   "id": "transformIssuedDocument",
+   "command": "transform-issued-document",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/transform",
+   "summary": "Transform Issued Document",
+   "description": "Transforms the document.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "original_document_id",
+     "in": "query",
+     "flag": "original-document-id",
+     "required": true,
+     "description": "Original document id.",
+     "type": "integer"
+    },
+    {
+     "name": "new_type",
+     "in": "query",
+     "flag": "new-type",
+     "required": true,
+     "description": "New document type.",
+     "type": "string"
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "description": "Current document type.",
+     "type": "string"
+    },
+    {
+     "name": "e_invoice",
+     "in": "query",
+     "flag": "e-invoice",
+     "description": "New document e_invoice.",
+     "type": "integer",
+     "enum": [
+      "0",
+      "1"
+     ]
+    },
+    {
+     "name": "transform_keep_copy",
+     "in": "query",
+     "flag": "transform-keep-copy",
+     "description": "Keep the old document.",
+     "type": "integer",
+     "enum": [
+      "0",
+      "1"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "joinIssuedDocuments",
+   "command": "join-issued-documents",
+   "method": "GET",
+   "path": "/c/{company_id}/issued_documents/join",
+   "summary": "Join Issued Documents",
+   "description": "Joins issued documents.",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "ids",
+     "in": "query",
+     "flag": "ids",
+     "required": true,
+     "description": "Ids of the documents.",
+     "type": "string",
+     "example": "1,2,3,4"
+    },
+    {
+     "name": "group",
+     "in": "query",
+     "flag": "group",
+     "description": "Group items.",
+     "type": "integer",
+     "enum": [
+      "0",
+      "1"
+     ]
+    },
+    {
+     "name": "type",
+     "in": "query",
+     "flag": "type",
+     "description": "Type of the documents to be joined",
+     "type": "string",
+     "enum": [
+      "delivery_notes",
+      "orders",
+      "quotes",
+      "work_reports"
+     ]
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listEmails",
+   "command": "list-emails",
+   "method": "GET",
+   "path": "/c/{company_id}/emails",
+   "summary": "List Emails",
+   "description": "List Emails.",
+   "tags": [
+    "Emails"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "fields",
+     "in": "query",
+     "flag": "fields",
+     "description": "List of comma-separated fields.",
+     "type": "string"
+    },
+    {
+     "name": "fieldset",
+     "in": "query",
+     "flag": "fieldset",
+     "description": "Name of the fieldset.",
+     "type": "string",
+     "enum": [
+      "basic",
+      "detailed",
+      "fic_view"
+     ]
+    },
+    {
+     "name": "sort",
+     "in": "query",
+     "flag": "sort",
+     "description": "List of comma-separated fields for result sorting (minus for desc sorting).",
+     "type": "string"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "flag": "page",
+     "description": "The page to retrieve.",
+     "type": "integer",
+     "default": "1"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "flag": "per-page",
+     "description": "The size of the page.",
+     "type": "integer",
+     "default": "5"
+    },
+    {
+     "name": "q",
+     "in": "query",
+     "flag": "q",
+     "description": "Query for filtering the results.",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "listWebhooksSubscriptions",
+   "command": "list-webhooks-subscriptions",
+   "method": "GET",
+   "path": "/c/{company_id}/subscriptions",
+   "summary": "List Webhooks Subscriptions",
+   "description": "List active webhooks subscriptions.",
+   "tags": [
+    "Webhooks"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "CreateWebhooksSubscription",
+   "command": "create-webhooks-subscription",
+   "method": "POST",
+   "path": "/c/{company_id}/subscriptions",
+   "summary": "Create a Webhook Subscription",
+   "description": "Register some webhooks Subscriptions.",
+   "tags": [
+    "Webhooks"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getWebhooksSubscription",
+   "command": "get-webhooks-subscription",
+   "method": "GET",
+   "path": "/c/{company_id}/subscriptions/{subscription_id}",
+   "summary": "Get Webhooks Subscription",
+   "description": "Get a webhooks subscription.",
+   "tags": [
+    "Webhooks"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "subscription_id",
+     "in": "path",
+     "flag": "subscription-id",
+     "required": true,
+     "description": "The ID of the subscription.",
+     "type": "string",
+     "example": "SUB123"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "modifyWebhooksSubscription",
+   "command": "modify-webhooks-subscription",
+   "method": "PUT",
+   "path": "/c/{company_id}/subscriptions/{subscription_id}",
+   "summary": "Modify Webhooks Subscription",
+   "description": "Edit a webhooks subscription.",
+   "tags": [
+    "Webhooks"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "subscription_id",
+     "in": "path",
+     "flag": "subscription-id",
+     "required": true,
+     "description": "The ID of the subscription.",
+     "type": "string",
+     "example": "SUB123"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   },
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "deleteWebhooksSubscription",
+   "command": "delete-webhooks-subscription",
+   "method": "DELETE",
+   "path": "/c/{company_id}/subscriptions/{subscription_id}",
+   "summary": "Delete Webhooks Subscription",
+   "description": "Delete a webhooks subscription.",
+   "tags": [
+    "Webhooks"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "subscription_id",
+     "in": "path",
+     "flag": "subscription-id",
+     "required": true,
+     "description": "The ID of the subscription.",
+     "type": "string",
+     "example": "SUB123"
+    }
+   ]
+  },
+  {
+   "id": "verifyWebhooksSubscription",
+   "command": "verify-webhooks-subscription",
+   "method": "POST",
+   "path": "/c/{company_id}/subscriptions/{subscription_id}/verify",
+   "summary": "Verify Webhooks Subscription",
+   "description": "Verify a webhook subscription.",
+   "tags": [
+    "Webhooks"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "subscription_id",
+     "in": "path",
+     "flag": "subscription-id",
+     "required": true,
+     "description": "The ID of the subscription.",
+     "type": "string",
+     "example": "SUB123"
+    }
+   ],
+   "body": {
+    "content_types": [
+     "application/json"
+    ]
+   }
+  },
+  {
+   "id": "ListBinIssuedDocuments",
+   "command": "list-bin-issued-documents",
+   "method": "GET",
+   "path": "/c/{company_id}/bin/issued_documents",
+   "summary": "Get Bin Issued Documents List",
+   "description": "Get bin issued documents list",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "issued_documents.invoices:r",
+    "issued_documents.credit_notes:r",
+    "issued_documents.receipts:r",
+    "issued_documents.orders:r",
+    "issued_documents.quotes:r",
+    "issued_documents.proformas:r"
+   ]
+  },
+  {
+   "id": "GetBinIssuedDocument",
+   "command": "get-bin-issued-document",
+   "method": "GET",
+   "path": "/c/{company_id}/bin/issued_documents/{document_id}",
+   "summary": "Get Bin Issued Documents List",
+   "description": "Get bin issued documents detail",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ],
+   "scopes": [
+    "issued_documents.invoices:r",
+    "issued_documents.credit_notes:r",
+    "issued_documents.receipts:r",
+    "issued_documents.orders:r",
+    "issued_documents.quotes:r",
+    "issued_documents.proformas:r"
+   ]
+  },
+  {
+   "id": "DeleteBinIssuedDocument",
+   "command": "delete-bin-issued-document",
+   "method": "DELETE",
+   "path": "/c/{company_id}/bin/issued_documents/{document_id}",
+   "summary": "Delete Bin Issued Document",
+   "description": "Delete Bin Issued Document",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "id": "RecoverBinIssuedDocument",
+   "command": "recover-bin-issued-document",
+   "method": "POST",
+   "path": "/c/{company_id}/bin/issued_documents/{document_id}/recover",
+   "summary": "Recover Issued Document From The Bin",
+   "description": "Recover Issued Document From The Bin",
+   "tags": [
+    "Issued Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "id": "ListBinReceivedDocuments",
+   "command": "list-bin-received-documents",
+   "method": "GET",
+   "path": "/c/{company_id}/bin/received_documents",
+   "summary": "Get Bin Received Documents List",
+   "description": "Get bin Received documents list",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "GetBinReceivedDocument",
+   "command": "get-bin-received-document",
+   "method": "GET",
+   "path": "/c/{company_id}/bin/received_documents/{document_id}",
+   "summary": "Get Bin Received Documents List",
+   "description": "Get bin issued documents detail",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "DeleteBinReceivedDocument",
+   "command": "delete-bin-received-document",
+   "method": "DELETE",
+   "path": "/c/{company_id}/bin/received_documents/{document_id}",
+   "summary": "Delete Bin Received Document",
+   "description": "Delete Bin Received Document",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "id": "RecoverBinReceivedDocument",
+   "command": "recover-bin-received-document",
+   "method": "POST",
+   "path": "/c/{company_id}/bin/received_documents/{document_id}/recover",
+   "summary": "Recover Received Document From The Bin",
+   "description": "Recover Received Document From The Bin",
+   "tags": [
+    "Received Documents"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "flag": "document-id",
+     "required": true,
+     "description": "The ID of the document.",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "id": "getPriceLists",
+   "command": "get-price-lists",
+   "method": "GET",
+   "path": "/c/{company_id}/price_lists",
+   "summary": "Get PriceLists",
+   "description": "Retrieves all price lists of the company",
+   "tags": [
+    "PriceLists"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  },
+  {
+   "id": "getPriceListItems",
+   "command": "get-price-list-items",
+   "method": "GET",
+   "path": "/c/{company_id}/price_lists/{price_list_id}/items",
+   "summary": "Get PriceList Items List",
+   "description": "Retrieves all the Items of a PriceList",
+   "tags": [
+    "PriceLists"
+   ],
+   "params": [
+    {
+     "name": "company_id",
+     "in": "path",
+     "flag": "company-id",
+     "required": true,
+     "description": "The ID of the company.",
+     "type": "integer",
+     "example": "12345"
+    },
+    {
+     "name": "price_list_id",
+     "in": "path",
+     "flag": "price-list-id",
+     "required": true,
+     "description": "The ID of the price",
+     "type": "string"
+    }
+   ],
+   "response_types": [
+    "application/json"
+   ]
+  }
+ ]
+}

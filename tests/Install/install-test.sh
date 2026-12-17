@@ -1,30 +1,183 @@
 #!/bin/sh
-# End-to-end test for install.sh: downloads real release binaries from GitHub.
+# End-to-end test of the release assets, install.sh, `fic upgrade`, the 1.x
+# upgrade path and the Composer shim, against a local fake release server.
+# Needs go; the shim part needs php and is skipped without it.
 
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+SERVER_PID=""
+cleanup() {
+    if [ -n "$SERVER_PID" ]; then kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; fi
+    rm -rf "$WORK"
+}
+trap cleanup EXIT
 
 fail() {
     echo "FAIL: $1" >&2
     exit 1
 }
 
+# No leftover temp files next to the installed binary.
+assert_clean() {
+    for f in "$1"/.fic-*; do
+        if [ -e "$f" ]; then
+            ls -la "$1"
+            fail "temp files left in $1"
+        fi
+    done
+}
+
+HOST="$(go env GOOS)/$(go env GOARCH)"
+OS="$(go env GOOS)"
+ARCH="$(go env GOARCH)"
+LEGACY_OS=$OS
+[ "$OS" = darwin ] && LEGACY_OS=macos
+LEGACY_ARCH=x86_64
+[ "$ARCH" = arm64 ] && LEGACY_ARCH=aarch64
+LEGACY="fic-$LEGACY_OS-$LEGACY_ARCH"
+
+echo "== building fake releases 9.9.8 and 9.9.9 for $HOST"
+REL="$WORK/releases"
+for v in 9.9.8 9.9.9; do
+    FIC_BUILD_TARGETS="$HOST" FIC_DIST_DIR="$REL/v$v" "$ROOT/bin/build-release.sh" "$v" > "$WORK/build-$v.log" 2>&1 ||
+        { cat "$WORK/build-$v.log"; fail "build of $v failed"; }
+done
+for f in "fic_${OS}_${ARCH}.tar.gz" "$LEGACY" fic checksums.txt; do
+    [ -f "$REL/v9.9.9/$f" ] || fail "release asset $f missing"
+done
+grep -q " $LEGACY\$" "$REL/v9.9.9/checksums.txt" || fail "checksums.txt does not list $LEGACY"
+grep -q ' fic$' "$REL/v9.9.9/checksums.txt" || fail "checksums.txt does not list the shim"
+
+# 9.9.7: the 9.9.8 files with checksums that do not match.
+mkdir "$REL/v9.9.7"
+cp "$REL/v9.9.8/"* "$REL/v9.9.7/"
+sed 's/^[0-9a-f]*/0000000000000000000000000000000000000000000000000000000000000000/' "$REL/v9.9.8/checksums.txt" > "$REL/v9.9.7/checksums.txt"
+
+(cd "$ROOT" && go build -o "$WORK/fakerelease" ./tests/Install/fakerelease)
+"$WORK/fakerelease" -dir "$REL" -latest 9.9.9 -url-file "$WORK/url" &
+SERVER_PID=$!
+i=0
+while [ ! -s "$WORK/url" ]; do
+    i=$((i + 1))
+    [ $i -lt 100 ] || fail "fake release server did not start"
+    sleep 0.1
+done
+BASE="$(cat "$WORK/url")"
+export FIC_DOWNLOAD_BASE="$BASE/releases"
+export FIC_RELEASES_API="$BASE/api"
+export FIC_NO_UPDATE_CHECK=1
+export HOME="$WORK/home"
+export FIC_STATE_DIR="$WORK/state"
+mkdir -p "$HOME"
+
 echo "== latest release, piped like curl | sh"
-FIC_INSTALL_DIR="$WORK/latest" sh < "$ROOT/install.sh" > "$WORK/latest.log" 2>&1 || { cat "$WORK/latest.log"; fail "install of latest release failed"; }
-[ -x "$WORK/latest/fic" ] || fail "binary not installed in FIC_INSTALL_DIR"
-"$WORK/latest/fic" --version | grep -q '^fic ' || fail "installed binary does not run"
+FIC_INSTALL_DIR="$WORK/latest" sh < "$ROOT/install.sh" > "$WORK/latest.log" 2>&1 || { cat "$WORK/latest.log"; fail "install of latest failed"; }
+[ "$("$WORK/latest/fic" --version)" = "fic 9.9.9" ] || fail "latest is not 9.9.9"
+grep -q "Next: fic auth login" "$WORK/latest.log" || fail "no next step"
+assert_clean "$WORK/latest"
 
 echo "== pinned version"
-FIC_VERSION=1.0.2 FIC_INSTALL_DIR="$WORK/pinned" sh "$ROOT/install.sh" > "$WORK/pinned.log" 2>&1 || { cat "$WORK/pinned.log"; fail "install of pinned version failed"; }
-"$WORK/pinned/fic" --version | grep -q '1.0.2' || fail "pinned version not installed"
+FIC_VERSION=v9.9.8 FIC_INSTALL_DIR="$WORK/pinned" sh "$ROOT/install.sh" > "$WORK/pinned.log" 2>&1 || { cat "$WORK/pinned.log"; fail "install of pinned failed"; }
+[ "$("$WORK/pinned/fic" --version)" = "fic 9.9.8" ] || fail "pinned version not installed"
 
 echo "== missing version fails cleanly"
-if FIC_VERSION=0.0.0 FIC_INSTALL_DIR="$WORK/missing" sh "$ROOT/install.sh" > "$WORK/missing.log" 2>&1; then
+if FIC_VERSION=8.8.8 FIC_INSTALL_DIR="$WORK/missing" sh "$ROOT/install.sh" > "$WORK/missing.log" 2>&1; then
     fail "install of a missing version should fail"
 fi
 [ ! -e "$WORK/missing/fic" ] || fail "a failed install left a binary behind"
+assert_clean "$WORK/missing"
+
+echo "== checksum mismatch installs nothing and keeps the old binary"
+cp -R "$WORK/pinned" "$WORK/tampered"
+if FIC_VERSION=9.9.7 FIC_INSTALL_DIR="$WORK/tampered" sh "$ROOT/install.sh" > "$WORK/tampered.log" 2>&1; then
+    fail "install with a wrong checksum should fail"
+fi
+grep -q "does not match its checksum" "$WORK/tampered.log" || { cat "$WORK/tampered.log"; fail "no checksum error"; }
+[ "$("$WORK/tampered/fic" --version)" = "fic 9.9.8" ] || fail "the existing binary was changed"
+assert_clean "$WORK/tampered"
+
+echo "== fic upgrade --check, then fic upgrade to the latest"
+"$WORK/pinned/fic" upgrade --check --json | grep -q '"update_available":true' || fail "upgrade --check"
+"$WORK/pinned/fic" upgrade > "$WORK/upgrade.log" 2>&1 || { cat "$WORK/upgrade.log"; fail "fic upgrade failed"; }
+[ "$("$WORK/pinned/fic" --version)" = "fic 9.9.9" ] || fail "fic upgrade did not install 9.9.9"
+assert_clean "$WORK/pinned"
+"$WORK/pinned/fic" upgrade 9.9.7 > "$WORK/upgrade-bad.log" 2>&1 && fail "upgrade with a wrong checksum should fail"
+[ "$("$WORK/pinned/fic" --version)" = "fic 9.9.9" ] || fail "failed upgrade changed the binary"
+
+echo "== fic 1.x upgrade path: raw $LEGACY verified against checksums.txt"
+# What `fic upgrade` in 1.4.x does: download the raw asset and checksums.txt,
+# compare SHA-256, rename over itself.
+mkdir "$WORK/v1"
+curl -fsSL -o "$WORK/v1/new" "$FIC_DOWNLOAD_BASE/download/v9.9.9/$LEGACY"
+curl -fsSL -o "$WORK/v1/checksums.txt" "$FIC_DOWNLOAD_BASE/download/v9.9.9/checksums.txt"
+expected="$(awk -v f="$LEGACY" '$2 == f { print $1 }' "$WORK/v1/checksums.txt")"
+if command -v sha256sum >/dev/null 2>&1; then actual="$(sha256sum "$WORK/v1/new" | cut -d' ' -f1)"; else actual="$(shasum -a 256 "$WORK/v1/new" | cut -d' ' -f1)"; fi
+[ -n "$expected" ] && [ "$expected" = "$actual" ] || fail "legacy asset checksum"
+chmod 755 "$WORK/v1/new"
+[ "$("$WORK/v1/new" --version)" = "fic 9.9.9" ] || fail "legacy asset does not run"
+
+if ! command -v php >/dev/null 2>&1; then
+    echo "== php not found: skipping the Composer shim tests"
+    echo "OK"
+    exit 0
+fi
+
+# A copy of the shim pinned to version $1, at path $2.
+shim() {
+    mkdir -p "$(dirname "$2")"
+    sed "s/^const VERSION = '.*';/const VERSION = '$1';/" "$ROOT/builds/fic" > "$2"
+    chmod 755 "$2"
+}
+
+echo "== Composer shim installs the native fic once, then passes argv, output and exit codes"
+SHIM="$WORK/composer/vendor/16bitsrl/fattureincloud-cli/builds/fic"
+shim 9.9.9 "$SHIM"
+export FIC_INSTALL_DIR="$WORK/shim-bin"
+php "$SHIM" --version > "$WORK/shim.out" 2> "$WORK/shim.err" || { cat "$WORK/shim.err"; fail "shim first run"; }
+[ "$(cat "$WORK/shim.out")" = "fic 9.9.9" ] || fail "shim stdout: $(cat "$WORK/shim.out")"
+grep -q "installing the native fic 9.9.9" "$WORK/shim.err" || fail "no install message"
+grep -q "composer global remove 16bitsrl/fattureincloud-cli" "$WORK/shim.err" || fail "no Composer notice"
+[ "$(head -c 2 "$WORK/shim-bin/fic")" != "#!" ] || fail "the installed fic is a script"
+assert_clean "$WORK/shim-bin"
+
+php "$SHIM" version --json > "$WORK/shim.out" 2> "$WORK/shim.err" || fail "shim second run"
+grep -q '"version":"9.9.9"' "$WORK/shim.out" || fail "argv not passed: $(cat "$WORK/shim.out")"
+[ ! -s "$WORK/shim.err" ] || fail "second run printed on stderr: $(cat "$WORK/shim.err")"
+
+set +e
+php "$SHIM" no-such-command > /dev/null 2>&1
+code=$?
+php -d disable_functions=pcntl_exec "$SHIM" no-such-command > /dev/null 2>&1
+code2=$?
+php "$SHIM" upgrade > /dev/null 2> "$WORK/shim.err"
+code3=$?
+FIC_SHIM_ACTIVE=1 php "$SHIM" --version > /dev/null 2>&1
+code4=$?
+set -e
+[ $code = 2 ] || fail "exit code not passed through (pcntl_exec): $code"
+[ $code2 = 2 ] || fail "exit code not passed through (proc_open): $code2"
+if [ $code3 != 1 ] || ! grep -q "composer global require 16bitsrl/fattureincloud-cli:^2" "$WORK/shim.err"; then
+    fail "fic upgrade under Composer should point to Composer"
+fi
+[ $code4 = 1 ] || fail "recursion guard"
+
+echo "== Composer shim with a wrong checksum installs nothing"
+shim 9.9.7 "$WORK/composer2/vendor/x/builds/fic"
+if FIC_INSTALL_DIR="$WORK/shim-bad" php "$WORK/composer2/vendor/x/builds/fic" --version > /dev/null 2> "$WORK/shim.err"; then
+    fail "shim installed a tampered binary"
+fi
+grep -q "does not match its checksum" "$WORK/shim.err" || fail "no checksum error from the shim"
+[ ! -e "$WORK/shim-bad/fic" ] || fail "shim left a binary behind"
+assert_clean "$WORK/shim-bad"
+
+echo "== 1.x PHAR download: the shim replaces itself with the native fic"
+unset FIC_INSTALL_DIR
+shim 9.9.9 "$WORK/phar/bin/fic"
+"$WORK/phar/bin/fic" --version > "$WORK/shim.out" 2> "$WORK/shim.err" || { cat "$WORK/shim.err"; fail "standalone shim"; }
+[ "$(cat "$WORK/shim.out")" = "fic 9.9.9" ] || fail "standalone shim stdout"
+[ "$(head -c 2 "$WORK/phar/bin/fic")" != "#!" ] || fail "the shim did not replace itself"
+[ "$("$WORK/phar/bin/fic" --version)" = "fic 9.9.9" ] || fail "replaced binary does not run"
 
 echo "OK"

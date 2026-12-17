@@ -1,0 +1,120 @@
+package doctorcmd_test
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/16bitsrl/fattureincloud-cli/internal/clitest"
+)
+
+type report struct {
+	OK     bool `json:"ok"`
+	Checks []struct {
+		Name, Status, Message, Hint string
+	} `json:"checks"`
+}
+
+func (r report) status(name string) string {
+	for _, c := range r.Checks {
+		if c.Name == name {
+			return c.Status
+		}
+	}
+	return ""
+}
+
+func serve(e *clitest.Env, date time.Time) {
+	mux := e.Serve()
+	mux.HandleFunc("GET /user/info", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Date", date.UTC().Format(http.TimeFormat))
+		if r.Header.Get("Authorization") != "Bearer good" {
+			w.WriteHeader(401)
+			io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+			return
+		}
+		io.WriteString(w, `{"data":{"name":"Mario","surname":"Rossi","email":"mario@example.com"}}`)
+	})
+	mux.HandleFunc("GET /user/companies", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"data":{"companies":[{"id":42,"name":"Rossi Srl"}]}}`)
+	})
+}
+
+func doctor(t *testing.T, e *clitest.Env) (report, clitest.Result) {
+	t.Helper()
+	r := e.Run("doctor", "--json")
+	var rep report
+	if err := json.Unmarshal([]byte(r.Stdout), &rep); err != nil {
+		t.Fatalf("stdout is not the report: %+v", r)
+	}
+	if r.Stderr != "" {
+		t.Fatalf("stderr under --json: %q", r.Stderr)
+	}
+	return rep, r
+}
+
+func TestDoctorFailsWhenNotSignedInButReportsOnStdout(t *testing.T) {
+	e := clitest.New(t)
+	serve(e, time.Now())
+	rep, r := doctor(t, e)
+	if r.Code != 1 || rep.OK || rep.status("signed_in") != "fail" || rep.status("api") != "ok" || rep.status("version") != "ok" {
+		t.Fatalf("got %+v %+v", r, rep)
+	}
+	r = e.Run("doctor")
+	if r.Code != 1 || !strings.Contains(r.Stdout, "fic auth login") || !strings.Contains(r.Stderr, "1 check failed") {
+		t.Fatalf("human: %+v", r)
+	}
+}
+
+func TestDoctorPassesWithAWorkingSignInAndCompany(t *testing.T) {
+	e := clitest.New(t)
+	serve(e, time.Now())
+	if r := e.RunStdin("good", "auth", "login", "--with-token"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	rep, r := doctor(t, e)
+	if r.Code != 0 || !rep.OK {
+		t.Fatalf("got %+v", rep)
+	}
+	for name, want := range map[string]string{"credential_store": "ok", "signed_in": "ok", "token_expiry": "ok", "refresh_token": "warn", "company": "ok", "api": "ok", "clock": "ok"} {
+		if got := rep.status(name); got != want {
+			t.Errorf("%s: %s, want %s (%+v)", name, got, want, rep)
+		}
+	}
+	// A default company the account cannot access fails.
+	e.Vars["FIC_COMPANY_ID"] = "99"
+	rep, r = doctor(t, e)
+	if r.Code != 1 || rep.status("company") != "fail" {
+		t.Fatalf("got %+v", rep)
+	}
+}
+
+func TestDoctorReportsAClockSkewAndARefusedToken(t *testing.T) {
+	e := clitest.New(t)
+	serve(e, time.Now().Add(-time.Hour))
+	e.Vars["FIC_TOKEN"] = "revoked"
+	rep, r := doctor(t, e)
+	if r.Code != 1 || rep.status("api") != "fail" || rep.status("clock") != "warn" {
+		t.Fatalf("got %+v", rep)
+	}
+}
+
+func TestDoctorReportsACorruptFileWithoutChangingIt(t *testing.T) {
+	e := clitest.New(t)
+	serve(e, time.Now())
+	os.MkdirAll(e.ConfigDir(), 0o700)
+	path := filepath.Join(e.ConfigDir(), "config.json")
+	os.WriteFile(path, []byte(`{"company_id": `), 0o600)
+	rep, r := doctor(t, e)
+	if r.Code != 1 || rep.status("config_file") != "fail" {
+		t.Fatalf("got %+v", rep)
+	}
+	if data, _ := os.ReadFile(path); string(data) != `{"company_id": ` {
+		t.Fatalf("file changed: %q", data)
+	}
+}

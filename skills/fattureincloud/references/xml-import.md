@@ -2,7 +2,7 @@
 
 ## What the CLI does
 
-`fic einvoice:import` accepts a single XML file or a folder of XML files and recreates each document through the Fatture in Cloud JSON APIs.
+`fic einvoice import` accepts a single XML file or a folder of XML files and recreates each document through the Fatture in Cloud JSON APIs.
 
 Signed `.xml.p7m` e-invoices are supported too.
 
@@ -28,22 +28,22 @@ Important 2025 additions such as `TD29` and `RF20` are preserved inside `ei_raw`
 
 ```bash
 # Preview a single XML
-fic einvoice:import /absolute/path/to/fattura.xml --company-id=COMPANY_ID --dry-run
+fic einvoice import /absolute/path/to/fattura.xml --dry-run
 
 # Preview a signed XML.p7m file
-fic einvoice:import /absolute/path/to/fattura.xml.p7m --company-id=COMPANY_ID --dry-run
+fic einvoice import /absolute/path/to/fattura.xml.p7m --dry-run
 
 # Import a folder of XML files (direction is auto-detected from XML content)
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --yes
+fic einvoice import /absolute/path/to/xml-dir --yes
 
 # Machine-readable planning output
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --dry-run --json
+fic einvoice import /absolute/path/to/xml-dir --dry-run --json
 
 # Machine-readable import (requires --yes; outputs plan and results)
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --yes --json
+fic einvoice import /absolute/path/to/xml-dir --yes --json
 
 # Non-EUR documents need an exchange rate when running non-interactively
-fic einvoice:import /absolute/path/to/fattura-usd.xml --company-id=COMPANY_ID --yes --exchange-rate=1.0823
+fic einvoice import /absolute/path/to/fattura-usd.xml --yes --exchange-rate=1.0823
 ```
 
 The dry run should surface recognition details such as whether the selected company appears as seller or buyer, whether an existing client or supplier was matched, how many VAT rows were mapped cleanly, and whether references or attachments were recognized.

@@ -2,25 +2,35 @@
 
 > Command line client for the Fatture in Cloud API (Italian invoicing and e-invoicing), designed for humans and AI agents. Full API coverage plus helpers for search and XML e-invoice import.
 
-## Install (single static binary, no PHP needed)
+## Install (single native binary, nothing else needed)
 
 - macOS/Linux: `curl -fsSL https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/main/install.sh | sh` (installs to `~/.local/bin/fic`)
 - Windows: `irm https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/main/install.ps1 | iex`
-- Upgrade an existing install: `fic upgrade`
+- Upgrade an existing install (1.x included): `fic upgrade`
 
 ## First steps
 
-1. `fic auth:login`: prints a link and a short code; the user opens the link, enters the code and approves read-only access while the CLI waits. Alternative: `fic auth:login --token=TOKEN`.
-   When a command needs more (e.g. creating an invoice) it fails and prints the `fic auth:grant SCOPE` to run; the user approves again, then retry.
-2. `fic company:set`: choose the default company (`fic company:current --json` reads it back).
+1. `fic auth login`: prints a link and a short code; the user opens the link, enters the code and approves read-only access while the CLI waits (with `--json` the link and code are one JSON line on stderr). An agent cannot approve it: show the link and code to the user. The sign-in is stored in the system keychain.
+   When a command needs more (e.g. creating an invoice) it exits with code 3 and prints the `fic auth grant SCOPE` to run; the user approves again, then retry.
+2. `fic company set ID` (list them with `fic company list --json`): the default company, used by every command (`--company-id` is optional).
 3. `fic`: overview of the key commands and where to find more.
+
+## For agents
+
+- Add `--json` to read results (errors are one JSON object on stderr) and `--no-input` so fic never waits on a prompt.
+- Deletes, `fic api send-e-invoice`, `fic api schedule-email` and `fic einvoice import` need `--yes` without a terminal: add it only after the user agreed to that action.
+- Exit codes: 0 done, 1 failed, 2 usage or input needed, 3 sign-in or permission, 4 unknown outcome (check before retrying), 5 partial batch, 130/143 interrupted. `fic help exit-codes` lists them.
+- Never ask for or print access tokens or secrets.
 
 ## Docs built into the binary
 
 - `fic skill`: full usage guide (filters, sorting, pagination, workflows, errors, quotas)
 - `fic skill --list`, then `fic skill TOPIC`: detailed reference topics
-- `fic api:list`: every API command with HTTP method and path
-- `fic api:<command> --help`: parameters of a command
+- `fic api list`: every API command with HTTP method and path
+- `fic help api <command>`: parameters, permission and examples of a command
+- `fic help`: every command; it is authoritative, the docs below are summaries
+
+The 1.x command names with a colon (`fic auth:login`, `fic api:list-clients`) still work until fic 3.0.
 
 ## Sources
 

@@ -4,16 +4,16 @@
 
 ```bash
 # 1. Find or create the client
-fic clients:search Acme --company-id=COMPANY_ID --json
+fic clients search Acme --json
 
 # 2. Get available VAT types
-fic api:list-vat-types --company-id=COMPANY_ID --json
+fic api list-vat-types --json
 
 # 3. Get pre-create info (default values, templates, etc.)
-fic api:get-issued-document-pre-create-info --company-id=COMPANY_ID --type=invoice --json
+fic api get-issued-document-pre-create-info --type=invoice --json
 
 # 4. Create the invoice
-fic api:create-issued-document --company-id=COMPANY_ID --input='{
+fic api create-issued-document --input='{
   "data": {
     "type": "invoice",
     "entity": {"id": CLIENT_ID},
@@ -30,8 +30,11 @@ fic api:create-issued-document --company-id=COMPANY_ID --input='{
   }
 }'
 
+# Steps 5 and 6 cannot be undone: tell the person what will be sent to whom,
+# wait for a clear yes, then add --yes (needed without a terminal).
+
 # 5. Send via email
-fic api:schedule-email --company-id=COMPANY_ID --document-id=NEW_DOC_ID --input='{
+fic api schedule-email --document-id=NEW_DOC_ID --yes --input='{
   "data": {
     "sender_email": "you@example.com",
     "recipient_email": "client@example.com",
@@ -41,18 +44,20 @@ fic api:schedule-email --company-id=COMPANY_ID --document-id=NEW_DOC_ID --input=
 }'
 
 # 6. Send as e-invoice to SDI (if applicable)
-fic api:send-e-invoice --company-id=COMPANY_ID --document-id=NEW_DOC_ID
+fic api send-e-invoice --document-id=NEW_DOC_ID --yes
 ```
+
+Before step 4, `--dry-run` prints the request without sending it.
 
 ## Check unpaid invoices
 
 ```bash
 # Invoices with at least one unpaid installment (payments_list requires --fieldset=detailed)
-fic api:list-issued-documents --company-id=COMPANY_ID --type=invoice --fieldset=detailed --json \
-  | jq '.data[] | select(any(.payments_list[]?; .status == "not_paid"))'
+fic api list-issued-documents --type=invoice --fieldset=detailed --all \
+  --jq '.data[] | select(any(.payments_list[]?; .status == "not_paid"))'
 
 # Overdue invoices (next due date in the past)
-fic api:list-issued-documents --company-id=COMPANY_ID --type=invoice \
+fic api list-issued-documents --type=invoice \
   --q="next_due_date < '2026-06-11'" --json
 ```
 
@@ -60,7 +65,7 @@ fic api:list-issued-documents --company-id=COMPANY_ID --type=invoice \
 
 ```bash
 # 1. Create the client
-fic api:create-client --company-id=COMPANY_ID --input='{
+fic api create-client --input='{
   "data": {
     "name": "Nuova Azienda S.r.l.",
     "type": "company",
@@ -79,14 +84,14 @@ fic api:create-client --company-id=COMPANY_ID --input='{
 }'
 
 # 2. Verify the client was created
-fic api:get-client --company-id=COMPANY_ID --client-id=NEW_CLIENT_ID --json
+fic api get-client --client-id=NEW_CLIENT_ID --json
 ```
 
 ## Record a received invoice (fattura passiva)
 
 ```bash
 # 1. Create the received document
-fic api:create-received-document --company-id=COMPANY_ID --input='{
+fic api create-received-document --input='{
   "data": {
     "type": "expense",
     "entity": {"name": "Fornitore S.r.l."},
@@ -106,15 +111,15 @@ Use `--q` with date filters. Do NOT use `--date-from` / `--date-to` (those only 
 
 ```bash
 # All received documents from 2025
-fic api:list-received-documents --company-id=COMPANY_ID \
+fic api list-received-documents \
   --q="date >= '2025-01-01' AND date <= '2025-12-31'" --json
 
 # Received documents from a specific supplier in 2025
-fic api:list-received-documents --company-id=COMPANY_ID \
+fic api list-received-documents \
   --q="entity.name = 'Fornitore S.r.l.' AND date >= '2025-01-01' AND date <= '2025-12-31'" --json
 
 # Issued invoices from Q1 2025, sorted by date
-fic api:list-issued-documents --company-id=COMPANY_ID --type=invoice \
+fic api list-issued-documents --type=invoice \
   --q="date >= '2025-01-01' AND date <= '2025-03-31'" --sort=-date --json
 ```
 
@@ -122,28 +127,26 @@ fic api:list-issued-documents --company-id=COMPANY_ID --type=invoice \
 
 ```bash
 # Get receipts monthly totals (type is sales_receipt or till_receipt)
-fic api:get-receipts-monthly-totals --company-id=COMPANY_ID --type=sales_receipt --year=2025 --json
+fic api get-receipts-monthly-totals --type=sales_receipt --year=2025 --json
 
 # Get cashbook entries for the month (cashbook supports --date-from/--date-to)
-fic api:list-cashbook-entries --company-id=COMPANY_ID --date-from=2025-03-01 --date-to=2025-03-31 --json
+fic api list-cashbook-entries --date-from=2025-03-01 --date-to=2025-03-31 --json
 
 # Get company plan usage
-fic api:get-company-plan-usage --company-id=COMPANY_ID --category=documents --json
+fic api get-company-plan-usage --category=documents --json
 ```
 
 ## Attach a file to an issued document
 
 ```bash
 # 1. Upload the binary and save the token
-fic api:upload-issued-document-attachment \
-  --company-id=COMPANY_ID \
+fic api upload-issued-document-attachment \
   --field=filename=document.pdf \
   --field='attachment=@/absolute/path/to/document.pdf' \
   --json
 
 # 2. Attach it to an existing document
-fic api:modify-issued-document \
-  --company-id=COMPANY_ID \
+fic api modify-issued-document \
   --document-id=DOCUMENT_ID \
   --input='{
     "data": {
@@ -152,22 +155,20 @@ fic api:modify-issued-document \
   }'
 
 # 3. Verify the attachment was linked
-fic api:get-issued-document --company-id=COMPANY_ID --document-id=DOCUMENT_ID --json
+fic api get-issued-document --document-id=DOCUMENT_ID --json
 ```
 
 ## Attach a file to a received document
 
 ```bash
 # 1. Upload the binary and save the token
-fic api:upload-received-document-attachment \
-  --company-id=COMPANY_ID \
+fic api upload-received-document-attachment \
   --field=filename=invoice.pdf \
   --field='attachment=@/absolute/path/to/invoice.pdf' \
   --json
 
 # 2. Attach it to an existing document
-fic api:modify-received-document \
-  --company-id=COMPANY_ID \
+fic api modify-received-document \
   --document-id=DOCUMENT_ID \
   --input='{
     "data": {
@@ -176,23 +177,23 @@ fic api:modify-received-document \
   }'
 
 # 3. Verify the attachment was linked
-fic api:get-received-document --company-id=COMPANY_ID --document-id=DOCUMENT_ID --json
+fic api get-received-document --document-id=DOCUMENT_ID --json
 ```
 
 ## Manage products catalog
 
 ```bash
 # List all products
-fic api:list-products --company-id=COMPANY_ID --json
+fic api list-products --json
 
 # Search for a specific product (raw API query syntax)
-fic api:list-products --company-id=COMPANY_ID --q="name like '%consulting%'" --json
+fic api list-products --q="name like '%consulting%'" --json
 
 # Or use the plain-text helper
-fic products:search consulting --company-id=COMPANY_ID --json
+fic products search consulting --json
 
 # Update a product's price
-fic api:modify-product --company-id=COMPANY_ID --product-id=PRODUCT_ID --input='{
+fic api modify-product --product-id=PRODUCT_ID --input='{
   "data": {"net_price": 150}
 }'
 ```
@@ -200,28 +201,31 @@ fic api:modify-product --company-id=COMPANY_ID --product-id=PRODUCT_ID --input='
 ## Paginate through large result sets
 
 ```bash
-# 1. Get first page to check total
-fic api:list-clients --company-id=COMPANY_ID --per-page=100 --json
+# Every client in one command: fic follows the pages and merges them
+fic api list-clients --all --fields id,name,vat_number
 
-# 2. If total > 100, get subsequent pages
-fic api:list-clients --company-id=COMPANY_ID --per-page=100 --page=2 --json
-fic api:list-clients --company-id=COMPANY_ID --per-page=100 --page=3 --json
+# Only the first 250
+fic api list-clients --limit 250
+
+# Page by page, when you need the pagination metadata
+fic api list-clients --per-page 100 --page 2
 ```
 
 ## Import externally generated XML
 
 ```bash
-# Review what will be imported
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --dry-run
+# Review what will be imported, and show the plan to the person
+fic einvoice import /absolute/path/to/xml-dir --dry-run
 
-# Import XML files (direction is auto-detected from XML content)
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --yes
+# Import XML files (direction is auto-detected from XML content),
+# only after the person agreed to the plan
+fic einvoice import /absolute/path/to/xml-dir --yes
 
 # Non-EUR documents need an exchange rate when running non-interactively
-fic einvoice:import /absolute/path/to/fattura-usd.xml --company-id=COMPANY_ID --yes --exchange-rate=1.0823
+fic einvoice import /absolute/path/to/fattura-usd.xml --yes --exchange-rate=1.0823
 
 # Machine-readable import (requires --yes; outputs plan and results as JSON)
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --yes --json
+fic einvoice import /absolute/path/to/xml-dir --yes --json
 ```
 
 ## Reverse charge lifecycle (inversione contabile)
@@ -247,7 +251,7 @@ integrate the VAT by creating a self-invoice. The full lifecycle on FIC is:
 - **Step 2** (TD16, seller == company, buyer == company): direction = `issued` (self-invoice type)
 - **Step 4** (TD01 from SDI, same as step 1): direction = `received`
 
-The `einvoice:import` command auto-detects direction correctly for all three steps.
+The `fic einvoice import` command auto-detects direction correctly for all three steps.
 
 ### Common Natura codes for reverse charge
 
@@ -266,7 +270,7 @@ The `einvoice:import` command auto-detects direction correctly for all three ste
 ### Self-invoice document types (autofatture)
 
 These TD types indicate self-invoices. When both seller and buyer match the company,
-the `einvoice:import` command treats them as `issued`:
+the `fic einvoice import` command treats them as `issued`:
 
 | TD type | Description |
 |---------|-------------|
@@ -285,7 +289,7 @@ the `einvoice:import` command treats them as `issued`:
 
 ```bash
 # Subscribe to new invoice creation events
-fic api:create-webhooks-subscription --company-id=COMPANY_ID --input='{
+fic api create-webhooks-subscription --input='{
   "data": {
     "sink": "https://your-app.com/webhooks/fic",
     "event_types": [
@@ -296,5 +300,5 @@ fic api:create-webhooks-subscription --company-id=COMPANY_ID --input='{
 }'
 
 # List active subscriptions
-fic api:list-webhooks-subscriptions --company-id=COMPANY_ID --json
+fic api list-webhooks-subscriptions --json
 ```

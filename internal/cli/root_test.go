@@ -1,0 +1,155 @@
+package cli_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/16bitsrl/fattureincloud-cli/internal/clitest"
+)
+
+func TestVersionWorksOfflineWithoutCredentials(t *testing.T) {
+	e := clitest.New(t)
+	r := e.Run("--version")
+	if r.Code != 0 || r.Stdout != "fic 2.0.0-test\n" || r.Stderr != "" {
+		t.Fatalf("got %+v", r)
+	}
+	r = e.Run("version", "--json")
+	var v map[string]string
+	if err := json.Unmarshal([]byte(r.Stdout), &v); err != nil || v["version"] != "2.0.0-test" {
+		t.Fatalf("version --json: %+v", r)
+	}
+}
+
+func TestBareCommandShowsNextStepWithoutANSIInAPipe(t *testing.T) {
+	e := clitest.New(t)
+	r := e.Run()
+	if r.Code != 0 || !strings.Contains(r.Stdout, "Not signed in yet. Start with: fic auth login") {
+		t.Fatalf("got %+v", r)
+	}
+	if strings.Contains(r.Stdout, "\x1b[") {
+		t.Fatalf("ANSI codes in a pipe: %q", r.Stdout)
+	}
+}
+
+func TestUnknownCommandIsAUsageErrorAsJSONOnStderr(t *testing.T) {
+	e := clitest.New(t)
+	r := e.Run("nope", "--json")
+	if r.Code != 2 || r.Stdout != "" {
+		t.Fatalf("got %+v", r)
+	}
+	var env struct{ Error map[string]any }
+	if err := json.Unmarshal([]byte(r.Stderr), &env); err != nil || env.Error["kind"] != "usage" {
+		t.Fatalf("stderr is not one JSON error: %q", r.Stderr)
+	}
+}
+
+func TestUnknownFlagIsUsageInPlainText(t *testing.T) {
+	e := clitest.New(t)
+	r := e.Run("version", "--bogus")
+	if r.Code != 2 || !strings.HasPrefix(r.Stderr, "error: ") {
+		t.Fatalf("got %+v", r)
+	}
+}
+
+func TestMigratesA1xSignInIntoTheKeychain(t *testing.T) {
+	e := clitest.New(t)
+	dir := e.ConfigDir()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	legacy := `{"access_token":"AT","refresh_token":"RT","token_type":"bearer","expires_in":86400,"client_id":"cid","client_secret":null,"user_name":"Mario Rossi","user_email":"mario@example.com","scopes":["entity.clients:r"],"expires_at":1797580988}`
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(legacy), 0o600)
+	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"company_id": 90792}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "update-check.json"), []byte(`{}`), 0o644)
+
+	r := e.Run("--json")
+	if r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	var s map[string]any
+	json.Unmarshal([]byte(r.Stdout), &s)
+	if s["signed_in"] != true || s["user_email"] != "mario@example.com" || s["company_id"] != float64(90792) {
+		t.Fatalf("status: %v", s)
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "auth.json"))
+	if strings.Contains(string(data), `"AT"`) || strings.Contains(string(data), `"RT"`) {
+		t.Fatalf("tokens left in auth.json: %s", data)
+	}
+	if !strings.Contains(string(data), `"credential_store": "keyring"`) {
+		t.Fatalf("credential store not recorded: %s", data)
+	}
+	if v, err := e.Keyring.Get("default"); err != nil || !strings.Contains(v, `"AT"`) {
+		t.Fatalf("keychain: %q %v", v, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "update-check.json")); !os.IsNotExist(err) {
+		t.Fatalf("1.x update-check.json still there")
+	}
+}
+
+func TestMigrationKeepsTokensInTheFileWhenTheKeychainIsUnavailable(t *testing.T) {
+	e := clitest.New(t)
+	e.Keyring.Fail = true
+	dir := e.ConfigDir()
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"access_token":"AT","user_email":"m@example.com"}`), 0o600)
+	r := e.Run()
+	if r.Code != 0 || !strings.Contains(r.Stdout, "Signed in") {
+		t.Fatalf("got %+v", r)
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "auth.json"))
+	if !strings.Contains(string(data), `"AT"`) || !strings.Contains(string(data), `"credential_store": "file"`) {
+		t.Fatalf("auth.json: %s", data)
+	}
+}
+
+func TestCorruptConfigIsReportedAndNeverOverwritten(t *testing.T) {
+	e := clitest.New(t)
+	dir := e.ConfigDir()
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"access_token": `), 0o600)
+	r := e.Run("--json")
+	data, _ := os.ReadFile(filepath.Join(dir, "auth.json"))
+	if string(data) != `{"access_token": ` {
+		t.Fatalf("corrupt file changed: %q", data)
+	}
+	if !strings.Contains(r.Stdout+r.Stderr, "auth.json") {
+		t.Fatalf("path not named: %+v", r)
+	}
+}
+
+func TestLegacyColonNamesAreRewritten(t *testing.T) {
+	e := clitest.New(t)
+	// "help:exit-codes" is not a 1.x name, but the rewrite is generic:
+	// a namespace:name first argument becomes "namespace name".
+	r := e.Run("help:exit-codes")
+	if r.Code != 0 || !strings.Contains(r.Stdout, "130") {
+		t.Fatalf("got %+v", r)
+	}
+}
+
+func TestInvalidColorValueIsAUsageError(t *testing.T) {
+	e := clitest.New(t)
+	r := e.Run("version", "--color", "blue")
+	if r.Code != 2 || !strings.Contains(r.Stderr, "--color") {
+		t.Fatalf("got %+v", r)
+	}
+}
+
+func TestLogoutKeepsTheSignInWhenTheKeychainCannotBeCleared(t *testing.T) {
+	e := clitest.New(t)
+	dir := e.ConfigDir()
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
+	e.Keyring.Set("default", `{"access_token":"AT"}`)
+	e.Keyring.Fail = true
+	r := e.Run("auth", "logout")
+	if r.Code == 0 || !strings.Contains(r.Stderr, "keychain") {
+		t.Fatalf("got %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "auth.json")); err != nil {
+		t.Fatalf("auth.json removed although the keychain still holds the tokens")
+	}
+}
