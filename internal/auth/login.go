@@ -93,10 +93,14 @@ func FetchCompanies(ctx context.Context, c *ficapi.Client) ([]Company, error) {
 		raw["controlled_by"] = controlledBy
 		out = append(out, co)
 	}
+	added := map[int64]bool{}
 	for _, raw := range body.Data.Companies {
 		controlled, _ := raw["controlled_companies"].([]any)
 		parent := companyID(raw)
-		add(raw, nil)
+		if !added[parent] {
+			added[parent] = true
+			add(raw, nil)
+		}
 		for _, v := range controlled {
 			child, ok := v.(map[string]any)
 			if !ok || seen[companyID(child)] {

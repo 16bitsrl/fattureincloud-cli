@@ -958,3 +958,23 @@ func TestASignInWithoutSessionIDGetsOneWhenFirstUsed(t *testing.T) {
 		t.Fatalf("auth.json: %v", md)
 	}
 }
+
+func TestCompanyListShowsACompanyListedTwiceOnce(t *testing.T) {
+	e := newEnv(t, &fakeAPI{companies: `[
+		{"id":42,"name":"Studio","controlled_companies":[{"id":5,"name":"Five"}]},
+		{"id":42,"name":"Studio","controlled_companies":[{"id":6,"name":"Six"}]},
+		{"id":7,"name":"Seven"}]`})
+	e.RunStdin("tok", "auth", "login", "--with-token")
+	r := e.Run("company", "list", "--json")
+	var list []map[string]any
+	if err := json.Unmarshal([]byte(r.Stdout), &list); err != nil {
+		t.Fatalf("got %+v", r)
+	}
+	var ids []string
+	for _, c := range list {
+		ids = append(ids, fmt.Sprintf("%v/%v", c["id"], c["controlled_by"]))
+	}
+	if got := strings.Join(ids, " "); got != "42/<nil> 5/42 6/42 7/<nil>" {
+		t.Fatalf("companies: %s", got)
+	}
+}
