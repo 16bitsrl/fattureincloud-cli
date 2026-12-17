@@ -8,9 +8,11 @@ import (
 )
 
 // ExtractP7M returns the XML signed inside a CAdES .p7m file (PKCS#7
-// SignedData with the content attached). The signature is not verified,
-// like 1.x (openssl -noverify). DER, BER with indefinite lengths and
-// base64 (with or without PEM armor) are accepted.
+// SignedData with the content attached). The signature is not verified at
+// all: unlike 1.x, whose openssl smime -verify -noverify skipped only the
+// certificate chain and still rejected content changed after signing, a
+// tampered file is accepted. DER, BER with indefinite lengths and base64
+// (with or without PEM armor) are accepted.
 func ExtractP7M(data []byte) ([]byte, error) {
 	der := data
 	if len(bytes.TrimSpace(der)) > 0 && bytes.TrimSpace(der)[0] != 0x30 {

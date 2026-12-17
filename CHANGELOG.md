@@ -49,6 +49,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic einvoice import` searches each client or supplier once per run instead of once per file, stops as soon as the VAT number or tax code matches exactly, and loads its settings in parallel: a folder of 20 invoices from one supplier needs 4 to 6 requests to check instead of 63
 - The update check runs in a separate background process: it never delays a command and finishes even when the command ends first. It also runs for `fic api` commands (except `fic api list`); Composer installs are told to run `composer global require 16bitsrl/fattureincloud-cli:^2`
 - A fic built from source (`go build`, `go install`) reports version `dev` and never upgrades itself: install a release instead
+- `fic einvoice import` unpacks signed `.p7m` files without OpenSSL and does not verify their signature: 1.x rejected a file whose content had been changed after signing, 2.0 imports it
 
 ### Deprecated
 

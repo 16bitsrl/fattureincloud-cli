@@ -4,7 +4,7 @@
 
 `fic einvoice import` accepts a single XML file or a folder of XML files and recreates each document through the Fatture in Cloud JSON APIs.
 
-Signed `.xml.p7m` e-invoices are supported too.
+Signed `.xml.p7m` e-invoices are supported too: the XML inside is imported, the signature is not verified.
 
 That matters because the official API still does not support direct XML upload.
 

@@ -354,7 +354,7 @@ Important notes:
 - `--json` prints a report on stdout (`schema_version` 1) with one item per file and its outcome: `planned`, `completed`, `failed`, `skipped`, `unknown` (connection dropped while creating it, or its answer could not be read: check before retrying) or `not_attempted`. Embedded attachments appear in it as name, size and sha256, never their content, and the upload token is never in it
 - Exit codes: 0 done, 1 nothing imported or cancelled, 2 usage or confirmation needed, 4 the outcome of a document is unknown, 5 some documents were imported and others failed
 - Non-EUR documents require an exchange rate: without a terminal pass `--exchange-rate` (applied to all non-EUR files), otherwise the CLI asks
-- Signed `.xml.p7m` files are supported and unpacked before import
+- Signed `.xml.p7m` files are supported and unpacked before import; the signature is not verified
 - The same document found twice in one run (same direction, counterparty, type, number and date, e.g. an XML and its signed `.p7m`) is imported once: the later file is `skipped` with error kind `duplicate`. Documents already in Fatture in Cloud are not checked
 - XML attachments are carried over too; if there are multiple embedded attachments, they are bundled into a zip because Fatture in Cloud exposes one structured attachment slot (`attachment_token`)
 - The import preserves XML-specific sections in `ei_raw`
