@@ -302,3 +302,52 @@ func TestAFailedMoveOfThe1xFolderIsReportedWithBothPaths(t *testing.T) {
 		t.Fatalf("warnings: %q", warnings)
 	}
 }
+
+func TestKeyringAccountIsDefaultOnlyForTheHomeConfigFolder(t *testing.T) {
+	home := t.TempDir()
+	resolve := func(vars map[string]string) config.Paths {
+		vars["HOME"] = home
+		return config.ResolvePaths(env(vars), "linux")
+	}
+	alice := resolve(map[string]string{"XDG_CONFIG_HOME": filepath.Join(home, "alice")})
+	bob := resolve(map[string]string{"XDG_CONFIG_HOME": filepath.Join(home, "bob")})
+	if alice.KeyringAccount() == "default" || bob.KeyringAccount() == "default" || alice.KeyringAccount() == bob.KeyringAccount() {
+		t.Fatalf("other XDG_CONFIG_HOME roots share an account: %q %q", alice.KeyringAccount(), bob.KeyringAccount())
+	}
+	if got := resolve(map[string]string{"XDG_CONFIG_HOME": filepath.Join(home, ".config")}).KeyringAccount(); got != "default" {
+		t.Fatalf("XDG_CONFIG_HOME naming ~/.config: %q", got)
+	}
+	appData := filepath.Join(home, "AppData", "Roaming")
+	win := config.ResolvePaths(env(map[string]string{"USERPROFILE": home, "APPDATA": appData}), "windows")
+	if got := win.KeyringAccount(); got != "default" {
+		t.Fatalf("Windows default folder: %q", got)
+	}
+}
+
+func TestKeyringAccountFollowsSymlinks(t *testing.T) {
+	home := t.TempDir()
+	real := filepath.Join(home, "real")
+	os.MkdirAll(real, 0o700)
+	link := filepath.Join(home, "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip(err)
+	}
+	resolve := func(dir string) config.Paths {
+		return config.ResolvePaths(env(map[string]string{"HOME": home, "FIC_CONFIG_DIR": dir}), "linux")
+	}
+	if a, b := resolve(real).KeyringAccount(), resolve(link).KeyringAccount(); a != b {
+		t.Fatalf("a folder and a link to it: %q != %q", a, b)
+	}
+	// Not created yet, below a link: the same account before and after.
+	before := resolve(filepath.Join(link, "sub")).KeyringAccount()
+	os.MkdirAll(filepath.Join(real, "sub"), 0o700)
+	if after := resolve(filepath.Join(real, "sub")).KeyringAccount(); before != after {
+		t.Fatalf("before and after creating the folder: %q != %q", before, after)
+	}
+	// The default folder is a link: its target is the default profile too.
+	os.MkdirAll(filepath.Join(home, ".config"), 0o700)
+	os.Symlink(real, filepath.Join(home, ".config", "fattureincloud-cli"))
+	if got := resolve(real).KeyringAccount(); got != "default" {
+		t.Fatalf("the target of the default folder: %q", got)
+	}
+}
