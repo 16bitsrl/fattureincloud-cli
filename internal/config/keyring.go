@@ -89,6 +89,13 @@ type MemoryKeyring struct {
 	Gets int
 }
 
+// SetFail sets Fail while other goroutines may be using the keyring.
+func (m *MemoryKeyring) SetFail(fail bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Fail = fail
+}
+
 func (m *MemoryKeyring) Get(account string) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

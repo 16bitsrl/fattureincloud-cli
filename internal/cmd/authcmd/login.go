@@ -51,6 +51,9 @@ func loginCmd(a *app.App) *cobra.Command {
 fic shows a link and a short code: open the link, sign in to Fatture in
 Cloud if needed, type the code and approve. fic waits until you do, saves
 the sign-in in the system keychain and chooses your default company.
+Where the keychain cannot be used, it offers to store the sign-in in a file
+readable only by you; without a terminal it stops before showing the link:
+run it with FIC_NO_KEYRING=1 to use the file.
 
 By default fic can only read your data. Add write permissions now with
 --grant or --full, or later when a command asks for them with:
@@ -168,6 +171,19 @@ func runLogin(ctx context.Context, cmd *cobra.Command, a *app.App, o *loginOptio
 		secret = a.Env("FIC_CLIENT_SECRET")
 	}
 
+	// Without a terminal there is no way to choose a file later: stop before
+	// the person approves a sign-in that could not be saved.
+	if !a.Interactive() {
+		st, err := a.Store()
+		if err != nil {
+			return err
+		}
+		if err := st.KeyringUsable(); err != nil {
+			e := keychainUnavailable(cmd, nil, err)
+			e.Message = "The system keychain is not available, so the sign-in could not be saved: nothing was started."
+			return e
+		}
+	}
 	tok, err := authorize(ctx, a, o, clientID, secret, scopes)
 	if err != nil {
 		return err
@@ -177,7 +193,7 @@ func runLogin(ctx context.Context, cmd *cobra.Command, a *app.App, o *loginOptio
 	if custom {
 		storedSecret = secret
 	}
-	store, err := saveSession(ctx, cmd, a, func(s *config.Session) {
+	store, err := saveSession(ctx, cmd, nil, a, config.StoreKeyring, func(s *config.Session) {
 		s.AccessToken = tok.AccessToken
 		s.RefreshToken = tok.RefreshToken
 		s.ClientSecret = storedSecret
@@ -219,7 +235,7 @@ func loginWithToken(ctx context.Context, cmd *cobra.Command, a *app.App, o *logi
 	if err != nil {
 		return err
 	}
-	store, err := saveSession(ctx, cmd, a, func(s *config.Session) {
+	store, err := saveSession(ctx, cmd, nil, a, config.StoreKeyring, func(s *config.Session) {
 		s.AccessToken = token
 		s.RefreshToken = ""
 		s.ClientSecret = ""
@@ -279,7 +295,8 @@ func runGrant(ctx context.Context, cmd *cobra.Command, a *app.App, o *loginOptio
 		return err
 	}
 	user := fetchUserOrWarn(ctx, a, tok.AccessToken)
-	store, err := saveSession(ctx, cmd, a, func(s *config.Session) {
+	// Keep the tokens where they are (a file chosen earlier stays a file).
+	store, err := saveSession(ctx, cmd, args, a, "", func(s *config.Session) {
 		s.AccessToken = tok.AccessToken
 		s.RefreshToken = tok.RefreshToken
 		s.ClientSecret = cur.ClientSecret
@@ -374,9 +391,11 @@ func fetchUserOrWarn(ctx context.Context, a *app.App, token string) *auth.User {
 }
 
 // saveSession stores the sign-in under the credential lock, keeping the
-// fields of auth.json this binary does not know. When the keychain is not
-// available it offers (interactive) or suggests (otherwise) a file instead.
-func saveSession(ctx context.Context, cmd *cobra.Command, a *app.App, apply func(*config.Session)) (string, error) {
+// fields of auth.json this binary does not know: in storeKind, or where the
+// tokens are now when storeKind is "". When the keychain is not available it
+// offers (interactive) or suggests (otherwise) a file instead. args are the
+// arguments of cmd, for the hints.
+func saveSession(ctx context.Context, cmd *cobra.Command, args []string, a *app.App, storeKind string, apply func(*config.Session)) (string, error) {
 	st, err := a.Store()
 	if err != nil {
 		return "", err
@@ -393,13 +412,15 @@ func saveSession(ctx context.Context, cmd *cobra.Command, a *app.App, apply func
 		}
 		apply(s)
 		s.SessionID = config.NewSessionID()
-		s.CredentialStore = storeKind
+		if storeKind != "" {
+			s.CredentialStore = storeKind
+		}
 		if err := st.SaveSession(s); err != nil {
 			return "", err
 		}
 		return s.CredentialStore, nil
 	}
-	stored, err := save(config.StoreKeyring)
+	stored, err := save(storeKind)
 	if err == nil {
 		return stored, nil
 	}
@@ -407,19 +428,14 @@ func saveSession(ctx context.Context, cmd *cobra.Command, a *app.App, apply func
 		return "", app.ConfigError(err)
 	}
 	if !a.Interactive() {
-		return "", &app.Error{
-			Kind:    app.KindConfig,
-			Message: "The system keychain is not available, so the sign-in was not saved.",
-			Hint:    "Unlock the keychain and try again, or store the sign-in in a file readable only by you: FIC_NO_KEYRING=1 " + fixCommand(cmd, nil),
-			Err:     err,
-		}
+		return "", keychainUnavailable(cmd, args, err)
 	}
 	a.Warn("The system keychain is not available.")
 	if err := a.Confirm(ctx, "Store the sign-in in a file readable only by you instead?", false, ""); err != nil {
 		var e *app.Error
 		if errors.As(err, &e) && e.Kind == app.KindDeclined {
 			e.Message = "The sign-in was not saved."
-			e.Hint = "Unlock the keychain and run " + fixCommand(cmd, nil) + " again."
+			e.Hint = "Unlock the keychain and run " + fixCommand(cmd, args) + " again."
 		}
 		return "", err
 	}
@@ -428,6 +444,17 @@ func saveSession(ctx context.Context, cmd *cobra.Command, a *app.App, apply func
 		return "", app.ConfigError(err)
 	}
 	return stored, nil
+}
+
+// keychainUnavailable is the error for a sign-in that cannot be saved in
+// the keychain, with the command that stores it in a file instead.
+func keychainUnavailable(cmd *cobra.Command, args []string, err error) *app.Error {
+	return &app.Error{
+		Kind:    app.KindConfig,
+		Message: "The system keychain is not available, so the sign-in was not saved.",
+		Hint:    "Unlock the keychain and try again, or store the sign-in in a file readable only by you: FIC_NO_KEYRING=1 " + fixCommand(cmd, args),
+		Err:     err,
+	}
 }
 
 // finishLogin chooses the company (login only) and prints the result.

@@ -2,6 +2,7 @@ package authcmd_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -24,6 +25,8 @@ type fakeAPI struct {
 	device    []map[string]string // JSON bodies sent to /oauth/device
 	companies string
 	auths     []string // Authorization headers of /user/* calls
+	// onToken, when set, runs after each answer of /oauth/token.
+	onToken func()
 }
 
 type tokenAnswer struct {
@@ -62,6 +65,9 @@ func newEnv(t *testing.T, f *fakeAPI) *clitest.Env {
 			ans, f.tokens = f.tokens[0], f.tokens[1:]
 		}
 		f.mu.Unlock()
+		if f.onToken != nil {
+			f.onToken()
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(ans.status)
 		io.WriteString(w, ans.body)
@@ -815,5 +821,57 @@ func TestARequestIsRepeatedWithATokenRenewedByAnotherProcess(t *testing.T) {
 	}
 	if md := readJSON(t, authFile(e)); md["session_id"] == nil || md["session_id"] == "" {
 		t.Errorf("no session id: %v", md)
+	}
+}
+
+func TestWithoutKeychainAndTerminalLoginStopsBeforeAskingForApproval(t *testing.T) {
+	f := &fakeAPI{tokens: []tokenAnswer{granted("at", "rt")}}
+	e := newEnv(t, f)
+	e.Keyring.Fail = true
+	for _, args := range [][]string{{"auth", "login", "--full"}, {"auth", "login", "--full", "--json"}} {
+		r := e.Run(args...)
+		if r.Code != 1 || !strings.Contains(r.Stderr, "FIC_NO_KEYRING=1 fic auth login --full") || strings.Contains(r.Stderr, "ABCD-1234") {
+			t.Fatalf("%v: %+v", args, r)
+		}
+	}
+	if len(f.device) != 0 || len(f.requests) != 0 {
+		t.Fatalf("the sign-in started: %v %v", f.device, f.requests)
+	}
+	e.Vars["FIC_NO_KEYRING"] = "1"
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("with FIC_NO_KEYRING: %+v", r)
+	}
+}
+
+func TestGrantKeepsASignInStoredInAFile(t *testing.T) {
+	f := &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1"), granted("at2", "rt2")}}
+	e := newEnv(t, f)
+	e.Vars["FIC_NO_KEYRING"] = "1"
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	delete(e.Vars, "FIC_NO_KEYRING")
+	e.Keyring.Fail = true
+	r := e.Run("auth", "grant", "entity.clients:a")
+	if r.Code != 0 {
+		t.Fatalf("grant: %+v", r)
+	}
+	md := readJSON(t, authFile(e))
+	if md["credential_store"] != "file" || md["access_token"] != "at2" || !strings.Contains(fmt.Sprint(md["scopes"]), "entity.clients:a") {
+		t.Fatalf("auth.json: %v", md)
+	}
+}
+
+func TestGrantHintKeepsThePermissions(t *testing.T) {
+	f := &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1"), granted("at2", "rt2")}}
+	e := newEnv(t, f)
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	// The keychain stops working while the person approves.
+	f.onToken = func() { e.Keyring.SetFail(true) }
+	r := e.Run("auth", "grant", "entity.clients:a", "entity.suppliers:a")
+	if r.Code != 1 || !strings.Contains(r.Stderr, "FIC_NO_KEYRING=1 fic auth grant entity.clients:a entity.suppliers:a") {
+		t.Fatalf("got %+v", r)
 	}
 }

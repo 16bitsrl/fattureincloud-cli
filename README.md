@@ -70,7 +70,7 @@ fic products search consulting
 
 `fic auth login` shows a link and a short code: open the link, sign in to Fatture in Cloud, enter the code and approve. It works over SSH too, and the sign-in is renewed automatically.
 
-The sign-in is stored in the system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux). Where there is no keychain, or with `FIC_NO_KEYRING=1`, it is stored in `auth.json` in the config folder, readable only by you. Each config folder (`FIC_CONFIG_DIR`) has its own sign-in. `fic auth logout` removes it.
+The sign-in is stored in the system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux). With `FIC_NO_KEYRING=1` it is stored in `auth.json` in the config folder, readable only by you. Where the keychain cannot be used, `fic auth login` offers that file in a terminal; without a terminal (SSH, containers, CI) it stops before showing the sign-in link and tells you to run it with `FIC_NO_KEYRING=1`. Each config folder (`FIC_CONFIG_DIR`) has its own sign-in. `fic auth logout` removes it.
 
 `--company-id` is optional on every command: fic uses the company chosen with `fic company set`, or `FIC_COMPANY_ID` when set. Pass `--company-id ID` to work on another company for one command.
 

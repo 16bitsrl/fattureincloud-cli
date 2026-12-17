@@ -204,6 +204,18 @@ func (st *Store) Session() (*Session, error) {
 	return sess, nil
 }
 
+// KeyringUsable returns an error wrapping ErrKeyringUnavailable when tokens
+// would go to the keychain and it cannot be used. It only reads.
+func (st *Store) KeyringUsable() error {
+	if st.opts.NoKeyring {
+		return nil
+	}
+	if _, err := st.kr.Get(st.account); errors.Is(err, ErrKeyringUnavailable) {
+		return err
+	}
+	return nil
+}
+
 // SaveSession stores sess. Tokens go to the keychain unless
 // sess.CredentialStore is StoreFile or FIC_NO_KEYRING is set. When the
 // keychain is unavailable it returns an error wrapping ErrKeyringUnavailable

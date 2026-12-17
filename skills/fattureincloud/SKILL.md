@@ -92,7 +92,7 @@ fic auth refresh
 fic auth logout
 ```
 
-The sign-in is stored in the system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux); where there is none, or with `FIC_NO_KEYRING=1`, in `auth.json` (readable only by the owner) in the config folder. `FIC_TOKEN` overrides the stored sign-in, e.g. in CI. `--token VALUE` still works but is deprecated: it leaves the token in the shell history.
+The sign-in is stored in the system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux); with `FIC_NO_KEYRING=1`, in `auth.json` (readable only by the owner) in the config folder. Where the keychain cannot be used (SSH, containers), `fic auth login` without a terminal stops before printing the link, with a hint to run it again with `FIC_NO_KEYRING=1`: do that. `FIC_TOKEN` overrides the stored sign-in, e.g. in CI. `--token VALUE` still works but is deprecated: it leaves the token in the shell history.
 
 ### Permissions (OAuth scopes)
 
