@@ -51,22 +51,32 @@ type Identity struct {
 }
 
 // Resolver recognizes the selected company and the counterparty. It keeps
-// the company list between files.
+// the company list and the results of client and supplier searches between
+// files, so a folder of invoices from one counterparty searches once.
 type Resolver struct {
-	API       Caller
-	companies []map[string]any
-	loaded    bool
+	API          Caller
+	companies    []map[string]any
+	companiesErr error
+	loaded       bool
+	// searches holds the entities found per company, endpoint and query.
+	searches map[string][]map[string]any
 }
 
 // NotOurCompanyMessage explains why a file is blocked.
 const NotOurCompanyMessage = "This XML does not belong to the selected company: neither CedentePrestatore nor CessionarioCommittente matches it."
 
 // Companies loads (once) the companies the user can access, including the
-// controlled ones.
+// controlled ones. A failed load is kept and returned on every call.
 func (r *Resolver) Companies(ctx context.Context) ([]map[string]any, error) {
 	if r.loaded {
-		return r.companies, nil
+		return r.companies, r.companiesErr
 	}
+	r.companies, r.companiesErr = r.loadCompanies(ctx)
+	r.loaded = true
+	return r.companies, r.companiesErr
+}
+
+func (r *Resolver) loadCompanies(ctx context.Context) ([]map[string]any, error) {
 	resp, err := r.API.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: "/user/companies"})
 	if err != nil {
 		if e, ok := err.(*app.Error); ok && e.Kind == app.KindAPI {
@@ -94,7 +104,6 @@ func (r *Resolver) Companies(ctx context.Context) ([]map[string]any, error) {
 			}
 		}
 	}
-	r.companies, r.loaded = out, true
 	return out, nil
 }
 
@@ -177,16 +186,16 @@ func matchPartyToCompany(p *Party, company map[string]any) CompanyMatch {
 }
 
 // matchExistingEntity searches clients or suppliers by VAT number, tax code
-// and name tokens and returns the best candidate scoring at least 80.
-// Failed searches are returned as messages; only an interruption is an
-// error.
+// and name tokens and returns the best candidate scoring at least 80. It
+// stops at the first candidate whose VAT number or tax code matches exactly:
+// later searches could not beat it. Failed searches are returned as
+// messages; only an interruption is an error.
 func (r *Resolver) matchExistingEntity(ctx context.Context, companyID int64, endpoint string, p *Party) (*EntityMatch, []string, error) {
 	var order []string
 	byID := map[string]map[string]any{}
 	var errs []string
 	for _, q := range buildQueries(p) {
-		query := url.Values{"q": {q}, "page": {"1"}, "per_page": {"100"}}
-		resp, err := r.API.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: fmt.Sprintf("/c/%d/entities/%s", companyID, endpoint), Query: query})
+		list, err := r.search(ctx, companyID, endpoint, q)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, nil, err
@@ -197,21 +206,19 @@ func (r *Resolver) matchExistingEntity(ctx context.Context, companyID int64, end
 			errs = append(errs, app.AsError(err).Message)
 			continue
 		}
-		var body any
-		if decodeJSON(resp.Body, &body) != nil {
-			continue
-		}
-		list, _ := getPath(body, "data").([]any)
-		for _, c := range list {
-			m, ok := c.(map[string]any)
-			if !ok || m["id"] == nil {
-				continue
-			}
+		exact := false
+		for _, m := range list {
 			k := toString(m["id"])
 			if _, seen := byID[k]; !seen {
 				order = append(order, k)
 			}
 			byID[k] = m
+			if score, reason := scoreEntityMatch(p, m); score == 100 && reason != nil && *reason != "name" {
+				exact = true
+			}
+		}
+		if exact {
+			break
 		}
 	}
 	var best map[string]any
@@ -228,6 +235,35 @@ func (r *Resolver) matchExistingEntity(ctx context.Context, companyID int64, end
 		return nil, errs, nil
 	}
 	return &EntityMatch{ID: best["id"], Name: best["name"], Score: bestScore, MatchType: bestReason}, errs, nil
+}
+
+// search runs one client or supplier search, or returns the entities it
+// found earlier in this run. Failed searches are not kept.
+func (r *Resolver) search(ctx context.Context, companyID int64, endpoint, q string) ([]map[string]any, error) {
+	key := fmt.Sprintf("%d|%s|%s", companyID, endpoint, q)
+	if list, ok := r.searches[key]; ok {
+		return list, nil
+	}
+	query := url.Values{"q": {q}, "page": {"1"}, "per_page": {"100"}}
+	resp, err := r.API.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: fmt.Sprintf("/c/%d/entities/%s", companyID, endpoint), Query: query})
+	if err != nil {
+		return nil, err
+	}
+	var list []map[string]any
+	var body any
+	if decodeJSON(resp.Body, &body) == nil {
+		items, _ := getPath(body, "data").([]any)
+		for _, c := range items {
+			if m, ok := c.(map[string]any); ok && m["id"] != nil {
+				list = append(list, m)
+			}
+		}
+	}
+	if r.searches == nil {
+		r.searches = map[string][]map[string]any{}
+	}
+	r.searches[key] = list
+	return list, nil
 }
 
 func buildQueries(p *Party) []string {

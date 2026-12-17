@@ -37,7 +37,9 @@ type fakeFIC struct {
 	onCreate func(w http.ResponseWriter, r *http.Request, body []byte) bool
 	// onAttachment answers the attachment upload (default: token TOK).
 	onAttachment func(w http.ResponseWriter) bool
-	clients      string
+	// onRequest is called with the path of every request before answering.
+	onRequest func(path string)
+	clients   string
 }
 
 func newEnv(t *testing.T) (*clitest.Env, *fakeFIC) {
@@ -64,6 +66,9 @@ func newEnv(t *testing.T) (*clitest.Env, *fakeFIC) {
 		f.mu.Lock()
 		f.requests = append(f.requests, req)
 		f.mu.Unlock()
+		if f.onRequest != nil {
+			f.onRequest(r.URL.Path)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.URL.Path == "/c/123/settings/vat_types":

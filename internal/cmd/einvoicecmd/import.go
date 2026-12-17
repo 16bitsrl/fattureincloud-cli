@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/spf13/cobra"
 
@@ -144,19 +145,37 @@ func runImport(ctx context.Context, a *app.App, o importOptions) error {
 		return err
 	}
 
-	vatTypes, err := fetchList(ctx, api, fmt.Sprintf("/c/%d/settings/vat_types", companyID))
-	if err != nil {
-		return err
+	// The settings and the company list do not depend on each other: fetch
+	// them at once. A failed company list surfaces when the first file needs
+	// it, as before.
+	resolver := &einvoice.Resolver{API: api}
+	var vatTypes, paymentMethods []map[string]any
+	var vatErr, payErr error
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		vatTypes, vatErr = fetchList(ctx, api, fmt.Sprintf("/c/%d/settings/vat_types", companyID))
+	}()
+	go func() {
+		defer wg.Done()
+		paymentMethods, payErr = fetchList(ctx, api, fmt.Sprintf("/c/%d/settings/payment_methods", companyID))
+	}()
+	go func() {
+		defer wg.Done()
+		_, _ = resolver.Companies(ctx)
+	}()
+	wg.Wait()
+	if vatErr != nil {
+		return vatErr
 	}
-	paymentMethods, err := fetchList(ctx, api, fmt.Sprintf("/c/%d/settings/payment_methods", companyID))
-	if err != nil {
-		return err
+	if payErr != nil {
+		return payErr
 	}
 
 	if len(files) > 1 {
 		a.Status("Checking %d files…", len(files))
 	}
-	resolver := &einvoice.Resolver{API: api}
 	plans := make([]*plan, 0, len(files))
 	for _, file := range files {
 		p, err := buildPlan(ctx, resolver, companyID, file, vatTypes, paymentMethods)

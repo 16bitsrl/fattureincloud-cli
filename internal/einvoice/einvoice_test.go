@@ -390,11 +390,10 @@ func TestReusesAnExistingClientMatchingTheCounterparty(t *testing.T) {
 	if !m.Summary.SellerIsCompany || toString(m.Summary.MatchedEntityID) != "321" || *m.Summary.MatchedEntityType != "client" {
 		t.Errorf("summary = %+v", m.Summary)
 	}
+	// The exact VAT number match ends the search (1.x went on with the tax
+	// code and the name tokens).
 	want := []string{
 		"/c/123/entities/clients?vat_number = 'IT06363391001'",
-		"/c/123/entities/clients?tax_code = '06363391001'",
-		"/c/123/entities/clients?name contains 'PUBLIC'",
-		"/c/123/entities/clients?name contains 'ADMINISTRATION'",
 	}
 	if !reflect.DeepEqual(*queries, want) {
 		t.Errorf("queries = %q", *queries)
