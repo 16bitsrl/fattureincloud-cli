@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/spf13/cobra"
 
@@ -193,21 +194,33 @@ func runSearch(ctx context.Context, a *app.App, k kind, o searchOptions, rawTerm
 	return nil
 }
 
-// search runs one request per field and merges the results by id, keeping
-// the order in which they were first seen (a later copy replaces the data).
+// search runs one request per field, all at once, and merges the results by
+// id in field order, keeping the order in which they were first seen (a
+// later copy replaces the data). The first field that failed, in field
+// order, gives the error.
 func search(ctx context.Context, api *ficapi.Client, k kind, companyID int64, o searchOptions, term string) (*result, bool, error) {
+	queries := Queries(k.Fields, term)
+	resps := make([]*ficapi.Response, len(queries))
+	errs := make([]error, len(queries))
+	var wg sync.WaitGroup
+	for i, q := range queries {
+		wg.Go(func() {
+			query := url.Values{
+				"q":        {q},
+				"page":     {strconv.Itoa(o.Page)},
+				"per_page": {strconv.Itoa(o.PerPage)},
+			}
+			resps[i], errs[i] = api.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: k.Path(companyID), Query: query})
+		})
+	}
+	wg.Wait()
+
 	var order []string
 	byID := map[string]json.RawMessage{}
 	more := false
-	for _, q := range Queries(k.Fields, term) {
-		query := url.Values{
-			"q":        {q},
-			"page":     {strconv.Itoa(o.Page)},
-			"per_page": {strconv.Itoa(o.PerPage)},
-		}
-		resp, err := api.Call(ctx, &ficapi.Request{Method: http.MethodGet, Path: k.Path(companyID), Query: query})
-		if err != nil {
-			return nil, false, err
+	for i, resp := range resps {
+		if errs[i] != nil {
+			return nil, false, errs[i]
 		}
 		var page struct {
 			Data        []json.RawMessage `json:"data"`

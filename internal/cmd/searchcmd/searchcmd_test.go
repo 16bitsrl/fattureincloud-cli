@@ -5,9 +5,11 @@ import (
 	"io"
 	"net/http"
 	"reflect"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/16bitsrl/fattureincloud-cli/internal/clitest"
 )
@@ -63,11 +65,68 @@ func TestClientsSearchQueriesEveryFieldAndMergesByID(t *testing.T) {
 	}
 	want := []call{
 		{"/c/123/entities/clients", "name like '%rossi%'", "1", "25"},
-		{"/c/123/entities/clients", "vat_number like '%rossi%'", "1", "25"},
 		{"/c/123/entities/clients", "tax_code like '%rossi%'", "1", "25"},
+		{"/c/123/entities/clients", "vat_number like '%rossi%'", "1", "25"},
 	}
-	if !reflect.DeepEqual(*calls, want) {
-		t.Errorf("calls = %+v", *calls)
+	if got := sorted(*calls); !reflect.DeepEqual(got, want) {
+		t.Errorf("calls = %+v", got)
+	}
+}
+
+// sorted orders the calls by query: the queries of one search are sent at
+// the same time.
+func sorted(calls []call) []call {
+	c := append([]call(nil), calls...)
+	sort.Slice(c, func(i, j int) bool { return c[i].Q < c[j].Q })
+	return c
+}
+
+func TestSearchSendsTheFieldQueriesAtTheSameTime(t *testing.T) {
+	e := clitest.New(t)
+	mux := e.Serve()
+	e.Vars["FIC_TOKEN"] = "test-token"
+	e.Vars["FIC_COMPANY_ID"] = "123"
+	var arrived sync.WaitGroup
+	arrived.Add(3)
+	all := make(chan struct{})
+	go func() { arrived.Wait(); close(all) }()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		arrived.Done()
+		select {
+		case <-all:
+		case <-time.After(2 * time.Second):
+			w.WriteHeader(http.StatusTeapot)
+			return
+		}
+		io.WriteString(w, `{"data":[{"id":1,"name":"Rossi"}]}`)
+	})
+	r := e.Run("clients", "search", "rossi", "--json")
+	if r.Code != 0 || !strings.Contains(r.Stdout, `"count":1`) {
+		t.Fatalf("the three queries were not sent together: %+v", r)
+	}
+}
+
+func TestSearchReportsTheErrorOfTheFirstFieldThatFailed(t *testing.T) {
+	e := clitest.New(t)
+	mux := e.Serve()
+	e.Vars["FIC_TOKEN"] = "test-token"
+	e.Vars["FIC_COMPANY_ID"] = "123"
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		switch q := r.URL.Query().Get("q"); {
+		case strings.HasPrefix(q, "name"):
+			io.WriteString(w, `{"data":[]}`)
+		case strings.HasPrefix(q, "vat_number"):
+			time.Sleep(50 * time.Millisecond)
+			w.WriteHeader(http.StatusBadRequest)
+			io.WriteString(w, `{"error":{"message":"bad vat"}}`)
+		default:
+			w.WriteHeader(http.StatusBadRequest)
+			io.WriteString(w, `{"error":{"message":"bad tax code"}}`)
+		}
+	})
+	r := e.Run("clients", "search", "rossi", "--json")
+	if r.Code != 1 || !strings.Contains(r.Stderr, "bad vat") {
+		t.Fatalf("got %+v", r)
 	}
 }
 
@@ -79,11 +138,11 @@ func TestSearchEscapesQuotesByDoublingThem(t *testing.T) {
 	}
 	want := []call{
 		{"/c/77/entities/suppliers", "name like '%L''Arte%'", "2", "50"},
-		{"/c/77/entities/suppliers", "vat_number like '%L''Arte%'", "2", "50"},
 		{"/c/77/entities/suppliers", "tax_code like '%L''Arte%'", "2", "50"},
+		{"/c/77/entities/suppliers", "vat_number like '%L''Arte%'", "2", "50"},
 	}
-	if !reflect.DeepEqual(*calls, want) {
-		t.Errorf("calls = %+v", *calls)
+	if got := sorted(*calls); !reflect.DeepEqual(got, want) {
+		t.Errorf("calls = %+v", got)
 	}
 }
 
@@ -102,8 +161,8 @@ func TestProductsSearchShowsATableAndTheNextPage(t *testing.T) {
 	if !strings.Contains(r.Stderr, "Results: 1") || !strings.Contains(r.Stderr, "fic products search vite --page 2") {
 		t.Errorf("stderr = %q", r.Stderr)
 	}
-	if len(*calls) != 2 || (*calls)[0].Path != "/c/123/products" || (*calls)[1].Q != "code like '%vite%'" {
-		t.Errorf("calls = %+v", *calls)
+	if got := sorted(*calls); len(got) != 2 || got[0].Path != "/c/123/products" || got[0].Q != "code like '%vite%'" || got[1].Q != "name like '%vite%'" {
+		t.Errorf("calls = %+v", got)
 	}
 	e.TTY = true
 	r = e.Run("products", "search", "vite")
