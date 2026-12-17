@@ -425,3 +425,32 @@ func TestAReleaseCandidateSignInOfTheStandardFolderStillWorks(t *testing.T) {
 		t.Fatalf("session: %+v %v", s, err)
 	}
 }
+
+func TestThe1xCleanupRemovesOnlyItsOwnFiles(t *testing.T) {
+	p := pathsFor(t, filepath.Join(t.TempDir(), "cfg"))
+	os.MkdirAll(p.ConfigDir, 0o700)
+	cache := filepath.Join(p.ConfigDir, "cache")
+	os.WriteFile(cache, []byte("mine"), 0o600)
+	openStore(t, p, &config.MemoryKeyring{}, false)
+	if data, err := os.ReadFile(cache); err != nil || string(data) != "mine" {
+		t.Fatalf("a file named cache was removed: %v", err)
+	}
+
+	// A cache folder: the 1.x spec goes, the folder only when then empty.
+	os.Remove(cache)
+	os.MkdirAll(cache, 0o700)
+	os.WriteFile(filepath.Join(cache, "fattureincloud-normalized.yaml"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(cache, "other"), []byte("x"), 0o600)
+	openStore(t, p, &config.MemoryKeyring{}, false)
+	if _, err := os.Stat(filepath.Join(cache, "fattureincloud-normalized.yaml")); !os.IsNotExist(err) {
+		t.Fatal("the 1.x spec cache was kept")
+	}
+	if _, err := os.Stat(filepath.Join(cache, "other")); err != nil {
+		t.Fatal("another file in the cache folder was removed")
+	}
+	os.Remove(filepath.Join(cache, "other"))
+	openStore(t, p, &config.MemoryKeyring{}, false)
+	if _, err := os.Stat(cache); !os.IsNotExist(err) {
+		t.Fatal("the empty 1.x cache folder was kept")
+	}
+}

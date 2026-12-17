@@ -136,12 +136,14 @@ func (st *Store) migrate() error {
 			}
 		}
 	}
-	// 1.x kept the update check and a spec cache in the config folder. The
-	// cache folder goes only when nothing else is left in it.
+	// 1.x kept the update check and a spec cache in the config folder. Only
+	// those files go; the cache folder too when nothing else is left in it.
+	removeRegular(filepath.Join(st.paths.ConfigDir, "update-check.json"))
 	cache := filepath.Join(st.paths.ConfigDir, "cache")
-	_ = os.Remove(filepath.Join(st.paths.ConfigDir, "update-check.json"))
-	_ = os.Remove(filepath.Join(cache, "fattureincloud-normalized.yaml"))
-	_ = os.Remove(cache)
+	if info, err := os.Lstat(cache); err == nil && info.IsDir() {
+		removeRegular(filepath.Join(cache, "fattureincloud-normalized.yaml"))
+		_ = os.Remove(cache) // fails unless empty
+	}
 
 	obj, exists, err := readObject(st.paths.AuthFile())
 	if err != nil || !exists {
@@ -186,6 +188,13 @@ func (st *Store) migrate() error {
 		st.opts.Notice("Your sign-in moved to the system keychain: fic 1.x, if still installed, is now signed out.")
 	}
 	return nil
+}
+
+// removeRegular removes path when it is a regular file.
+func removeRegular(path string) {
+	if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() {
+		_ = os.Remove(path)
+	}
 }
 
 // --- sign-in ----------------------------------------------------------------
