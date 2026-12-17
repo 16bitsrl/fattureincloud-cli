@@ -466,3 +466,42 @@ func TestReadsWindows1252AndLatin9Files(t *testing.T) {
 		}
 	}
 }
+
+func TestFiscalIDsAreComparedUpperCaseAndWithoutTheCountryPrefix(t *testing.T) {
+	if got := normalizeFiscal("rssmra80a01h501u"); got != "RSSMRA80A01H501U" {
+		t.Errorf("normalizeFiscal = %q", got)
+	}
+	company := map[string]any{"id": 123, "name": "Another name", "vat_number": "01234567890", "tax_code": ""}
+	if m := matchPartyToCompany(&Party{Name: "16bit S.r.l.", VatNumber: "IT01234567890"}, company); !m.Matched || m.MatchType != "vat_number" {
+		t.Errorf("VAT without IT: %+v", m)
+	}
+	client := map[string]any{"id": 9, "name": "M. Rossi", "tax_code": "rssmra80a01h501u"}
+	if score, reason := scoreEntityMatch(&Party{Name: "Mario Rossi", TaxCode: "RSSMRA80A01H501U"}, client); score != 100 || reason == nil || *reason != "tax_code" {
+		t.Errorf("lower-case tax code: %d %v", score, reason)
+	}
+}
+
+func TestAConflictingFiscalIDVetoesANameMatch(t *testing.T) {
+	company := map[string]any{"id": 123, "name": "16bit S.r.l.", "vat_number": "IT01234567890", "tax_code": "01234567890"}
+	if m := matchPartyToCompany(&Party{Name: "16bit S.r.l.", VatNumber: "IT55555555555"}, company); m.Matched {
+		t.Errorf("another VAT number with our name matched: %+v", m)
+	}
+	if m := matchPartyToCompany(&Party{Name: "16bit S.r.l.", TaxCode: "55555555555"}, company); m.Matched {
+		t.Errorf("another tax code with our name matched: %+v", m)
+	}
+	// Without an identifier on one side the name still decides.
+	if m := matchPartyToCompany(&Party{Name: "16bit S.r.l."}, company); !m.Matched || m.MatchType != "name" {
+		t.Errorf("name only: %+v", m)
+	}
+	client := map[string]any{"id": 9, "name": "Mario Rossi", "tax_code": "RSSMRA80A01H501U", "vat_number": ""}
+	if score, _ := scoreEntityMatch(&Party{Name: "Maria Rossi", TaxCode: "RSSMRA85M41H501X"}, client); score >= 80 {
+		t.Errorf("another tax code with a similar name scored %d", score)
+	}
+	supplier := map[string]any{"id": 9, "name": "Acme S.p.A.", "vat_number": "IT11111111111"}
+	if score, _ := scoreEntityMatch(&Party{Name: "Acme S.p.A.", VatNumber: "IT22222222222"}, supplier); score >= 80 {
+		t.Errorf("another VAT number with the same name scored %d", score)
+	}
+	if score, reason := scoreEntityMatch(&Party{Name: "Acme S.p.A."}, supplier); score != 100 || *reason != "name" {
+		t.Errorf("name only: %d %v", score, reason)
+	}
+}

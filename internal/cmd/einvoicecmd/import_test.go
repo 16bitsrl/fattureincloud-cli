@@ -614,3 +614,73 @@ func TestOtherSettingsErrorsDoNotFallBack(t *testing.T) {
 		t.Errorf("info requests: %d", n)
 	}
 }
+
+// variant writes basic-v2025.xml with replacements to a temporary file.
+func variant(t *testing.T, name string, repl ...string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", "basic-v2025.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(data)
+	for i := 0; i < len(repl); i += 2 {
+		if !strings.Contains(s, repl[i]) {
+			t.Fatalf("variant %s: %q not found", name, repl[i])
+		}
+		s = strings.Replace(s, repl[i], repl[i+1], 1)
+	}
+	p := filepath.Join(t.TempDir(), name)
+	os.WriteFile(p, []byte(s), 0o600)
+	return p
+}
+
+func lastCreate(t *testing.T, f *fakeFIC) map[string]any {
+	t.Helper()
+	w := f.writes()
+	if len(w) == 0 {
+		t.Fatal("nothing was created")
+	}
+	var sent map[string]any
+	json.Unmarshal(w[len(w)-1].Body, &sent)
+	return sent["data"].(map[string]any)
+}
+
+func TestAClientWithASimilarNameAndAnotherTaxCodeIsNotReused(t *testing.T) {
+	e, f := newEnv(t)
+	f.clients = `{"data":[{"id":9,"name":"Mario Rossi","tax_code":"RSSMRA80A01H501U","vat_number":""}]}`
+	p := variant(t, "rossi.xml",
+		"<TipoDocumento>TD29</TipoDocumento>", "<TipoDocumento>TD01</TipoDocumento>",
+		`<IdFiscaleIVA>
+          <IdPaese>IT</IdPaese>
+          <IdCodice>09876543210</IdCodice>
+        </IdFiscaleIVA>
+        <Anagrafica>
+          <Denominazione>Cliente Demo S.p.A.</Denominazione>
+        </Anagrafica>`, `<CodiceFiscale>RSSMRA85M41H501X</CodiceFiscale>
+        <Anagrafica>
+          <Nome>Maria</Nome><Cognome>Rossi</Cognome>
+        </Anagrafica>`)
+	r := e.Run("einvoice", "import", p, "--company-id", "123", "--yes", "--json")
+	if r.Code != 0 {
+		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
+	}
+	if m := parseReport(t, r).Items[0].MatchedEntity; m != nil {
+		t.Errorf("matched %v", m)
+	}
+	if ent := lastCreate(t, f)["entity"].(map[string]any); ent["id"] != nil || ent["tax_code"] != "RSSMRA85M41H501X" {
+		t.Errorf("entity sent: %v", ent)
+	}
+}
+
+func TestASellerWithOurNameAndAnotherVATIsNotOurCompany(t *testing.T) {
+	e, f := newEnv(t)
+	p := variant(t, "other-vat.xml", `<IdCodice>01234567890</IdCodice>
+        </IdFiscaleIVA>
+        <RegimeFiscale>`, `<IdCodice>55555555555</IdCodice>
+        </IdFiscaleIVA>
+        <RegimeFiscale>`)
+	r := e.Run("einvoice", "import", p, "--company-id", "123", "--dry-run", "--json")
+	if r.Code != 1 || parseReport(t, r).Items[0].Error["kind"] != "not_our_company" || len(f.writes()) != 0 {
+		t.Errorf("code %d, stdout %s", r.Code, r.Stdout)
+	}
+}

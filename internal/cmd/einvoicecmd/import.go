@@ -56,7 +56,8 @@ func importCmd(a *app.App) *cobra.Command {
 The direction is detected from the XML: if your company is the seller the
 document becomes an issued invoice or credit note, if it is the buyer a
 received one. Existing clients and suppliers are reused when their VAT
-number, tax code or name matches. Embedded attachments are uploaded too
+number or tax code matches, or their name when they have no different VAT
+number or tax code. Embedded attachments are uploaded too
 (several are bundled into one zip).
 
 Every file is checked first and a plan is shown; nothing is created until

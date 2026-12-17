@@ -58,6 +58,7 @@ The dry run should surface recognition details such as whether the selected comp
 - `DatiOrdineAcquisto`, `DatiContratto`, and `DatiConvenzione` are promoted into structured `ei_data` fields such as original document type, number, date, CUP, and CIG when available
 - `Causale`, withholding taxes, cassa previdenziale, and stamp duty are promoted into structured Fatture in Cloud document fields when the API supports them
 - before creating documents, the importer compares `CedentePrestatore` and `CessionarioCommittente` against the selected company using VAT number, tax code, and fuzzy name matching
+- VAT numbers are compared without the country prefix (`IT01234567890` matches `01234567890`) and identifiers ignore case; a VAT number or tax code present on both sides that differs rules out a match by name, for the company and for the client or supplier
 - if the counterparty already exists in Fatture in Cloud, the importer should reuse the existing client or supplier by id instead of creating an ad-hoc entity payload
 - destination code is useful to populate e-invoice metadata, but it must not be used as an identity match key because it is not company-specific
 - source XML is preserved in `ei_raw`

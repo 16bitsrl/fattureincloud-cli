@@ -170,16 +170,12 @@ func inferDirection(seller, buyer CompanyMatch, docType string, warnings *[]stri
 }
 
 func matchPartyToCompany(p *Party, company map[string]any) CompanyMatch {
-	pv, pt := normalizeFiscal(p.VatNumber), normalizeFiscal(p.TaxCode)
-	cv, ct := normalizeFiscal(toString(company["vat_number"])), normalizeFiscal(toString(company["tax_code"]))
-	if pv != "" && cv != "" && pv == cv {
-		return CompanyMatch{Matched: true, MatchType: "vat_number"}
-	}
-	if pt != "" && ct != "" && pt == ct {
-		return CompanyMatch{Matched: true, MatchType: "tax_code"}
+	match, conflict := matchFiscalIDs(p, company)
+	if match != "" {
+		return CompanyMatch{Matched: true, MatchType: match}
 	}
 	sim := nameSimilarity(p.Name, toString(company["name"]))
-	if sim >= 92 {
+	if sim >= 92 && !conflict {
 		return CompanyMatch{Matched: true, MatchType: "name", Similarity: fp(sim)}
 	}
 	return CompanyMatch{Matched: false, Similarity: fp(sim)}
@@ -281,15 +277,13 @@ func buildQueries(p *Party) []string {
 }
 
 func scoreEntityMatch(p *Party, c map[string]any) (int, *string) {
-	pv, pt := normalizeFiscal(p.VatNumber), normalizeFiscal(p.TaxCode)
-	cv, ct := normalizeFiscal(toString(c["vat_number"])), normalizeFiscal(toString(c["tax_code"]))
-	if pv != "" && cv != "" && pv == cv {
-		r := "vat_number"
-		return 100, &r
+	match, conflict := matchFiscalIDs(p, c)
+	if match != "" {
+		return 100, &match
 	}
-	if pt != "" && ct != "" && pt == ct {
-		r := "tax_code"
-		return 100, &r
+	if conflict {
+		// Another VAT number or tax code: a similar name is someone else.
+		return 0, nil
 	}
 	sim := nameSimilarity(p.Name, toString(c["name"]))
 	score := int(math.Round(sim))
@@ -336,10 +330,34 @@ func normalizeName(v string) string {
 	return phpTrim(spaces.ReplaceAllString(v, " "))
 }
 
-// normalizeFiscal ports 1.x exactly: characters outside A-Z0-9 are removed
-// before upper-casing, so lower-case letters are dropped.
+// matchFiscalIDs compares the VAT numbers and the tax codes of an XML party
+// and a company, client or supplier. match is "vat_number" or "tax_code"
+// when one is the same on both sides; conflict is true when an identifier
+// present on both sides differs, which rules out a match by name.
+func matchFiscalIDs(p *Party, c map[string]any) (match string, conflict bool) {
+	pv, cv := normalizeVat(p.VatNumber), normalizeVat(toString(c["vat_number"]))
+	pt, ct := normalizeFiscal(p.TaxCode), normalizeFiscal(toString(c["tax_code"]))
+	switch {
+	case pv != "" && pv == cv:
+		return "vat_number", false
+	case pt != "" && pt == ct:
+		return "tax_code", false
+	}
+	return "", (pv != "" && cv != "") || (pt != "" && ct != "")
+}
+
+// normalizeFiscal upper-cases an identifier and keeps only A-Z0-9 (1.x
+// stripped before upper-casing, dropping lower-case letters).
 func normalizeFiscal(v string) string {
-	return asciiUpper(nonAlnumUpper.ReplaceAllString(v, ""))
+	return nonAlnumUpper.ReplaceAllString(asciiUpper(v), "")
+}
+
+var countryPrefix = regexp.MustCompile(`^[A-Z]{2}`)
+
+// normalizeVat is normalizeFiscal without the country prefix: the XML
+// always has it (IdPaese), the Fatture in Cloud registry often does not.
+func normalizeVat(v string) string {
+	return countryPrefix.ReplaceAllString(normalizeFiscal(v), "")
 }
 
 // EscapeQueryValue escapes a value for the Fatture in Cloud query syntax:
