@@ -66,6 +66,12 @@ func fetchPages(ctx context.Context, client *ficapi.Client, req *ficapi.Request,
 		if err := json.Unmarshal(resp.Body, &p); err != nil {
 			return nil, &app.Error{Kind: app.KindAPI, Message: "The API answered with something that is not a list page.", Err: err}
 		}
+		if p.Data == nil {
+			return nil, &app.Error{Kind: app.KindAPI, Message: fmt.Sprintf("Page %d has no list of items: it is not a list page.", n)}
+		}
+		if p.CurrentPage != nil && *p.CurrentPage != n {
+			return nil, &app.Error{Kind: app.KindAPI, Message: fmt.Sprintf("Asked for page %d, the API answered page %d.", n, *p.CurrentPage), Hint: "Run the command again."}
+		}
 		return &p, nil
 	}
 

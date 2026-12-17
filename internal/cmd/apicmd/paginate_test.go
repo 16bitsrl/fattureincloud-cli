@@ -234,3 +234,27 @@ func TestAllWaitsForARateLimitOnEveryWorker(t *testing.T) {
 		t.Fatalf("only %d requests after the rate limit", waited)
 	}
 }
+
+// Final review C12/A22: a page that answers another page number (here page 1
+// again for page 2) or is not a list must fail, not merge duplicate rows.
+func TestAllFailsOnAPageThatIsNotTheOneRequested(t *testing.T) {
+	for name, second := range map[string]string{
+		"other page": `{"current_page":1,"data":[{"id":1}],"last_page":2,"total":2}`,
+		"no data":    `{"current_page":2,"last_page":2,"total":2}`,
+		"null data":  `{"current_page":2,"data":null,"last_page":2,"total":2}`,
+	} {
+		e, mux := signedIn(t)
+		mux.HandleFunc("GET /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("page") == "1" {
+				fmt.Fprint(w, `{"current_page":1,"data":[{"id":1}],"last_page":2,"total":2}`)
+				return
+			}
+			fmt.Fprint(w, second)
+		})
+		r := e.Run("api", "list-clients", "--all", "--json")
+		if r.Code != 1 || r.Stdout != "" {
+			t.Fatalf("%s: got %+v", name, r)
+		}
+		jsonError(t, r.Stderr)
+	}
+}
