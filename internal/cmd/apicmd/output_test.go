@@ -108,3 +108,73 @@ func TestLimitZeroIsAUsageError(t *testing.T) {
 	}
 	jsonError(t, r.Stderr)
 }
+
+// Final review A19: after a write, any answer that cannot be printed (not
+// JSON, invalid JSON, a failing filter) must say the request succeeded and
+// keep the answer, never suggest sending it again.
+func TestUnprintableAnswerOfAWriteNeverSuggestsSendingItAgain(t *testing.T) {
+	for _, c := range []struct{ ctype, body string }{
+		{"text/html", "<html>created 77</html>"},
+		{"application/json", `{"data":{"id":77}`},
+	} {
+		e, mux := signedIn(t)
+		var calls atomic.Int32
+		mux.HandleFunc("POST /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			w.Header().Set("Content-Type", c.ctype)
+			io.WriteString(w, c.body)
+		})
+		for _, args := range [][]string{
+			{"api", "create-client", "--input", `{"data":{"name":"x"}}`, "--json", "--jq", ".id"},
+			{"api", "create-client", "--input", `{"data":{"name":"x"}}`, "--json"},
+			{"api", "/c/{company_id}/entities/clients", "-d", `{"data":{"name":"x"}}`, "--yes", "--json"},
+		} {
+			r := e.Run(args...)
+			if r.Code == 0 || r.Stdout != "" {
+				t.Fatalf("%s %v: got %+v", c.ctype, args, r)
+			}
+			env := jsonError(t, r.Stderr)
+			hint, _ := env["hint"].(string)
+			text := strings.ToLower(env["message"].(string) + " " + hint)
+			if strings.Contains(text, "run again") || strings.Contains(text, "run without") || !strings.Contains(text, "do not send it again") {
+				t.Fatalf("%s %v: error %v", c.ctype, args, env)
+			}
+			if resp, _ := env["response"].(string); !strings.Contains(resp, "77") {
+				t.Fatalf("%s %v: the answer of the write is missing: %v", c.ctype, args, env)
+			}
+		}
+		if calls.Load() != 3 {
+			t.Fatalf("%d calls", calls.Load())
+		}
+	}
+}
+
+// Final review A19: --headers printed the headers before a failing filter.
+func TestFailingJQWithHeadersPrintsNothing(t *testing.T) {
+	e, mux := signedIn(t)
+	mux.HandleFunc("GET /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"data":[{"id":1}]}`)
+	})
+	r := e.Run("api", "list-clients", "--headers", "--jq", `error("oops")`)
+	if r.Code != 1 || r.Stdout != "" || !strings.Contains(r.Stderr, "oops") {
+		t.Fatalf("got %+v", r)
+	}
+	r = e.Run("api", "list-clients", "--headers", "--jq", `.data[0].id`)
+	if r.Code != 0 || !strings.HasPrefix(r.Stdout, "HTTP 200 OK\n") || !strings.HasSuffix(r.Stdout, "\n\n1\n") {
+		t.Fatalf("got %+v", r)
+	}
+}
+
+// Final review A19: an HTML answer to a write told the person to add
+// --output-html, i.e. to send the write again.
+func TestHTMLAnswerOfAWriteDoesNotSuggestSendingItAgain(t *testing.T) {
+	e, mux := signedIn(t)
+	mux.HandleFunc("POST /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		io.WriteString(w, "<html>created</html>")
+	})
+	r := e.Run("api", "create-client", "--input", `{"data":{"name":"x"}}`)
+	if r.Code != 0 || !strings.Contains(r.Stderr, "do not send it again") {
+		t.Fatalf("got %+v", r)
+	}
+}

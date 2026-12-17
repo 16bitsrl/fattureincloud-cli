@@ -26,8 +26,8 @@ type outputOptions struct {
 	headers    bool
 	outputHTML bool
 
-	// write is set for requests that change something: a failing --jq must
-	// then never suggest sending the request again.
+	// write is set for requests that change something: an answer that cannot
+	// be printed must then never suggest sending the request again.
 	write bool
 
 	query *gojq.Code
@@ -75,8 +75,44 @@ func isJSONType(ct string) bool {
 	return mt == "application/json" || strings.HasSuffix(mt, "+json")
 }
 
-// printResponse prints a successful answer.
+// printResponse prints a successful answer. Nothing reaches stdout unless
+// all of it can be printed. After a write, a failure to print says that the
+// request succeeded and keeps the answer in the error.
 func (o *outputOptions) printResponse(a *app.App, resp *ficapi.Response, noContent string) error {
+	out := a.Out
+	var buf bytes.Buffer
+	a.Out = &buf
+	err := o.printAnswer(a, resp, noContent)
+	a.Out = out
+	if err != nil {
+		if o.write {
+			return writeSucceeded(err, resp.Body)
+		}
+		return err
+	}
+	_, err = out.Write(buf.Bytes())
+	return err
+}
+
+// writeSucceeded turns a failure met while printing the answer of a write
+// into an error that says not to send the request again.
+func writeSucceeded(err error, body []byte) error {
+	e := app.AsError(err)
+	e.Message = strings.TrimSuffix(e.Message, ".") + ". The request succeeded: do not send it again."
+	e.Hint = "Its answer is in the error (response, with --json)."
+	if e.Details == nil {
+		e.Details = map[string]any{}
+	}
+	body = bytes.TrimSpace(body)
+	if json.Valid(body) {
+		e.Details["response"] = json.RawMessage(body)
+	} else {
+		e.Details["response"] = string(body)
+	}
+	return e
+}
+
+func (o *outputOptions) printAnswer(a *app.App, resp *ficapi.Response, noContent string) error {
 	if o.headers {
 		o.printHeaders(a, resp)
 	}
@@ -158,6 +194,10 @@ func (o *outputOptions) printOther(a *app.App, resp *ficapi.Response, ct string)
 		return app.Errorf(app.KindAPI, "Drop --jq for this operation.", "--jq needs a JSON answer, this one is %s.", ct)
 	}
 	if strings.Contains(ct, "text/html") && !o.outputHTML {
+		if o.write {
+			a.Hint("The request succeeded: do not send it again. Add --output-html next time to print such answers.")
+			return nil
+		}
 		a.Hint("Add --output-html to print it.")
 		return nil
 	}
@@ -188,11 +228,6 @@ func (o *outputOptions) runJQ(a *app.App, v any) error {
 		if err, ok := r.(error); ok {
 			if he, ok := err.(*gojq.HaltError); ok && he.Value() == nil {
 				break
-			}
-			if o.write {
-				e := app.Errorf(app.KindFailed, "Its answer is in the error (response, with --json); check the expression before the next request.", "--jq failed: %v. The request succeeded: do not send it again.", err)
-				e.Details = map[string]any{"response": v}
-				return e
 			}
 			return app.Errorf(app.KindFailed, "The request itself succeeded. Check the expression against the answer (run without --jq to see it).", "--jq failed: %v.", err)
 		}
