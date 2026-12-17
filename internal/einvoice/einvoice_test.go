@@ -558,3 +558,31 @@ func TestAOneCentDiscountIsSentAsTheEffectiveUnitPrice(t *testing.T) {
 		t.Errorf("warnings = %q", m.Warnings)
 	}
 }
+
+// Final review: an Italian VAT number matched a German one with the same
+// digits, because the country prefix was dropped on both sides.
+func TestVATNumbersOfDifferentCountriesNeverMatch(t *testing.T) {
+	p := &Party{Name: "Acme", VatNumber: "IT09876543210"}
+	for _, c := range []map[string]any{
+		{"id": 1, "name": "Other", "vat_number": "DE09876543210"},
+		{"id": 2, "name": "Other", "vat_number": "09876543210", "country_iso": "DE"},
+	} {
+		if match, conflict := matchFiscalIDs(p, c); match != "" || !conflict {
+			t.Errorf("%v: match %q conflict %v", c, match, conflict)
+		}
+	}
+	// A missing prefix on one side still matches, also when that side is
+	// Italian.
+	for _, c := range []map[string]any{
+		{"id": 3, "name": "Other", "vat_number": "09876543210"},
+		{"id": 4, "name": "Other", "vat_number": "09876543210", "country_iso": "IT"},
+		{"id": 5, "name": "Other", "vat_number": "it 09876543210"},
+	} {
+		if match, _ := matchFiscalIDs(p, c); match != "vat_number" {
+			t.Errorf("%v: match %q", c, match)
+		}
+	}
+	if match, _ := matchFiscalIDs(&Party{VatNumber: "EL123456789"}, map[string]any{"vat_number": "123456789", "country_iso": "GR"}); match != "vat_number" {
+		t.Errorf("Greek VAT: match %q", match)
+	}
+}

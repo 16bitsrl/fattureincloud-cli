@@ -345,10 +345,10 @@ func normalizeName(v string) string {
 // when one is the same on both sides; conflict is true when an identifier
 // present on both sides differs, which rules out a match by name.
 func matchFiscalIDs(p *Party, c map[string]any) (match string, conflict bool) {
-	pv, cv := normalizeVat(p.VatNumber), normalizeVat(toString(c["vat_number"]))
+	pv, cv := normalizeFiscal(p.VatNumber), normalizeFiscal(toString(c["vat_number"]))
 	pt, ct := normalizeFiscal(p.TaxCode), normalizeFiscal(toString(c["tax_code"]))
 	switch {
-	case pv != "" && pv == cv:
+	case pv != "" && cv != "" && sameVat(pv, cv, toString(c["country_iso"])):
 		return "vat_number", false
 	case pt != "" && pt == ct:
 		return "tax_code", false
@@ -364,10 +364,37 @@ func normalizeFiscal(v string) string {
 
 var countryPrefix = regexp.MustCompile(`^[A-Z]{2}`)
 
-// normalizeVat is normalizeFiscal without the country prefix: the XML
-// always has it (IdPaese), the Fatture in Cloud registry often does not.
-func normalizeVat(v string) string {
-	return countryPrefix.ReplaceAllString(normalizeFiscal(v), "")
+// sameVat compares two normalized VAT numbers. The XML always has the
+// country prefix (IdPaese), the Fatture in Cloud registry often does not: a
+// missing prefix is then the registry's country (registryCountry), when
+// known, and is ignored otherwise. Two different countries never match.
+func sameVat(xml, registry, registryCountry string) bool {
+	cx, nx := splitVat(xml)
+	cr, nr := splitVat(registry)
+	if nx != nr {
+		return false
+	}
+	if rc := normalizeFiscal(registryCountry); cr == "" && len(rc) == 2 {
+		cr = vatCountry(rc)
+	}
+	return cx == "" || cr == "" || cx == cr
+}
+
+// splitVat splits a normalized VAT number into its country prefix (empty
+// when it has none) and the rest.
+func splitVat(v string) (country, number string) {
+	if p := countryPrefix.FindString(v); p != "" {
+		return vatCountry(p), v[len(p):]
+	}
+	return "", v
+}
+
+// vatCountry is the ISO code of a VAT prefix: Greece uses EL.
+func vatCountry(prefix string) string {
+	if prefix == "EL" {
+		return "GR"
+	}
+	return prefix
 }
 
 // EscapeQueryValue escapes a value for the Fatture in Cloud query syntax:
