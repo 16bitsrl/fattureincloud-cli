@@ -161,7 +161,7 @@ func runLogin(ctx context.Context, cmd *cobra.Command, a *app.App, o *loginOptio
 		a.Warn("--client-secret is deprecated and leaves the secret in your shell history: use FIC_CLIENT_SECRET or --client-secret-stdin.")
 		secret = o.clientSecret
 	case o.clientSecretStdin:
-		if secret, err = readSecret(a, "Paste the client secret and press Enter: "); err != nil {
+		if secret, err = readSecret(a, "Paste the client secret and press Enter: ", fixCommand(cmd, nil)+" < secret.txt"); err != nil {
 			return err
 		}
 	case custom || a.Env("FIC_CLIENT_ID") != "":
@@ -207,7 +207,7 @@ func loginWithToken(ctx context.Context, cmd *cobra.Command, a *app.App, o *logi
 		token = strings.TrimSpace(string(data))
 	default:
 		var err error
-		if token, err = readSecret(a, "Paste the access token and press Enter: "); err != nil {
+		if token, err = readSecret(a, "Paste the access token and press Enter: ", fixCommand(cmd, nil)+" < token.txt"); err != nil {
 			return err
 		}
 	}
@@ -544,28 +544,33 @@ func chooseCompanyAfterLogin(ctx context.Context, a *app.App, st *config.Store, 
 }
 
 // readSecret reads one secret from stdin: a line on a terminal (after a
-// prompt on stderr), everything otherwise.
-func readSecret(a *app.App, prompt string) (string, error) {
+// prompt on stderr), everything otherwise. When prompts are off (--no-input,
+// FIC_NO_INPUT, CI, --json) a terminal is not read: it fails with exit 2 and
+// redirect, the command to run with the secret on stdin.
+func readSecret(a *app.App, prompt, redirect string) (string, error) {
 	if a.InTTY {
+		if !a.Interactive() {
+			return "", app.InputRequired("Pass it on stdin: "+redirect, "Prompts are off (--no-input, FIC_NO_INPUT, CI or --json), so the secret cannot be typed at the terminal.")
+		}
 		fmt.Fprint(a.Err, prompt)
 		if f, ok := a.In.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
 			// Do not echo the secret on screen.
 			b, err := term.ReadPassword(int(f.Fd()))
 			fmt.Fprintln(a.Err)
 			if err != nil {
-				return "", app.UsageError("Pass it on stdin: fic auth login --with-token < token.txt", "Could not read the secret: %v", err)
+				return "", app.UsageError("Pass it on stdin: "+redirect, "Could not read the secret: %v", err)
 			}
 			return strings.TrimSpace(string(b)), nil
 		}
 		line, err := bufio.NewReader(a.In).ReadString('\n')
 		if err != nil && line == "" {
-			return "", app.UsageError("Pass it on stdin: fic auth login --with-token < token.txt", "Nothing was read from stdin.")
+			return "", app.UsageError("Pass it on stdin: "+redirect, "Nothing was read from stdin.")
 		}
 		return strings.TrimSpace(line), nil
 	}
 	data, err := io.ReadAll(io.LimitReader(a.In, 64<<10))
 	if err != nil {
-		return "", app.UsageError("Pass it on stdin: fic auth login --with-token < token.txt", "Could not read stdin: %v", err)
+		return "", app.UsageError("Pass it on stdin: "+redirect, "Could not read stdin: %v", err)
 	}
 	return strings.TrimSpace(string(data)), nil
 }

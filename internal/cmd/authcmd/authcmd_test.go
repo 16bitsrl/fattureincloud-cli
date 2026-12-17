@@ -590,3 +590,33 @@ func TestStatusWithFICTokenReportsNothingOfTheStoredSignIn(t *testing.T) {
 		t.Errorf("human: %+v", r)
 	}
 }
+
+func TestSecretAtATerminalIsNotAskedWhenPromptsAreOff(t *testing.T) {
+	for _, tc := range []struct {
+		env  map[string]string
+		args []string
+		file string
+	}{
+		{nil, []string{"auth", "login", "--with-token", "--no-input"}, "< token.txt"},
+		{map[string]string{"FIC_NO_INPUT": "1"}, []string{"auth", "login", "--with-token"}, "< token.txt"},
+		{map[string]string{"CI": "true"}, []string{"auth", "login", "--with-token"}, "< token.txt"},
+		{nil, []string{"auth", "login", "--client-id", "c", "--client-secret-stdin", "--no-input"}, "< secret.txt"},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			e := newEnv(t, &fakeAPI{})
+			e.TTY = true
+			for k, v := range tc.env {
+				e.Vars[k] = v
+			}
+			r := e.RunStdin("typed-secret\n", tc.args...)
+			if r.Code != 2 || !strings.Contains(r.Stderr, tc.file) || strings.Contains(r.Stderr, "Paste") {
+				t.Fatalf("got %+v", r)
+			}
+		})
+	}
+	// Redirected stdin still works without prompts.
+	e := newEnv(t, &fakeAPI{})
+	if r := e.RunStdin("good-token\n", "auth", "login", "--with-token", "--no-input"); r.Code != 0 {
+		t.Fatalf("redirected stdin: %+v", r)
+	}
+}
