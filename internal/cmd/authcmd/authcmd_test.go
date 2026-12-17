@@ -620,3 +620,47 @@ func TestSecretAtATerminalIsNotAskedWhenPromptsAreOff(t *testing.T) {
 		t.Fatalf("redirected stdin: %+v", r)
 	}
 }
+
+func TestTokenEndpointServerErrorsAreRetryableNotASignInRefusal(t *testing.T) {
+	for _, status := range []int{503, 429} {
+		f := &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1"), {status, `{"error":"server_error"}`}}}
+		e := newEnv(t, f)
+		if r := e.Run("auth", "login"); r.Code != 0 {
+			t.Fatalf("login: %+v", r)
+		}
+		r := e.Run("auth", "refresh", "--json")
+		if r.Code != 1 {
+			t.Fatalf("HTTP %d: %+v", status, r)
+		}
+		if kind := jsonErr(t, r.Stderr)["kind"]; kind == "unauthenticated" || strings.Contains(r.Stderr, "refused the sign-in") {
+			t.Fatalf("HTTP %d reported as a refused sign-in: %s", status, r.Stderr)
+		}
+	}
+	// A real OAuth refusal still asks to sign in again (exit 3).
+	f := &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1"), {400, `{"error":"invalid_grant"}`}}}
+	e := newEnv(t, f)
+	e.Run("auth", "login")
+	if r := e.Run("auth", "refresh"); r.Code != 3 || !strings.Contains(r.Stderr, "fic auth login") {
+		t.Fatalf("invalid_grant: %+v", r)
+	}
+}
+
+func TestDeviceCodeLoginKeepsPollingAfterAServerError(t *testing.T) {
+	f := &fakeAPI{tokens: []tokenAnswer{pending(), {502, `<html>Bad Gateway</html>`}, {503, `{}`}, granted("device-token", "device-refresh")}}
+	e := newEnv(t, f)
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	if len(f.requests) != 4 {
+		t.Fatalf("polls: %d", len(f.requests))
+	}
+}
+
+func jsonErr(t *testing.T, stderr string) map[string]any {
+	t.Helper()
+	var env struct{ Error map[string]any }
+	if err := json.Unmarshal([]byte(stderr), &env); err != nil || env.Error == nil {
+		t.Fatalf("stderr is not one JSON error: %q", stderr)
+	}
+	return env.Error
+}

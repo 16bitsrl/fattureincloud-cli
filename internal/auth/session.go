@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -197,6 +198,8 @@ func RefreshToken(ctx context.Context, a *app.App, sess *config.Session) (*Token
 
 // PostToken calls /oauth/token with a JSON body and decodes the answer. An
 // OAuth error answer is returned as *app.Error with Details["oauth_error"].
+// A server error (5xx) or a rate limit (429) is a temporary failure (exit 1),
+// not a refused sign-in.
 func PostToken(ctx context.Context, a *app.App, body map[string]string) (*TokenResponse, error) {
 	c := NewClientWith(a, nil)
 	c.MaxAttempts = 1
@@ -208,6 +211,18 @@ func PostToken(ctx context.Context, a *app.App, body map[string]string) (*TokenR
 	}
 	var tok TokenResponse
 	_ = json.Unmarshal(resp.Body, &tok)
+	if resp.Status >= 500 || resp.Status == http.StatusTooManyRequests {
+		kind := app.KindAPI
+		if resp.Status == http.StatusTooManyRequests {
+			kind = app.KindRateLimited
+		}
+		return &tok, &app.Error{
+			Kind:    kind,
+			Message: fmt.Sprintf("Fatture in Cloud could not complete the sign-in right now (HTTP %d).", resp.Status),
+			Hint:    "Try again in a few minutes.",
+			Status:  resp.Status,
+		}
+	}
 	if !resp.OK() || tok.AccessToken == "" {
 		msg := tok.ErrorDescription
 		if msg == "" {
