@@ -500,7 +500,23 @@ func (st *Store) Reset() ([]string, error) {
 
 // Reset is Store.Reset without opening the store, so it works when the
 // files do not parse. noKeyring (FIC_NO_KEYRING) leaves the keychain alone.
+// It holds the settings lock and then the sign-in lock (always in this
+// order), so no other fic writes the files meanwhile. When the keychain entry
+// cannot be removed it returns the moved files and an error: running it again
+// retries.
 func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, error) {
+	if _, err := os.Stat(paths.ConfigDir); err == nil {
+		configLock, err := lockFile(filepath.Join(paths.ConfigDir, "config.lock"), 10*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		defer configLock.Unlock()
+		authLock, err := lockFile(filepath.Join(paths.ConfigDir, "auth.lock"), 30*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		defer authLock.Unlock()
+	}
 	inKeyring := tokensMayBeInKeyring(paths, noKeyring)
 	var moved []string
 	for _, p := range []string{paths.ConfigFile(), paths.AuthFile()} {
@@ -513,7 +529,13 @@ func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, er
 		}
 	}
 	if inKeyring {
-		_ = kr.Delete(paths.KeyringAccount())
+		if err := kr.Delete(paths.KeyringAccount()); err != nil && !errors.Is(err, ErrKeyringNotFound) {
+			return moved, &FileError{
+				Msg:  "Could not remove the sign-in from the system keychain: " + err.Error(),
+				Hint: "Unlock the keychain and run: fic config reset --yes",
+				Err:  err,
+			}
+		}
 	}
 	return moved, nil
 }

@@ -134,3 +134,33 @@ func TestConfigResetNeedsConfirmationAndWorksOnCorruptFiles(t *testing.T) {
 		t.Fatalf("declined: %+v", r)
 	}
 }
+
+func TestConfigResetFailsWhenTheKeychainKeepsTheSignIn(t *testing.T) {
+	e := clitest.New(t)
+	os.MkdirAll(e.ConfigDir(), 0o700)
+	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT"}`)
+	e.Keyring.Fail = true
+	r := e.Run("config", "reset", "--yes", "--json")
+	var env struct{ Error map[string]any }
+	if err := json.Unmarshal([]byte(r.Stderr), &env); err != nil || r.Code != 1 || r.Stdout != "" {
+		t.Fatalf("got %+v", r)
+	}
+	if !strings.Contains(env.Error["message"].(string), "keychain") || !strings.Contains(env.Error["hint"].(string), "fic config reset --yes") {
+		t.Errorf("error: %v", env.Error)
+	}
+	if moved, _ := env.Error["moved"].([]any); len(moved) != 1 {
+		t.Errorf("moved: %v", env.Error)
+	}
+	r = e.Run("config", "reset", "--yes")
+	if r.Code != 1 || !strings.Contains(r.Stderr, "keychain") {
+		t.Fatalf("human: %+v", r)
+	}
+	e.Keyring.Fail = false
+	if r = e.Run("config", "reset", "--yes"); r.Code != 0 {
+		t.Fatalf("retry: %+v", r)
+	}
+	if _, err := e.Keyring.Get(e.KeyringAccount()); err == nil {
+		t.Fatal("sign-in left in the keychain")
+	}
+}

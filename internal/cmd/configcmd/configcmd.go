@@ -344,7 +344,11 @@ func resetCmd(a *app.App) *cobra.Command {
 		Short: "Start over: move config.json and auth.json aside and sign out",
 		Long: `Move config.json and auth.json aside (renamed to *.broken-TIMESTAMP, so
 nothing is lost) and remove the sign-in from the system keychain. Use it
-when a file is damaged or to start from scratch; then run fic auth login.`,
+when a file is damaged or to start from scratch; then run fic auth login.
+
+Exit code 1 when the sign-in could not be removed from the keychain (e.g.
+locked): the files are moved anyway; unlock it and run the command again.
+With --json the error lists the moved files in "moved".`,
 		Example: `  fic config reset
   fic config reset --yes`,
 		Args: cobra.NoArgs,
@@ -355,7 +359,16 @@ when a file is damaged or to start from scratch; then run fic auth login.`,
 			// Not through a.Store(): reset must work when the files do not parse.
 			moved, err := config.Reset(a.Paths(), a.Keyring, a.Now(), a.EnvBool("FIC_NO_KEYRING"))
 			if err != nil {
-				return app.ConfigError(err)
+				e := app.ConfigError(err)
+				if len(moved) > 0 {
+					e.Details = map[string]any{"moved": moved}
+					if !a.JSON {
+						for _, m := range moved {
+							a.Info("Moved aside: %s", m)
+						}
+					}
+				}
+				return e
 			}
 			if a.JSON {
 				if moved == nil {

@@ -156,9 +156,21 @@ func (l *Lock) Unlock() {
 	}
 }
 
-// moveAside renames a broken file to <name>.broken-<timestamp>.
+// moveAside renames a broken file to <name>.broken-<timestamp>, adding -2,
+// -3... when that name is taken, so an earlier copy is never overwritten.
+// Callers hold the locks of the folder.
 func moveAside(path string, now time.Time) (string, error) {
-	dest := fmt.Sprintf("%s.broken-%s", path, now.UTC().Format("20060102T150405Z"))
+	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	base := fmt.Sprintf("%s.broken-%s", path, now.UTC().Format("20060102T150405Z"))
+	dest := base
+	for n := 2; ; n++ {
+		if _, err := os.Lstat(dest); errors.Is(err, fs.ErrNotExist) {
+			break
+		}
+		dest = fmt.Sprintf("%s-%d", base, n)
+	}
 	if err := os.Rename(path, dest); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return "", nil

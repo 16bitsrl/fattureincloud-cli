@@ -1,6 +1,8 @@
 package config_test
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -201,5 +203,73 @@ func TestReadOnlyStoreReadsA1xFolderWithoutMovingIt(t *testing.T) {
 	}
 	if len(kr.calls) != 0 {
 		t.Fatalf("keychain touched: %v", kr.calls)
+	}
+}
+
+func TestResetReportsASignInLeftInTheKeychain(t *testing.T) {
+	kr := &config.MemoryKeyring{}
+	p := pathsFor(t, filepath.Join(t.TempDir(), "cfg"))
+	st := openStore(t, p, kr, false)
+	st.SaveSession(&config.Session{AccessToken: "TOK"})
+	kr.Fail = true
+	moved, err := config.Reset(p, kr, time.Now(), false)
+	if !errors.Is(err, config.ErrKeyringUnavailable) || len(moved) != 1 {
+		t.Fatalf("moved %v, err %v", moved, err)
+	}
+	// A second reset, once the keychain works, still removes the entry.
+	kr.Fail = false
+	if _, err := config.Reset(p, kr, time.Now(), false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := kr.Get(p.KeyringAccount()); err == nil {
+		t.Fatal("sign-in left in the keychain")
+	}
+}
+
+func TestResetsInTheSameSecondKeepEveryBackup(t *testing.T) {
+	p := pathsFor(t, filepath.Join(t.TempDir(), "cfg"))
+	now := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+	var all []string
+	for _, content := range []string{`{"a":1}`, `{"a":2}`, `{"a":3}`} {
+		os.MkdirAll(p.ConfigDir, 0o700)
+		os.WriteFile(p.ConfigFile(), []byte(content), 0o600)
+		moved, err := config.Reset(p, &config.MemoryKeyring{}, now, true)
+		if err != nil || len(moved) != 1 {
+			t.Fatalf("moved %v, err %v", moved, err)
+		}
+		all = append(all, moved[0])
+	}
+	for i, path := range all {
+		data, err := os.ReadFile(path)
+		if err != nil || string(data) != fmt.Sprintf(`{"a":%d}`, i+1) {
+			t.Fatalf("backup %d (%s): %q %v (all: %v)", i, path, data, err, all)
+		}
+	}
+}
+
+func TestResetWaitsForTheSignInLock(t *testing.T) {
+	kr := &config.MemoryKeyring{}
+	p := pathsFor(t, filepath.Join(t.TempDir(), "cfg"))
+	st := openStore(t, p, kr, false)
+	st.SaveSession(&config.Session{AccessToken: "TOK"})
+	lock, err := st.LockAuth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := config.Reset(p, kr, time.Now(), false)
+		done <- err
+	}()
+	time.Sleep(300 * time.Millisecond)
+	if _, err := os.Stat(p.AuthFile()); err != nil {
+		t.Fatal("reset moved auth.json while another process held the sign-in lock")
+	}
+	lock.Unlock()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(p.AuthFile()); !os.IsNotExist(err) {
+		t.Fatal("auth.json not moved")
 	}
 }
