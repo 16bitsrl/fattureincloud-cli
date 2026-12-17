@@ -492,3 +492,21 @@ func TestStatusReadsA1xSignInAfterTheMoveLikeTheNextCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestAKeychainEntryOfAnotherSignInIsNeverUsed(t *testing.T) {
+	kr := &config.MemoryKeyring{}
+	homes := []string{t.TempDir(), t.TempDir()}
+	for i, who := range []string{"mario", "anna"} {
+		p := config.ResolvePaths(env(map[string]string{"HOME": homes[i]}), "linux")
+		st := openStore(t, p, kr, false)
+		if err := st.SaveSession(&config.Session{AccessToken: who + "-at", UserEmail: who + "@example.com", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Both folders use the same keychain entry: the second sign-in replaced the first.
+	p := config.ResolvePaths(env(map[string]string{"HOME": homes[0]}), "linux")
+	s, err := openStore(t, p, kr, false).Session()
+	if err != nil || s.SignedIn() || s.AccessToken != "" || s.Unusable == "" || !strings.Contains(s.UnusableHint, "fic auth login") {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+}

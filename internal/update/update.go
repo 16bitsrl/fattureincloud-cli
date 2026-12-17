@@ -94,19 +94,13 @@ func Start(ctx context.Context, a *app.App, command string) (finish func()) {
 			msg = "\x1b[33m" + msg + "\x1b[0m"
 		}
 		fmt.Fprintln(a.Err, msg)
-		// The background check rewrites the cache too; it finishes long
-		// after this, and at worst one of the two writes is redone later.
-		c := load(path)
-		c.NotifiedAt, c.NotifiedVersion = now, cached.Latest
-		save(path, c)
+		modify(path, func(c *cache) { c.NotifiedAt, c.NotifiedVersion = now, cached.Latest })
 	}
 
 	if !due(cached, now) {
 		return finish
 	}
-	attempt := cached
-	attempt.AttemptedAt = now
-	if !save(path, attempt) {
+	if !modify(path, func(c *cache) { c.AttemptedAt = now }) {
 		// Without a writable cache every run would check: skip.
 		return finish
 	}
@@ -139,20 +133,20 @@ func Check(ctx context.Context, a *app.App) {
 	defer cancel()
 	src := release.NewSource(a.HTTP, a.Getenv, a.UserAgent())
 	latest, err := src.Latest(cctx, release.ArchiveName(a.GOOS, runtime.GOARCH))
-	c := load(path)
-	c.CheckedAt = c.AttemptedAt
-	if c.CheckedAt.IsZero() {
-		c.CheckedAt = a.Now()
-	}
-	switch {
-	case err == nil:
-		c.Latest, c.Failures = latest, 0
-	case errors.Is(err, release.ErrRateLimited):
-		c.Failures = 0 // no news
-	default:
-		c.Failures++
-	}
-	save(path, c)
+	modify(path, func(c *cache) {
+		c.CheckedAt = c.AttemptedAt
+		if c.CheckedAt.IsZero() {
+			c.CheckedAt = a.Now()
+		}
+		switch {
+		case err == nil:
+			c.Latest, c.Failures = latest, 0
+		case errors.Is(err, release.ErrRateLimited):
+			c.Failures = 0 // no news
+		default:
+			c.Failures++
+		}
+	})
 }
 
 // Command is the hidden command the background process runs.
@@ -244,6 +238,22 @@ func load(path string) cache {
 		_ = json.Unmarshal(data, &c)
 	}
 	return c
+}
+
+// modify rewrites the cache under a short lock: the command and the
+// background check both write it.
+func modify(path string, fn func(*cache)) bool {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return false
+	}
+	lock, err := config.LockFile(path+".lock", 2*time.Second)
+	if err != nil {
+		return false
+	}
+	defer lock.Unlock()
+	c := load(path)
+	fn(&c)
+	return save(path, c)
 }
 
 func save(path string, c cache) bool {

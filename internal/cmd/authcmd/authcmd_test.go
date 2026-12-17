@@ -1093,3 +1093,45 @@ func TestARequestIsNeverRepeatedAfterFic1xSignsInAgain(t *testing.T) {
 		})
 	}
 }
+
+func TestARenewalIsNotSavedWhenFic1xSignsInDuringIt(t *testing.T) {
+	f := &fakeAPI{tokens: []tokenAnswer{granted("mario-at", "mario-rt"), granted("mario-at2", "mario-rt2")}}
+	e := newEnv(t, f)
+	e.Vars["FIC_NO_KEYRING"] = "1"
+	if r := e.Run("auth", "login", "--grant", "entity.clients:a"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	f.onToken = func() {
+		// fic 1.x ignores the lock: it signs in as Anna while the renewal runs.
+		md := readJSON(t, authFile(e))
+		md["access_token"], md["refresh_token"], md["user_email"] = "anna-at", "anna-rt", "anna@example.com"
+		b, _ := json.Marshal(md)
+		os.WriteFile(authFile(e), b, 0o600)
+	}
+	var seen []string
+	e.Mux.HandleFunc("POST /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.Header.Get("Authorization"))
+		w.WriteHeader(401)
+		io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+	})
+	r := e.Run("api", "create-client", "--input", `{"data":{"name":"X"}}`, "--json")
+	if r.Code != 3 || !strings.Contains(r.Stderr, "sign-in changed") || len(seen) != 1 {
+		t.Fatalf("got %+v, requests %v", r, seen)
+	}
+	if md := readJSON(t, authFile(e)); md["access_token"] != "anna-at" {
+		t.Fatalf("Anna's sign-in was overwritten: %v", md)
+	}
+}
+
+func TestGrantNeverKeepsTheNameOfThePreviousAccount(t *testing.T) {
+	f := &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1"), granted("bad-token", "rt2")}}
+	e := newEnv(t, f)
+	if r := e.Run("auth", "login"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	e.Run("auth", "grant", "entity.clients:a")
+	md := readJSON(t, authFile(e))
+	if md["user_email"] != nil || md["user_name"] != nil {
+		t.Fatalf("auth.json keeps the previous account: %v", md)
+	}
+}

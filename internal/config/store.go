@@ -246,9 +246,18 @@ func (st *Store) Session() (*Session, error) {
 			}
 		default:
 			var sec secrets
-			if json.Unmarshal([]byte(raw), &sec) == nil {
-				sess.AccessToken, sess.RefreshToken, sess.ClientSecret = sec.AccessToken, sec.RefreshToken, sec.ClientSecret
+			if json.Unmarshal([]byte(raw), &sec) != nil {
+				break
 			}
+			// Entries written before session ids, or while auth.json gets
+			// its first one, carry none: they are accepted.
+			if sec.SessionID != "" && sess.SessionID != "" && sec.SessionID != sess.SessionID {
+				sess.SessionID = ""
+				sess.Unusable = "The sign-in saved in " + st.paths.ConfigDir + " does not match the one in the system keychain: sign in again."
+				sess.UnusableHint = "Run: fic auth login"
+				break
+			}
+			sess.AccessToken, sess.RefreshToken, sess.ClientSecret = sec.AccessToken, sec.RefreshToken, sec.ClientSecret
 		}
 	}
 	return sess, nil
@@ -364,7 +373,7 @@ func (st *Store) writeSession(sess *Session) error {
 	delete(out, "expires_in")
 	delete(out, "token_check")
 
-	sec := secrets{AccessToken: sess.AccessToken, RefreshToken: sess.RefreshToken, ClientSecret: sess.ClientSecret}
+	sec := secrets{AccessToken: sess.AccessToken, RefreshToken: sess.RefreshToken, ClientSecret: sess.ClientSecret, SessionID: sess.SessionID}
 	if sess.CredentialStore == StoreFile {
 		set("access_token", nullIfEmpty(sec.AccessToken))
 		set("refresh_token", nullIfEmpty(sec.RefreshToken))
@@ -427,6 +436,10 @@ type secrets struct {
 	AccessToken  string `json:"access_token,omitempty"`
 	RefreshToken string `json:"refresh_token,omitempty"`
 	ClientSecret string `json:"client_secret,omitempty"`
+	// SessionID ties the entry to the sign-in recorded in auth.json: another
+	// folder sharing the entry, or a sign-in whose auth.json was not saved,
+	// writes another one.
+	SessionID string `json:"session_id,omitempty"`
 }
 
 func decodeSession(obj map[string]json.RawMessage) *Session {

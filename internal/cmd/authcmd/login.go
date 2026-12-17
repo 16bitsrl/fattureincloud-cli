@@ -303,9 +303,9 @@ func runGrant(ctx context.Context, cmd *cobra.Command, a *app.App, o *loginOptio
 		s.TokenType = orDefault(tok.TokenType, "bearer")
 		s.ExpiresAt = expiresAt(a, tok.ExpiresIn)
 		s.ClientID = clientID
-		if user.Name != "" || user.Email != "" {
-			s.UserName, s.UserEmail = user.Name, user.Email
-		}
+		// The approval may come from another account: never keep the
+		// previous name when the new one is unknown.
+		s.UserName, s.UserEmail = user.Name, user.Email
 		s.Scopes = scopes
 	})
 	if err != nil {

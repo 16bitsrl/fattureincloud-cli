@@ -128,6 +128,9 @@ func WriteFileAtomic(path string, data []byte, mode os.FileMode) error {
 type Lock struct{ fl *flock.Flock }
 
 // lockFile takes an exclusive lock on path, waiting up to timeout.
+// LockFile takes an exclusive lock on path, waiting at most timeout.
+func LockFile(path string, timeout time.Duration) (*Lock, error) { return lockFile(path, timeout) }
+
 func lockFile(path string, timeout time.Duration) (*Lock, error) {
 	if err := ensureDir(filepath.Dir(path)); err != nil {
 		return nil, err
