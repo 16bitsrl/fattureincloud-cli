@@ -155,6 +155,9 @@ func itemFor(p *plan) reportItem {
 		it.Error = &itemError{Kind: "invalid_file", Message: p.Error}
 	case "blocked":
 		it.Error = &itemError{Kind: "not_our_company", Message: p.Blocked}
+		if p.DuplicateOf != "" {
+			it.Error.Kind = "duplicate"
+		}
 	}
 	if p.ErrKind != "" {
 		it.Error = &itemError{Kind: p.ErrKind, Message: p.ErrMessage}

@@ -355,6 +355,7 @@ Important notes:
 - Exit codes: 0 done, 1 nothing imported or cancelled, 2 usage or confirmation needed, 4 the outcome of a document is unknown, 5 some documents failed
 - Non-EUR documents require an exchange rate: without a terminal pass `--exchange-rate` (applied to all non-EUR files), otherwise the CLI asks
 - Signed `.xml.p7m` files are supported and unpacked before import
+- The same document found twice in one run (same direction, counterparty, type, number and date, e.g. an XML and its signed `.p7m`) is imported once: the later file is `skipped` with error kind `duplicate`. Documents already in Fatture in Cloud are not checked
 - XML attachments are carried over too; if there are multiple embedded attachments, they are bundled into a zip because Fatture in Cloud exposes one structured attachment slot (`attachment_token`)
 - The import preserves XML-specific sections in `ei_raw`
 - Supported e-invoice fields are mapped to structured Fatture in Cloud fields first; `ei_raw` is the fallback for unsupported sections

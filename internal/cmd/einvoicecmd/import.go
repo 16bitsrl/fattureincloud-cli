@@ -60,11 +60,14 @@ number, tax code or name matches. Embedded attachments are uploaded too
 
 Every file is checked first and a plan is shown; nothing is created until
 you confirm (--yes without a terminal). Use --dry-run to only see the plan.
+A document found twice (a copy under another name, or an XML and its signed
+.p7m) is imported once: the later file is skipped.
 
 With --json the result is a report on stdout (schema_version 1) with one
 item per file and its outcome: planned, completed, failed, skipped (the
-file cannot be imported), unknown (the connection dropped while creating
-it: check before retrying) or not_attempted (interrupted before it).
+file cannot be imported, or repeats another file: error kind duplicate),
+unknown (the connection dropped while creating it: check before retrying)
+or not_attempted (interrupted before it).
 
 Exit codes: 0 done, 1 nothing could be imported or cancelled, 2 usage or
 confirmation needed, 4 the outcome of a document is unknown, 5 some
@@ -99,6 +102,9 @@ type plan struct {
 	Warnings []string
 	Error    string // invalid: why
 	Blocked  string // blocked: why
+	// DuplicateOf is the file name of the earlier file with the same
+	// document (blocked).
+	DuplicateOf string
 
 	// Filled while importing.
 	Outcome    string
@@ -184,6 +190,7 @@ func runImport(ctx context.Context, a *app.App, o importOptions) error {
 		}
 		plans = append(plans, p)
 	}
+	markDuplicates(plans)
 
 	var ready []*plan
 	for _, p := range plans {
@@ -446,6 +453,46 @@ func buildPlan(ctx context.Context, r *einvoice.Resolver, companyID int64, file 
 		p.Warnings = append(p.Warnings, "Could not search for an existing "+entityKind(id.Direction)+": "+e)
 	}
 	return p, nil
+}
+
+// markDuplicates blocks a ready file that repeats a document found earlier
+// in the plan, such as a copy under another name or the signed .p7m of an
+// XML: the same direction, counterparty, type, number and date.
+func markDuplicates(plans []*plan) {
+	first := map[string]*plan{}
+	for _, p := range plans {
+		if p.Status != "ready" {
+			continue
+		}
+		k := documentKey(p)
+		f, seen := first[k]
+		if !seen {
+			first[k] = p
+			continue
+		}
+		msg := fmt.Sprintf("Same document as %s (number %s dated %s): it is imported only once.", f.FileName, p.Invoice.DocumentNumber, p.Invoice.DocumentDate)
+		p.Status, p.Blocked, p.DuplicateOf = "blocked", msg, f.FileName
+		p.Warnings = append(p.Warnings, msg)
+	}
+}
+
+var nonAlnum = regexp.MustCompile(`[^A-Z0-9]+`)
+
+func documentKey(p *plan) string {
+	cp := p.Invoice.Seller
+	if p.Identity.Direction == einvoice.Issued {
+		cp = p.Invoice.Buyer
+	}
+	var vat, taxCode, name string
+	if cp != nil {
+		vat = nonAlnum.ReplaceAllString(strings.ToUpper(cp.VatNumber), "")
+		taxCode = nonAlnum.ReplaceAllString(strings.ToUpper(cp.TaxCode), "")
+		if vat == "" && taxCode == "" {
+			name = strings.ToUpper(strings.TrimSpace(cp.Name))
+		}
+	}
+	return strings.Join([]string{p.Identity.Direction, vat, taxCode, name, p.Mapped.Summary.APIType,
+		strings.TrimSpace(p.Invoice.DocumentNumber), strings.TrimSpace(p.Invoice.DocumentDate)}, "\x00")
 }
 
 func entityKind(direction string) string {
