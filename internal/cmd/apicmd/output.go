@@ -190,7 +190,9 @@ func (o *outputOptions) runJQ(a *app.App, v any) error {
 				break
 			}
 			if o.write {
-				return app.Errorf(app.KindFailed, "Look the result up with a get or list command, then check the expression.", "--jq failed: %v. The request succeeded: do not send it again.", err)
+				e := app.Errorf(app.KindFailed, "Its answer is in the error (response, with --json); check the expression before the next request.", "--jq failed: %v. The request succeeded: do not send it again.", err)
+				e.Details = map[string]any{"response": v}
+				return e
 			}
 			return app.Errorf(app.KindFailed, "The request itself succeeded. Check the expression against the answer (run without --jq to see it).", "--jq failed: %v.", err)
 		}

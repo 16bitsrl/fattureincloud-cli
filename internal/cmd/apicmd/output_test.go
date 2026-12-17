@@ -87,6 +87,10 @@ func TestFailingJQAfterAWriteNeverSuggestsSendingItAgain(t *testing.T) {
 		if strings.Contains(text, "run without") || !strings.Contains(text, "do not send it again") {
 			t.Fatalf("%v: error %v", args, env)
 		}
+		// The answer of the write is kept, so the created id is not lost.
+		if resp, _ := env["response"].(map[string]any); resp == nil || resp["data"].(map[string]any)["id"] != float64(77) {
+			t.Fatalf("%v: the answer of the write is missing: %v", args, env)
+		}
 	}
 	if calls.Load() != 2 {
 		t.Fatalf("%d calls", calls.Load())
