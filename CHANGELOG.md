@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning from `1.0.1` onward.
 
+## [1.4.2] - 2026-12-17
+
+### Fixed
+
+- API commands no longer slow down on large responses: a list of 93 detailed invoices with HTML notes took 85 seconds, now about 2
+- API responses are printed exactly as received: text that looked like console markup, such as `<info>`, `<fg=red>` or `\<`, was changed or removed
+
 ## [1.4.1] - 2026-11-12
 
 ### Fixed

@@ -5,6 +5,7 @@ namespace App\OpenApi;
 use App\Services\OAuthScopes;
 use App\Services\TokenStore;
 use Spatie\OpenApiCli\Commands\EndpointCommand;
+use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * An API command that checks the granted OAuth scopes before calling the API,
@@ -46,6 +47,23 @@ class ScopedEndpointCommand extends EndpointCommand
         }
 
         return parent::handle();
+    }
+
+    /**
+     * Unstyled lines carry the API response (JSON, YAML, tables, headers): write
+     * them raw. Symfony's formatter would read `<b>`, `<info>` or `\<` in the
+     * data as markup, changing it, and its cost grows with size × tags, which
+     * took minutes on large lists with HTML notes.
+     */
+    public function line($string, $style = null, $verbosity = null)
+    {
+        if ($style) {
+            parent::line($string, $style, $verbosity);
+
+            return;
+        }
+
+        $this->output->writeln($string, OutputInterface::OUTPUT_RAW | $this->parseVerbosity($verbosity));
     }
 
     protected function documentType(): ?string
