@@ -353,7 +353,7 @@ when a file is damaged or to start from scratch; then run fic auth login.`,
 				return err
 			}
 			// Not through a.Store(): reset must work when the files do not parse.
-			moved, err := config.Reset(a.Paths(), a.Keyring, a.Now())
+			moved, err := config.Reset(a.Paths(), a.Keyring, a.Now(), a.EnvBool("FIC_NO_KEYRING"))
 			if err != nil {
 				return app.ConfigError(err)
 			}

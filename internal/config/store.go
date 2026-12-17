@@ -22,8 +22,6 @@ const (
 	StoreKeyring = "keyring"
 	// StoreFile keeps tokens in auth.json (0600), an explicit choice.
 	StoreFile = "file"
-
-	keyringAccount = "default"
 )
 
 // Options tune the store.
@@ -40,6 +38,8 @@ type Store struct {
 	paths Paths
 	kr    Keyring
 	opts  Options
+	// account is this config folder's keychain account.
+	account string
 }
 
 // Session is the sign-in: tokens plus what fic knows about them.
@@ -78,7 +78,7 @@ func Open(paths Paths, kr Keyring, opts Options) (*Store, error) {
 	if opts.Warn == nil {
 		opts.Warn = func(string) {}
 	}
-	st := &Store{paths: paths, kr: kr, opts: opts}
+	st := &Store{paths: paths, kr: kr, opts: opts, account: paths.KeyringAccount()}
 	if err := st.migrate(); err != nil {
 		return nil, err
 	}
@@ -160,7 +160,7 @@ func (st *Store) Session() (*Session, error) {
 	}
 	sess := decodeSession(obj)
 	if sess.CredentialStore == StoreKeyring {
-		raw, err := st.kr.Get(keyringAccount)
+		raw, err := st.kr.Get(st.account)
 		switch {
 		case errors.Is(err, ErrKeyringNotFound):
 			// Metadata without tokens: treated as signed out.
@@ -254,15 +254,20 @@ func (st *Store) writeSession(sess *Session) error {
 		if err := writeObject(st.paths.AuthFile(), out, 0o600); err != nil {
 			return err
 		}
-		// Tokens now live in the file: drop any stale keychain copy.
-		_ = st.kr.Delete(keyringAccount)
+		// Tokens moved from the keychain to the file: drop the stale copy.
+		// A profile already in the file never touches the keychain.
+		var prev string
+		_ = json.Unmarshal(obj["credential_store"], &prev)
+		if prev == StoreKeyring && !st.opts.NoKeyring {
+			_ = st.kr.Delete(st.account)
+		}
 		return nil
 	}
 	if sec.AccessToken == "" && sec.RefreshToken == "" {
-		if err := st.kr.Delete(keyringAccount); err != nil && !errors.Is(err, ErrKeyringNotFound) {
+		if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
 			return err
 		}
-	} else if err := st.kr.Set(keyringAccount, string(mustJSON(sec))); err != nil {
+	} else if err := st.kr.Set(st.account, string(mustJSON(sec))); err != nil {
 		return err
 	}
 	return writeObject(st.paths.AuthFile(), out, 0o600)
@@ -270,10 +275,10 @@ func (st *Store) writeSession(sess *Session) error {
 
 // ClearSession forgets the sign-in (keychain entry and auth.json).
 func (st *Store) ClearSession() error {
-	if err := st.kr.Delete(keyringAccount); err != nil && !errors.Is(err, ErrKeyringNotFound) {
-		// Keep auth.json while the tokens may still be in the keychain, so
-		// a later logout can find and remove them.
-		if prev, _ := st.storedCredentialStore(); prev != StoreFile {
+	if tokensMayBeInKeyring(st.paths, st.opts.NoKeyring) {
+		if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
+			// Keep auth.json while the tokens may still be in the keychain,
+			// so a later logout can find and remove them.
 			return &FileError{Msg: "Could not remove the sign-in from the system keychain: " + err.Error(), Hint: "Unlock the keychain and run: fic auth logout", Err: err}
 		}
 	}
@@ -281,6 +286,20 @@ func (st *Store) ClearSession() error {
 		return err
 	}
 	return nil
+}
+
+// tokensMayBeInKeyring reports whether the folder's tokens may be in the
+// keychain: never with FIC_NO_KEYRING or when auth.json keeps them itself;
+// possibly when auth.json is missing or unreadable.
+func tokensMayBeInKeyring(paths Paths, noKeyring bool) bool {
+	if noKeyring {
+		return false
+	}
+	obj, exists, err := readObject(paths.AuthFile())
+	if err != nil || !exists {
+		return true
+	}
+	return decodeSession(obj).CredentialStore != StoreFile
 }
 
 type secrets struct {
@@ -450,12 +469,13 @@ func (st *Store) SetConfig(key string, value any) error {
 // Reset moves config.json and auth.json aside (when present) and forgets the
 // keychain entry. It returns the paths of the moved files.
 func (st *Store) Reset() ([]string, error) {
-	return Reset(st.paths, st.kr, st.opts.Now())
+	return Reset(st.paths, st.kr, st.opts.Now(), st.opts.NoKeyring)
 }
 
 // Reset is Store.Reset without opening the store, so it works when the
-// files do not parse.
-func Reset(paths Paths, kr Keyring, now time.Time) ([]string, error) {
+// files do not parse. noKeyring (FIC_NO_KEYRING) leaves the keychain alone.
+func Reset(paths Paths, kr Keyring, now time.Time, noKeyring bool) ([]string, error) {
+	inKeyring := tokensMayBeInKeyring(paths, noKeyring)
 	var moved []string
 	for _, p := range []string{paths.ConfigFile(), paths.AuthFile()} {
 		dest, err := moveAside(p, now)
@@ -466,7 +486,9 @@ func Reset(paths Paths, kr Keyring, now time.Time) ([]string, error) {
 			moved = append(moved, dest)
 		}
 	}
-	_ = kr.Delete(keyringAccount)
+	if inKeyring {
+		_ = kr.Delete(paths.KeyringAccount())
+	}
 	return moved, nil
 }
 

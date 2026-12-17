@@ -153,15 +153,20 @@ func run(ctx context.Context, a *app.App) []Check {
 	var sess *config.Session
 	switch {
 	case md.CredentialStore == config.StoreKeyring && md.HasSignIn():
-		_, err := a.Keyring.Get("default")
+		// One keychain read: a missing entry is a signed-out session.
+		s, err := st.Session()
 		switch {
-		case errors.Is(err, config.ErrKeyringNotFound):
-			d.add("credential_store", statusFail, "Run: fic auth login", "The system keychain has no sign-in for fic (auth.json says there should be one).")
 		case err != nil:
-			d.add("credential_store", statusFail, "Unlock the keychain and try again, or sign in storing the tokens in a file: FIC_NO_KEYRING=1 fic auth login", "The system keychain is not available: %v", err)
+			cause := err
+			if u := errors.Unwrap(err); u != nil {
+				cause = u
+			}
+			d.add("credential_store", statusFail, "Unlock the keychain and try again, or sign in storing the tokens in a file: FIC_NO_KEYRING=1 fic auth login", "The system keychain is not available: %v", cause)
+		case !s.SignedIn():
+			d.add("credential_store", statusFail, "Run: fic auth login", "The system keychain has no sign-in for fic (auth.json says there should be one).")
 		default:
 			d.add("credential_store", statusOK, "", "Sign-in stored in the system keychain.")
-			sess, _ = st.Session()
+			sess = s
 		}
 	case md.CredentialStore == config.StoreFile && md.HasSignIn():
 		if fileMode(p.AuthFile())&0o077 != 0 && runtime.GOOS != "windows" {

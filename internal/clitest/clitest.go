@@ -105,5 +105,10 @@ func (e *Env) RunStdin(stdin string, args ...string) Result {
 	return Result{Stdout: out.String(), Stderr: errb.String(), Code: code}
 }
 
+// KeyringAccount returns the keychain account of the config folder.
+func (e *Env) KeyringAccount() string {
+	return config.ResolvePaths(func(k string) string { return e.Vars[k] }, "linux").KeyringAccount()
+}
+
 // ConfigDir returns the isolated config folder.
 func (e *Env) ConfigDir() string { return e.Vars["FIC_CONFIG_DIR"] }

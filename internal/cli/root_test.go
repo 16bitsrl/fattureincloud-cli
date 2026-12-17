@@ -81,7 +81,7 @@ func TestMigratesA1xSignInIntoTheKeychain(t *testing.T) {
 	if !strings.Contains(string(data), `"credential_store": "keyring"`) {
 		t.Fatalf("credential store not recorded: %s", data)
 	}
-	if v, err := e.Keyring.Get("default"); err != nil || !strings.Contains(v, `"AT"`) {
+	if v, err := e.Keyring.Get(e.KeyringAccount()); err != nil || !strings.Contains(v, `"AT"`) {
 		t.Fatalf("keychain: %q %v", v, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "update-check.json")); !os.IsNotExist(err) {
@@ -162,7 +162,7 @@ func TestLogoutKeepsTheSignInWhenTheKeychainCannotBeCleared(t *testing.T) {
 	dir := e.ConfigDir()
 	os.MkdirAll(dir, 0o700)
 	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
-	e.Keyring.Set("default", `{"access_token":"AT"}`)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT"}`)
 	e.Keyring.Fail = true
 	r := e.Run("auth", "logout")
 	if r.Code == 0 || !strings.Contains(r.Stderr, "keychain") {
@@ -180,5 +180,37 @@ func TestWithoutSignInAndCompanyTheSignInComesFirst(t *testing.T) {
 		if r.Code != 3 || !strings.Contains(r.Stderr, "fic auth login") {
 			t.Fatalf("%v: got %+v", args, r)
 		}
+	}
+}
+
+func TestDefaultFolderKeepsTheDefaultKeychainAccount(t *testing.T) {
+	e := clitest.New(t)
+	delete(e.Vars, "FIC_CONFIG_DIR")
+	dir := filepath.Join(e.Vars["HOME"], ".config", "fattureincloud-cli")
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"access_token":"AT","user_email":"m@example.com"}`), 0o600)
+	if r := e.Run(); r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	if v, err := e.Keyring.Get("default"); err != nil || !strings.Contains(v, `"AT"`) {
+		t.Fatalf("1.x sign-in not migrated to the default account: %q %v", v, err)
+	}
+}
+
+func TestAScratchFolderWithoutKeyringLeavesTheRealSignInAlone(t *testing.T) {
+	e := clitest.New(t)
+	// The real sign-in, in the default folder.
+	e.Keyring.Set("default", `{"access_token":"REAL"}`)
+	e.Vars["FIC_NO_KEYRING"] = "1"
+	dir := e.ConfigDir()
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"file","access_token":"SCRATCH"}`), 0o600)
+	for _, args := range [][]string{{"auth", "logout"}, {"config", "reset", "--yes"}} {
+		if r := e.Run(args...); r.Code != 0 {
+			t.Fatalf("%v: %+v", args, r)
+		}
+	}
+	if v, err := e.Keyring.Get("default"); err != nil || v != `{"access_token":"REAL"}` {
+		t.Fatalf("the real keychain entry was touched: %q %v", v, err)
 	}
 }

@@ -25,7 +25,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 
 - Command names with spaces: `fic auth login`, `fic company set`, `fic api list-clients`, `fic clients search`, `fic einvoice import`, `fic skill install`
 - `--company-id` is optional on every command: the default company (`fic company set` or `FIC_COMPANY_ID`) is used
-- The sign-in is stored in the system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux); `FIC_NO_KEYRING=1`, or a system without a keychain, keeps it in `auth.json` readable only by you. The 1.x sign-in moves there on first run
+- The sign-in is stored in the system keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux); `FIC_NO_KEYRING=1`, or a system without a keychain, keeps it in `auth.json` readable only by you, and then the keychain is never touched. Each config folder (`FIC_CONFIG_DIR`) has its own sign-in. The 1.x sign-in moves there on first run
 - `fic auth login --with-token` (token on stdin) and `--token-file PATH`; `FIC_TOKEN` uses a token without storing anything (CI)
 - `--json` on every command, `--no-input` (also `FIC_NO_INPUT=1` or `CI`) to never prompt, `--quiet`, `--verbose` (tokens redacted), `--color`
 - `fic api` options: `--jq` (built-in jq filter), `--all` (every page merged), `--limit N`, `--yaml`, `--minify`, `--headers`, `--dry-run` on writes, `--field key=value`, `--input @file` or `@-`

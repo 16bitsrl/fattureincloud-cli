@@ -4,8 +4,11 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // AppDir is the folder name used for config, state and cache. fic 1.x used
@@ -21,6 +24,10 @@ type Paths struct {
 	// LegacyConfigDir is where fic 1.x kept its files when different from
 	// ConfigDir (Windows only), moved on first use.
 	LegacyConfigDir string
+
+	// DefaultConfigDir is the config folder used when FIC_CONFIG_DIR is not
+	// set: its sign-in uses the keychain account "default".
+	DefaultConfigDir string
 }
 
 // ResolvePaths computes the folders from the environment.
@@ -61,6 +68,7 @@ func ResolvePaths(getenv func(string) string, goos string) Paths {
 		p.StateDir = xdg(getenv("XDG_STATE_HOME"), filepath.Join(home, ".local", "state"))
 		p.CacheDir = xdg(getenv("XDG_CACHE_HOME"), filepath.Join(home, ".cache"))
 	}
+	p.DefaultConfigDir = p.ConfigDir
 	if v := getenv("FIC_CONFIG_DIR"); v != "" {
 		p.ConfigDir = v
 		p.LegacyConfigDir = ""
@@ -92,3 +100,27 @@ func (p Paths) ConfigFile() string { return filepath.Join(p.ConfigDir, "config.j
 
 // StateFile returns a file in the state folder.
 func (p Paths) StateFile(name string) string { return filepath.Join(p.StateDir, name) }
+
+// KeyringAccount is the keychain account holding this config folder's
+// tokens: "default" for the default folder (the one fic 2.0 release
+// candidates and the 1.x migration used), one derived from the absolute path
+// for any other folder, so every FIC_CONFIG_DIR keeps its own sign-in.
+func (p Paths) KeyringAccount() string {
+	dir := canonicalDir(p.ConfigDir)
+	if p.DefaultConfigDir == "" || dir == canonicalDir(p.DefaultConfigDir) {
+		return "default"
+	}
+	sum := sha256.Sum256([]byte(dir))
+	return "dir-" + hex.EncodeToString(sum[:8])
+}
+
+func canonicalDir(dir string) string {
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
+	dir = filepath.Clean(dir)
+	if isWindows() {
+		dir = strings.ToLower(dir)
+	}
+	return dir
+}

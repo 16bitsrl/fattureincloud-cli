@@ -136,7 +136,7 @@ func TestDeviceCodeLoginSignsInReadOnlyAndChoosesTheOnlyCompany(t *testing.T) {
 	if md["expires_at"] == nil {
 		t.Errorf("expires_at not saved: %v", md)
 	}
-	if v, err := e.Keyring.Get("default"); err != nil || !strings.Contains(v, "device-token") || !strings.Contains(v, "device-refresh") {
+	if v, err := e.Keyring.Get(e.KeyringAccount()); err != nil || !strings.Contains(v, "device-token") || !strings.Contains(v, "device-refresh") {
 		t.Errorf("keychain: %q %v", v, err)
 	}
 	if cfg := readJSON(t, configFile(e)); cfg["company_id"] != float64(42) {
@@ -251,7 +251,7 @@ func TestLegacyLoginWithTokenFlagStillWorks(t *testing.T) {
 	if !strings.Contains(r.Stderr, "--token is deprecated") {
 		t.Errorf("no deprecation warning: %s", r.Stderr)
 	}
-	if v, _ := e.Keyring.Get("default"); !strings.Contains(v, "legacy-token") {
+	if v, _ := e.Keyring.Get(e.KeyringAccount()); !strings.Contains(v, "legacy-token") {
 		t.Errorf("keychain: %q", v)
 	}
 	// No warning in machine mode.
@@ -347,7 +347,7 @@ func TestOwnOAuthAppUsesTheLoopbackCallbackWithStateAndPKCE(t *testing.T) {
 	if tr["grant_type"] != "authorization_code" || tr["code"] != "the-code" || tr["client_secret"] != "own-secret" || tr["code_verifier"] == "" || tr["redirect_uri"] != q.Get("redirect_uri") {
 		t.Errorf("token request: %v", tr)
 	}
-	if v, _ := e.Keyring.Get("default"); !strings.Contains(v, "own-secret") {
+	if v, _ := e.Keyring.Get(e.KeyringAccount()); !strings.Contains(v, "own-secret") {
 		t.Errorf("own app secret not stored: %q", v)
 	}
 	if md := readJSON(t, authFile(e)); md["client_id"] != "own-client" {
@@ -408,7 +408,7 @@ func TestGrantMergesCurrentScopesAndKeepsTheCompany(t *testing.T) {
 	if cfg := readJSON(t, configFile(e)); cfg["company_id"] != float64(2) {
 		t.Errorf("company changed: %v", cfg)
 	}
-	if v, _ := e.Keyring.Get("default"); !strings.Contains(v, "at2") {
+	if v, _ := e.Keyring.Get(e.KeyringAccount()); !strings.Contains(v, "at2") {
 		t.Errorf("keychain: %q", v)
 	}
 }
@@ -458,14 +458,14 @@ func TestRefreshUnderTheLockAndLogout(t *testing.T) {
 	if last := f.requests[len(f.requests)-1]; last["grant_type"] != "refresh_token" || last["refresh_token"] != "rt1" || last["client_secret"] != "" {
 		t.Errorf("refresh request: %v", last)
 	}
-	if v, _ := e.Keyring.Get("default"); !strings.Contains(v, "at2") || !strings.Contains(v, "rt2") {
+	if v, _ := e.Keyring.Get(e.KeyringAccount()); !strings.Contains(v, "at2") || !strings.Contains(v, "rt2") {
 		t.Errorf("keychain: %q", v)
 	}
 	r = e.Run("auth:logout")
 	if r.Code != 0 || !strings.Contains(r.Stderr, "Signed out") {
 		t.Fatalf("logout: %+v", r)
 	}
-	if _, err := e.Keyring.Get("default"); err == nil {
+	if _, err := e.Keyring.Get(e.KeyringAccount()); err == nil {
 		t.Errorf("keychain entry left")
 	}
 	if _, err := os.Stat(authFile(e)); !os.IsNotExist(err) {
