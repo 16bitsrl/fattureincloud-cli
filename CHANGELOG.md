@@ -86,6 +86,13 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic einvoice import` imports a line with a discount or surcharge (`ScontoMaggiorazione`) at its effective unit price (line total / quantity) and says so in the plan: 1.x and 2.0 sent the undiscounted price, so the created document did not match the XML total
 - The `fic einvoice import --json` report lists embedded attachments as name, size and sha256 (in `documents[].attachments`; `[omitted]` in the payload's `ei_raw`) instead of repeating their base64 content three times, and never shows the attachment upload token
 
+## [1.4.2] - 2026-12-17
+
+### Fixed
+
+- API commands no longer slow down on large responses: a list of 93 detailed invoices with HTML notes took 85 seconds, now about 2
+- API responses are printed exactly as received: text that looked like console markup, such as `<info>`, `<fg=red>` or `\<`, was changed or removed
+
 ## [1.4.1] - 2026-11-12
 
 ### Fixed
@@ -165,22 +172,6 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 ### Added
 
 - Interactive exchange-rate prompt for non-EUR XML imports
-
-## [1.0.2] - 2026-03-22
-
-### Changed
-
-- Removed `--direction` option from `einvoice:import`; direction is now auto-detected from XML content by comparing seller/buyer fiscal codes against the selected company
-- Self-invoice document types (TD16-TD23, TD28, TD29) are correctly classified as `issued` when both parties match the company
-
-### Added
-
-- Added reverse charge lifecycle documentation to skill workflows (TD01 N6.x -> TD16 self-invoice -> SDI round-trip)
-- Added Natura N6.x and self-invoice TD type reference tables to skill docs
-
-### Fixed
-
-- Code formatting fixes via Pint (BuildCommand, XmlInvoiceMapper, config/app.php)
 
 ## [1.0.2] - 2026-03-22
 
