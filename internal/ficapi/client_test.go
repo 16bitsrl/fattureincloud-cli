@@ -178,7 +178,7 @@ func TestARateLimitIsWaitedForAndRetriedForEveryMethod(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if hits.Load() != 2 || resp.Attempts != 2 || len(w.d) != 1 || w.d[0] != 3*time.Second {
+			if hits.Load() != 2 || resp.Attempts != 2 || len(w.d) != 1 || w.d[0] < 2*time.Second || w.d[0] > 3*time.Second {
 				t.Fatalf("%d requests, %d attempts, waits %v", hits.Load(), resp.Attempts, w.d)
 			}
 		})
@@ -260,5 +260,30 @@ func TestAnInterruptedWriteMayHaveBeenDone(t *testing.T) {
 				t.Fatalf("kind %s %q", e.Kind, e.Message)
 			}
 		})
+	}
+}
+
+func TestARateLimitPausesEveryRequestOfTheClient(t *testing.T) {
+	srv, _ := server(t, func(n int) http.HandlerFunc {
+		if n == 1 {
+			return func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Retry-After", "2")
+				w.WriteHeader(http.StatusTooManyRequests)
+			}
+		}
+		return ok
+	})
+	c, w := newClient(srv.URL)
+	if _, err := c.Call(context.Background(), &ficapi.Request{Method: http.MethodGet, Path: "/a"}); err != nil {
+		t.Fatal(err)
+	}
+	// The fake sleep does not wait, so the pause is still on for the next
+	// request, as it would be for one sent meanwhile by another goroutine.
+	w.d = nil
+	if _, err := c.Call(context.Background(), &ficapi.Request{Method: http.MethodGet, Path: "/b"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.d) != 1 || w.d[0] < time.Second || w.d[0] > 2*time.Second {
+		t.Fatalf("waits %v, want the rest of the 2s pause", w.d)
 	}
 }

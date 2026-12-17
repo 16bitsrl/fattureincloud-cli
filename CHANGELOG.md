@@ -61,6 +61,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - When the API asks to slow down (429, or 403 with `Retry-After`), fic waits and retries for up to two minutes; reads are retried after network errors and server errors
 - A write (create, edit or delete) that loses the connection, or gets a server error (5xx), is never retried automatically: fic reports the outcome as unknown (exit code 4) instead of risking a duplicate. Edits and deletes are no longer repeated either: a delete whose answer was lost used to be reported as not found (exit code 1)
 - Without a network (connection refused, unknown host) a command fails in about half a second instead of retrying for 13 seconds; errors found before sending anything (an unreadable file, an access token refused over plain http) are reported at once
+- `--all` and `--limit` read up to four pages at a time (about four times faster on long lists), and fail (exit code 1) instead of printing part of the list when a page comes back empty before the last one or the list has more than 10000 pages
 - Secrets typed at a terminal (`--with-token`, `--client-secret-stdin`) are no longer shown on screen
 - `fic einvoice import` imports a document found twice in the same run (a copy under another name, or an XML and its signed `.p7m`) only once: the later file is skipped, with error kind `duplicate` in the `--json` report
 

@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/16bitsrl/fattureincloud-cli/internal/app"
@@ -50,6 +51,12 @@ type Client struct {
 	Debugf func(format string, args ...any)
 	// Sleep waits between retries; tests replace it.
 	Sleep func(ctx context.Context, d time.Duration) error
+
+	// pauseUntil is when a rate limit met by any request ends: requests
+	// sent meanwhile on the same client (e.g. pages fetched at the same
+	// time) wait for it too.
+	pauseMu    sync.Mutex
+	pauseUntil time.Time
 }
 
 // Request is one API call.
@@ -147,6 +154,11 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 	}
 	dialRetried := false
 	for attempt := 1; ; attempt++ {
+		if wait := c.paused(); wait > 0 {
+			if sleep(ctx, wait) != nil {
+				return nil, c.interrupted(req)
+			}
+		}
 		resp, err := c.once(ctx, req, token)
 		if err != nil {
 			var se *sendError
@@ -202,9 +214,9 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 				return resp, nil
 			}
 			c.debugf("%s %s: HTTP %d, waiting %s", req.Method, req.Path, resp.Status, wait)
-			if sleep(ctx, wait) != nil {
-				return nil, c.interrupted(req)
-			}
+			// Waited for at the top of the loop, by this request and by
+			// any other sent on this client meanwhile.
+			c.pauseFor(wait)
 			continue
 		}
 		switch resp.Status {
@@ -218,6 +230,20 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 		}
 		return resp, nil
 	}
+}
+
+func (c *Client) pauseFor(d time.Duration) {
+	c.pauseMu.Lock()
+	defer c.pauseMu.Unlock()
+	if until := time.Now().Add(d); until.After(c.pauseUntil) {
+		c.pauseUntil = until
+	}
+}
+
+func (c *Client) paused() time.Duration {
+	c.pauseMu.Lock()
+	defer c.pauseMu.Unlock()
+	return time.Until(c.pauseUntil)
 }
 
 // Call sends the request and turns a non-2xx answer into an *app.Error.

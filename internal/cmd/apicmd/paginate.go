@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"strconv"
+	"sync"
 
 	"github.com/16bitsrl/fattureincloud-cli/internal/app"
 	"github.com/16bitsrl/fattureincloud-cli/internal/ficapi"
@@ -30,8 +32,12 @@ type merged struct {
 	Count int               `json:"count"`
 }
 
-// fetchPages requests page 1, 2, ... until the last page (or limit items,
-// when limit > 0) and returns the merged answer as JSON.
+// workers is how many pages --all asks for at the same time.
+const workers = 4
+
+// fetchPages requests page 1, then the following pages up to the last one
+// (or limit items, when limit > 0) a few at a time, and returns the merged
+// answer as JSON, in page order.
 func fetchPages(ctx context.Context, client *ficapi.Client, req *ficapi.Request, limit int) ([]byte, error) {
 	q := url.Values{}
 	for k, v := range req.Query {
@@ -44,12 +50,14 @@ func fetchPages(ctx context.Context, client *ficapi.Client, req *ficapi.Request,
 		}
 		q.Set("per_page", strconv.Itoa(perPage))
 	}
-	out := merged{Data: []json.RawMessage{}}
-	total := -1
-	for n := 1; n <= maxPages; n++ {
-		q.Set("page", strconv.Itoa(n))
+	get := func(ctx context.Context, n int) (*page, error) {
+		pq := url.Values{}
+		for k, v := range q {
+			pq[k] = v
+		}
+		pq.Set("page", strconv.Itoa(n))
 		r := *req
-		r.Query = q
+		r.Query = pq
 		resp, err := client.Call(ctx, &r)
 		if err != nil {
 			return nil, err
@@ -58,27 +66,80 @@ func fetchPages(ctx context.Context, client *ficapi.Client, req *ficapi.Request,
 		if err := json.Unmarshal(resp.Body, &p); err != nil {
 			return nil, &app.Error{Kind: app.KindAPI, Message: "The API answered with something that is not a list page.", Err: err}
 		}
+		return &p, nil
+	}
+
+	out := merged{Data: []json.RawMessage{}}
+	total := -1
+	// add merges a page and reports whether the limit is reached.
+	add := func(p *page) bool {
 		if p.Total != nil {
 			total = *p.Total
 		}
 		out.Data = append(out.Data, p.Data...)
 		if limit > 0 && len(out.Data) >= limit {
 			out.Data = out.Data[:limit]
-			break
+			return true
 		}
-		if len(p.Data) == 0 {
-			break
+		return false
+	}
+
+	first, err := get(ctx, 1)
+	if err != nil {
+		return nil, err
+	}
+	full := add(first)
+	switch {
+	case full:
+	case first.LastPage != nil:
+		last := *first.LastPage
+		cur := 1
+		if first.CurrentPage != nil {
+			cur = *first.CurrentPage
 		}
-		if p.LastPage != nil {
-			cur := n
-			if p.CurrentPage != nil {
-				cur = *p.CurrentPage
+		if cur < last && len(first.Data) == 0 {
+			return nil, emptyPage(1, last)
+		}
+		for n := 2; cur < last && n <= last && !full; {
+			// Ask only for the pages the limit needs, sized like page 1.
+			to := last
+			if limit > 0 {
+				size := len(first.Data)
+				to = min(last, n-1+(limit-len(out.Data)+size-1)/size)
 			}
-			if cur >= *p.LastPage {
+			if to > maxPages {
+				return nil, tooManyPages()
+			}
+			pages, err := fetchRange(ctx, get, n, to)
+			if err != nil {
+				return nil, err
+			}
+			for i, p := range pages {
+				if len(p.Data) == 0 && n+i < last {
+					return nil, emptyPage(n+i, last)
+				}
+				if full = add(p); full {
+					break
+				}
+			}
+			n = to + 1
+		}
+	default:
+		// No page count, only a link to the next page: one at a time.
+		p := first
+		for n := 2; hasNext(p); n++ {
+			if len(p.Data) == 0 {
+				return nil, emptyPage(n-1, 0)
+			}
+			if n > maxPages {
+				return nil, tooManyPages()
+			}
+			if p, err = get(ctx, n); err != nil {
+				return nil, err
+			}
+			if add(p) {
 				break
 			}
-		} else if p.NextPageURL == nil || *p.NextPageURL == "" {
-			break
 		}
 	}
 	out.Count = len(out.Data)
@@ -93,4 +154,60 @@ func fetchPages(ctx context.Context, client *ficapi.Client, req *ficapi.Request,
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+func hasNext(p *page) bool { return p.NextPageURL != nil && *p.NextPageURL != "" }
+
+// fetchRange gets pages from..to with up to `workers` requests at a time.
+// The first failure cancels the others and is returned.
+func fetchRange(ctx context.Context, get func(context.Context, int) (*page, error), from, to int) ([]*page, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	pages := make([]*page, to-from+1)
+	var (
+		mu       sync.Mutex
+		next     = from
+		firstErr error
+		wg       sync.WaitGroup
+	)
+	for range min(workers, len(pages)) {
+		wg.Go(func() {
+			for {
+				mu.Lock()
+				n := next
+				next++
+				stop := firstErr != nil || n > to
+				mu.Unlock()
+				if stop {
+					return
+				}
+				p, err := get(ctx, n)
+				mu.Lock()
+				if err != nil && firstErr == nil {
+					firstErr = err
+					cancel()
+				}
+				pages[n-from] = p
+				mu.Unlock()
+			}
+		})
+	}
+	wg.Wait()
+	return pages, firstErr
+}
+
+func emptyPage(n, last int) *app.Error {
+	msg := fmt.Sprintf("Page %d came back empty, but the API says more follow: the list changed while it was read.", n)
+	if last > 0 {
+		msg = fmt.Sprintf("Page %d of %d came back empty: the list changed while it was read.", n, last)
+	}
+	return &app.Error{Kind: app.KindAPI, Message: msg, Hint: "Run the command again."}
+}
+
+func tooManyPages() *app.Error {
+	return &app.Error{
+		Kind:    app.KindAPI,
+		Message: fmt.Sprintf("The list has more than %d pages: fic does not read them all.", maxPages),
+		Hint:    "Narrow it with a filter (--q) or read part of it with --limit.",
+	}
 }
