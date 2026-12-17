@@ -238,7 +238,10 @@ func TestJSONWithoutYesNeedsConfirmationAndWritesNothing(t *testing.T) {
 		t.Fatalf("stderr: %q", r.Stderr)
 	}
 	hint, _ := env.Error["hint"].(string)
-	if !strings.Contains(hint, "fic einvoice import "+fixturePath(t, "basic-v2025.xml")+" --company-id 123 --yes") {
+	// The path is shell-quoted when it needs it (backslashes on Windows).
+	path := fixturePath(t, "basic-v2025.xml")
+	if !strings.Contains(hint, "fic einvoice import "+path+" --company-id 123 --yes") &&
+		!strings.Contains(hint, "fic einvoice import '"+path+"' --company-id 123 --yes") {
 		t.Errorf("hint: %q", hint)
 	}
 	if len(f.writes()) != 0 {
