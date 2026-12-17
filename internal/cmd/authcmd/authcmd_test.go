@@ -1048,3 +1048,48 @@ func TestAKeychainSignInHiddenByFICNoKeyringIsLeftAlone(t *testing.T) {
 		t.Errorf("keychain entry removed: %v", err)
 	}
 }
+
+func TestARequestIsNeverRepeatedAfterFic1xSignsInAgain(t *testing.T) {
+	for _, store := range []string{"file", "keyring"} {
+		t.Run(store, func(t *testing.T) {
+			e := newEnv(t, &fakeAPI{tokens: []tokenAnswer{granted("mario-at", "mario-rt")}})
+			if store == "file" {
+				e.Vars["FIC_NO_KEYRING"] = "1"
+			}
+			if r := e.Run("auth", "login", "--grant", "entity.clients:a"); r.Code != 0 {
+				t.Fatalf("login: %+v", r)
+			}
+			var seen []string
+			e.Mux.HandleFunc("POST /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+				seen = append(seen, r.Header.Get("Authorization"))
+				if len(seen) == 1 {
+					// fic 1.x signs in as Anna: it rewrites the tokens and keeps every other key.
+					md := readJSON(t, authFile(e))
+					md["access_token"], md["refresh_token"], md["user_email"] = "anna-at", "anna-rt", "anna@example.com"
+					b, _ := json.Marshal(md)
+					os.WriteFile(authFile(e), b, 0o600)
+					w.WriteHeader(401)
+					io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+					return
+				}
+				io.WriteString(w, `{"data":{"id":1}}`)
+			})
+			r := e.Run("api", "create-client", "--input", `{"data":{"name":"X"}}`, "--json")
+			if r.Code != 3 || !strings.Contains(r.Stderr, "sign-in changed") || len(seen) != 1 {
+				t.Fatalf("got %+v, requests %v", r, seen)
+			}
+			// Status and later commands follow Anna, the newest sign-in.
+			r = e.Run("auth", "status", "--json")
+			if !strings.Contains(r.Stdout, "anna@example.com") {
+				t.Fatalf("status: %+v", r)
+			}
+			e.Mux.HandleFunc("GET /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+				seen = append(seen, r.Header.Get("Authorization"))
+				io.WriteString(w, `{"data":[]}`)
+			})
+			if r := e.Run("api", "list-clients"); r.Code != 0 || seen[len(seen)-1] != "Bearer anna-at" {
+				t.Fatalf("list: %+v, requests %v", r, seen)
+			}
+		})
+	}
+}

@@ -2,6 +2,7 @@ package config
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -198,8 +199,16 @@ func needsMigration(obj map[string]json.RawMessage) bool {
 	if _, versioned := obj["schema_version"]; !versioned {
 		return true
 	}
-	s := decodeSession(obj)
-	return s.CredentialStore == StoreKeyring && s.AccessToken != ""
+	var store string
+	_ = json.Unmarshal(obj["credential_store"], &store)
+	return store == StoreKeyring && decodeSession(obj).AccessToken != ""
+}
+
+// tokenCheck is a short digest of the access token saved next to it, so a
+// token rewritten by fic 1.x is told apart from one fic 2 saved.
+func tokenCheck(accessToken string) string {
+	sum := sha256.Sum256([]byte(accessToken))
+	return hex.EncodeToString(sum[:8])
 }
 
 // removeRegular removes path when it is a regular file.
@@ -353,12 +362,16 @@ func (st *Store) writeSession(sess *Session) error {
 	delete(out, "refresh_token")
 	delete(out, "client_secret")
 	delete(out, "expires_in")
+	delete(out, "token_check")
 
 	sec := secrets{AccessToken: sess.AccessToken, RefreshToken: sess.RefreshToken, ClientSecret: sess.ClientSecret}
 	if sess.CredentialStore == StoreFile {
 		set("access_token", nullIfEmpty(sec.AccessToken))
 		set("refresh_token", nullIfEmpty(sec.RefreshToken))
 		set("client_secret", nullIfEmpty(sec.ClientSecret))
+		if sec.AccessToken != "" {
+			set("token_check", tokenCheck(sec.AccessToken))
+		}
 		if err := writeObject(st.paths.AuthFile(), out, 0o600); err != nil {
 			return err
 		}
@@ -426,7 +439,7 @@ func decodeSession(obj map[string]json.RawMessage) *Session {
 	for k, v := range obj {
 		switch k {
 		case "access_token", "refresh_token", "client_secret", "token_type", "expires_at",
-			"client_id", "user_name", "user_email", "scopes", "credential_store", "schema_version", "session_id", "keyring_account":
+			"client_id", "user_name", "user_email", "scopes", "credential_store", "schema_version", "session_id", "keyring_account", "token_check":
 		default:
 			s.extra[k] = v
 		}
@@ -443,6 +456,13 @@ func decodeSession(obj map[string]json.RawMessage) *Session {
 	s.keyringAccount = str("keyring_account")
 	if s.CredentialStore == "" {
 		s.CredentialStore = StoreFile // 1.x layout: tokens in the file
+	}
+	if s.AccessToken != "" && str("token_check") != tokenCheck(s.AccessToken) {
+		// The tokens in the file were not written by this fic: fic 1.x
+		// signed in again, keeping the other keys. They are a new sign-in,
+		// and they win over a copy in the keychain.
+		s.SessionID = ""
+		s.CredentialStore = StoreFile
 	}
 	var exp json.Number
 	if raw, ok := obj["expires_at"]; ok && json.Unmarshal(raw, &exp) == nil {
