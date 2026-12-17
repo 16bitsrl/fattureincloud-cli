@@ -196,7 +196,10 @@ func logoutCmd(a *app.App) *cobra.Command {
 		Use:   "logout",
 		Short: "Sign out and forget the stored sign-in",
 		Long: `Remove the sign-in from the system keychain and from the config folder.
-The default company and the other settings are kept.`,
+The default company and the other settings are kept.
+
+With FIC_NO_KEYRING set, a sign-in kept in the system keychain is left
+alone and the command exits 3: unset FIC_NO_KEYRING to sign out.`,
 		Example: `  fic auth logout`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
