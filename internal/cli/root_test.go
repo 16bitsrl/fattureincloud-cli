@@ -272,3 +272,34 @@ func TestMigrationRemovesOnlyThe1xFiles(t *testing.T) {
 		t.Fatal("empty 1.x cache folder left behind")
 	}
 }
+
+func TestOverviewReflectsFICTokenAndFICCompanyID(t *testing.T) {
+	e := clitest.New(t)
+	dir := e.ConfigDir()
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"stored@example.com","user_name":"Stored"}`), 0o600)
+	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"schema_version":1,"company_id":1}`), 0o600)
+	e.Keyring.Fail = true // the keychain must not be read
+	e.Vars["FIC_TOKEN"] = "env-token"
+	e.Vars["FIC_COMPANY_ID"] = "90792"
+	r := e.Run("--json")
+	var s map[string]any
+	if err := json.Unmarshal([]byte(r.Stdout), &s); err != nil || r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	if s["signed_in"] != true || s["token_from"] != "FIC_TOKEN" || s["user_email"] != nil || s["user_name"] != nil || s["company_id"] != float64(90792) || s["next_step"] != nil {
+		t.Fatalf("status: %v", s)
+	}
+	if r := e.Run(); !strings.Contains(r.Stdout, "with the token in FIC_TOKEN, default company 90792") {
+		t.Fatalf("human: %+v", r)
+	}
+
+	// FIC_COMPANY_ID alone: the company is known, the sign-in is missing.
+	e2 := clitest.New(t)
+	e2.Vars["FIC_COMPANY_ID"] = "90792"
+	r = e2.Run("--json")
+	json.Unmarshal([]byte(r.Stdout), &s)
+	if s["signed_in"] != false || s["company_id"] != float64(90792) || s["next_step"] != "fic auth login" {
+		t.Fatalf("status: %v", s)
+	}
+}

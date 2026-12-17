@@ -107,21 +107,7 @@ func fixCommand(cmd *cobra.Command, args []string) string {
 // effectiveCompany returns the default company and where it comes from
 // ("env" for FIC_COMPANY_ID, "config", or "" when unset).
 func effectiveCompany(a *app.App, st *config.Store) (int64, string, error) {
-	if v := a.Env("FIC_COMPANY_ID"); v != "" {
-		n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
-		if err != nil || n <= 0 {
-			return 0, "", app.UsageError("Set FIC_COMPANY_ID to a company id, or unset it.", "FIC_COMPANY_ID is not a valid company id: %q", v)
-		}
-		return n, "env", nil
-	}
-	id, err := st.CompanyID()
-	if err != nil {
-		return 0, "", app.ConfigError(err)
-	}
-	if id > 0 {
-		return id, "config", nil
-	}
-	return 0, "", nil
+	return auth.EffectiveCompany(a, st)
 }
 
 // promptCompany asks the person to pick a company by number.

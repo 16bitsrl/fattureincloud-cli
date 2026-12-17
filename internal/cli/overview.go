@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/16bitsrl/fattureincloud-cli/internal/app"
+	"github.com/16bitsrl/fattureincloud-cli/internal/auth"
 )
 
 // statusJSON is the bare `fic --json` answer, from local data only.
@@ -30,16 +31,19 @@ func statusJSON(a *app.App) map[string]any {
 		out["config_error"] = app.AsError(err).Message
 		return out
 	}
-	if md, err := st.Metadata(); err == nil && md.HasSignIn() {
-		out["signed_in"] = true
-		out["token_from"] = md.CredentialStore
-		out["user_name"] = nullable(md.UserName)
-		out["user_email"] = nullable(md.UserEmail)
+	// Local data only: auth.json, never the keychain.
+	lc, err := auth.ResolveLocal(a, st, false)
+	if err != nil {
+		out["config_error"] = app.AsError(err).Message
 	}
-	if id, err := st.CompanyID(); err != nil {
-		out["config_error"] = app.AsError(app.ConfigError(err)).Message
-	} else if id > 0 {
-		out["company_id"] = id
+	if lc.TokenFrom != "" {
+		out["signed_in"] = true
+		out["token_from"] = lc.TokenFrom
+		out["user_name"] = nullable(lc.Session.UserName)
+		out["user_email"] = nullable(lc.Session.UserEmail)
+	}
+	if lc.CompanyID > 0 {
+		out["company_id"] = lc.CompanyID
 	}
 	switch {
 	case out["signed_in"] == false:

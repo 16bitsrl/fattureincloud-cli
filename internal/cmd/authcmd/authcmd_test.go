@@ -567,3 +567,26 @@ func TestCompanyListMarksTheDefault(t *testing.T) {
 		t.Errorf("tsv: %q", r.Stdout)
 	}
 }
+
+func TestStatusWithFICTokenReportsNothingOfTheStoredSignIn(t *testing.T) {
+	e := newEnv(t, &fakeAPI{})
+	os.MkdirAll(e.ConfigDir(), 0o700)
+	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"stored@example.com","scopes":["entity.clients:r"],"expires_at":1797580988,"client_id":"cid"}`), 0o600)
+	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT","refresh_token":"RT"}`)
+	e.Keyring.Fail = true // the keychain must not be read
+	e.Vars["FIC_TOKEN"] = "env-token"
+	r := e.Run("auth", "status", "--json")
+	var s map[string]any
+	if err := json.Unmarshal([]byte(r.Stdout), &s); err != nil || r.Code != 0 {
+		t.Fatalf("got %+v", r)
+	}
+	want := map[string]any{"authenticated": true, "token_from": "FIC_TOKEN", "user_name": nil, "user_email": nil, "scopes": nil, "expires_at": nil, "credential_store": nil, "has_refresh_token": false}
+	for k, v := range want {
+		if s[k] != v {
+			t.Errorf("%s: %v, want %v", k, s[k], v)
+		}
+	}
+	if r := e.Run("auth", "status"); r.Code != 0 || strings.Contains(r.Stdout, "stored@example.com") {
+		t.Errorf("human: %+v", r)
+	}
+}

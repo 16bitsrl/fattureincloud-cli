@@ -23,7 +23,8 @@ and the default company. It reads only local data (and the system keychain).
 Exit code 3 when not signed in. With --json it always exits 0: check
 "authenticated". "scopes" is null when the permissions are unknown (a sign-in
 made with an access token), "token_from" says where the token comes from:
-FIC_TOKEN, keyring or file.`,
+FIC_TOKEN, keyring or file. With FIC_TOKEN the stored sign-in is ignored:
+user, permissions, expiry and "credential_store" are null.`,
 		Example: `  fic auth status
   fic auth status --json`,
 		Args: cobra.NoArgs,
@@ -32,17 +33,14 @@ FIC_TOKEN, keyring or file.`,
 			if err != nil {
 				return err
 			}
-			sess, err := st.Session()
-			if err != nil {
-				return app.ConfigError(err)
-			}
-			companyID, companyFrom, err := effectiveCompany(a, st)
+			lc, err := auth.ResolveLocal(a, st, true)
 			if err != nil {
 				return err
 			}
-			envToken := a.Env("FIC_TOKEN") != ""
+			sess, companyID, companyFrom := lc.Session, lc.CompanyID, lc.CompanyFrom
+			envToken := lc.TokenFrom == "FIC_TOKEN"
 			out := map[string]any{
-				"authenticated":     envToken || sess.SignedIn(),
+				"authenticated":     lc.TokenFrom != "",
 				"user_name":         nullable(sess.UserName),
 				"user_email":        nullable(sess.UserEmail),
 				"has_refresh_token": sess.RefreshToken != "",
@@ -62,14 +60,11 @@ FIC_TOKEN, keyring or file.`,
 			}
 			if sess.SignedIn() {
 				out["credential_store"] = sess.CredentialStore
-				out["token_from"] = sess.CredentialStore
 				if sess.ExpiresAt > 0 {
 					out["expires_at"] = time.Unix(sess.ExpiresAt, 0).UTC().Format(time.RFC3339)
 				}
 			}
-			if envToken {
-				out["token_from"] = "FIC_TOKEN"
-			}
+			out["token_from"] = nullable(lc.TokenFrom)
 			if a.JSON {
 				return a.PrintJSON(out)
 			}
