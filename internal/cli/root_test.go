@@ -353,3 +353,19 @@ func TestUnknownSubcommandOfEveryGroupIsAUsageError(t *testing.T) {
 		t.Fatalf("fic auth: %+v", r)
 	}
 }
+
+func TestMovingThe1xSignInIsAnnouncedOnlyToPeople(t *testing.T) {
+	for _, args := range [][]string{{"--json"}, {}} {
+		e := clitest.New(t)
+		os.MkdirAll(e.ConfigDir(), 0o700)
+		os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"access_token":"AT","user_email":"m@example.com"}`), 0o600)
+		r := e.Run(args...)
+		announced := strings.Contains(r.Stderr, "moved to the system keychain")
+		if r.Code != 0 || announced != (len(args) == 0) {
+			t.Fatalf("%v: %+v", args, r)
+		}
+		if r = e.Run(args...); strings.Contains(r.Stderr, "keychain") {
+			t.Fatalf("announced twice: %+v", r)
+		}
+	}
+}

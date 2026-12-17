@@ -33,6 +33,8 @@ type Options struct {
 	Now       func() time.Time
 	// Warn prints a one-line warning on stderr (human mode only).
 	Warn func(string)
+	// Notice prints a one-line notice on stderr (human mode only).
+	Notice func(string)
 	// ReadOnly opens the store without migrating the 1.x files, for
 	// commands that must change nothing (doctor, auth status).
 	ReadOnly bool
@@ -88,6 +90,9 @@ func Open(paths Paths, kr Keyring, opts Options) (*Store, error) {
 	if opts.Warn == nil {
 		opts.Warn = func(string) {}
 	}
+	if opts.Notice == nil {
+		opts.Notice = func(string) {}
+	}
 	st := &Store{paths: paths, kr: kr, opts: opts, account: paths.KeyringAccount()}
 	if opts.ReadOnly {
 		// Read a 1.x folder not moved yet where it is (Windows).
@@ -113,8 +118,12 @@ func (st *Store) migrate() error {
 	if legacy := st.paths.LegacyConfigDir; legacy != "" {
 		if _, err := os.Stat(legacy); err == nil {
 			if _, err := os.Stat(st.paths.ConfigDir); errors.Is(err, fs.ErrNotExist) {
-				if err := ensureDir(filepath.Dir(st.paths.ConfigDir)); err == nil {
-					_ = os.Rename(legacy, st.paths.ConfigDir)
+				err := ensureDir(filepath.Dir(st.paths.ConfigDir))
+				if err == nil {
+					err = os.Rename(legacy, st.paths.ConfigDir)
+				}
+				if err != nil {
+					st.opts.Warn(fmt.Sprintf("Could not move the fic 1.x settings from %s to %s (%v): move the folder there yourself, or fic starts signed out with no default company.", legacy, st.paths.ConfigDir, errors.Unwrap(err)))
 				}
 			}
 		}
@@ -164,6 +173,9 @@ func (st *Store) migrate() error {
 			return st.writeSession(sess)
 		}
 		return err
+	}
+	if sess.CredentialStore == StoreKeyring {
+		st.opts.Notice("Your sign-in moved to the system keychain: fic 1.x, if still installed, is now signed out.")
 	}
 	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -271,5 +272,33 @@ func TestResetWaitsForTheSignInLock(t *testing.T) {
 	}
 	if _, err := os.Stat(p.AuthFile()); !os.IsNotExist(err) {
 		t.Fatal("auth.json not moved")
+	}
+}
+
+func TestMovingThe1xSignInToTheKeychainIsAnnouncedOnce(t *testing.T) {
+	p := pathsFor(t, filepath.Join(t.TempDir(), "cfg"))
+	os.MkdirAll(p.ConfigDir, 0o700)
+	os.WriteFile(p.AuthFile(), []byte(`{"access_token":"AT","user_email":"m@example.com"}`), 0o600)
+	var notices []string
+	opts := config.Options{Notice: func(s string) { notices = append(notices, s) }}
+	for range 2 {
+		if _, err := config.Open(p, &config.MemoryKeyring{}, opts); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(notices) != 1 || !strings.Contains(notices[0], "keychain") {
+		t.Fatalf("notices: %q", notices)
+	}
+}
+
+func TestAFailedMoveOfThe1xFolderIsReportedWithBothPaths(t *testing.T) {
+	// A folder cannot be moved inside itself: the rename fails.
+	legacy := filepath.Join(t.TempDir(), "old")
+	p := config.Paths{ConfigDir: filepath.Join(legacy, "inner", "fattureincloud-cli"), LegacyConfigDir: legacy}
+	os.MkdirAll(p.LegacyConfigDir, 0o700)
+	var warnings []string
+	config.Open(p, &config.MemoryKeyring{}, config.Options{Warn: func(s string) { warnings = append(warnings, s) }})
+	if len(warnings) != 1 || !strings.Contains(warnings[0], p.LegacyConfigDir) || !strings.Contains(warnings[0], p.ConfigDir) {
+		t.Fatalf("warnings: %q", warnings)
 	}
 }

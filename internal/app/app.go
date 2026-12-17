@@ -185,6 +185,9 @@ func (a *App) Store() (*config.Store, error) {
 			Warn: func(msg string) {
 				a.Warn("%s", msg)
 			},
+			Notice: func(msg string) {
+				a.Info("%s", msg)
+			},
 		})
 	})
 	if a.storeErr != nil {
