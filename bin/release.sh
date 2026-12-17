@@ -5,7 +5,7 @@
 #   bin/release.sh X.Y.Z [--no-push]
 #
 # 1. checks: clean tree, new tag, CHANGELOG.md has a "## [X.Y.Z]" section
-# 2. runs gofmt, go vet and go test, builds the release for this machine and
+# 2. runs gofmt, go vet and go test -race, builds the release for this machine and
 #    checks the binary reports X.Y.Z
 # 3. stamps the version into the Composer shim (builds/fic: the native
 #    version Composer users get) and into the skill metadata, and commits
@@ -44,7 +44,7 @@ echo "Checking..."
 unformatted="$(gofmt -l cmd internal ./*.go)"
 [ -z "$unformatted" ] || die "gofmt needed: $unformatted"
 go vet ./...
-go test ./...
+go test -race ./...
 
 echo "Building for this machine..."
 dist="$(mktemp -d)"

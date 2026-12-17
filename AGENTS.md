@@ -62,7 +62,7 @@ Any change to a command, flag, exit code, error kind, environment variable or JS
 ```bash
 go build -o fic ./cmd/fic        # build
 go run ./cmd/fic <command>       # run from source
-go test ./...                    # tests (end-to-end ones use internal/clitest, never the real API)
+go test -race ./...              # tests (end-to-end ones use internal/clitest, never the real API)
 go vet ./...
 gofmt -l cmd internal ./*.go     # must print nothing
 
@@ -85,7 +85,7 @@ The tag is the version: there is no version file to edit.
 1. Prep commit: update `CHANGELOG.md` with a `## [X.Y.Z] - YYYY-MM-DD` section (Keep a Changelog: Added, Changed, Deprecated, Removed, Fixed), plus README, skill and site if commands or workflows changed. Commit everything.
 2. Run `bin/release.sh X.Y.Z` (or `bin/release.sh X.Y.Z --no-push` to try it). The script:
    1. checks the working tree is clean, the tag `vX.Y.Z` does not exist and `CHANGELOG.md` has the `## [X.Y.Z]` section
-   2. runs gofmt, `go vet ./...` and `go test ./...`
+   2. runs gofmt, `go vet ./...` and `go test -race ./...`
    3. builds for this machine with `bin/build-release.sh` and checks the binary reports `fic X.Y.Z`
    4. stamps the version into `builds/fic` (`const VERSION`) and the `version:` line of `skills/fattureincloud/SKILL.md`, and commits them as "Release vX.Y.Z" when they changed
    5. tags `vX.Y.Z`; for 2.0.0 only, also the bridge tag `v1.5.0` on the same commit, so Composer installs constrained to `^1` reach the launcher
