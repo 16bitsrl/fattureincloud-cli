@@ -82,6 +82,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic einvoice import` no longer takes a party with a similar name but a different VAT number or tax code for your company or for an existing client or supplier (both 1.x and 2.0 did); VAT numbers are compared without the country prefix and identifiers typed in lower case are no longer ignored
 - `fic einvoice import` of a self-invoice where your company is the buyer (TD16-TD19 reverse charge and the other self-invoice types) uses the seller as counterparty, looked up among the suppliers and sent with its data from the XML; 1.x and 2.0 sent your own company as the counterparty
 - `fic einvoice import` imports a line with a discount or surcharge (`ScontoMaggiorazione`) at its effective unit price (line total / quantity) and says so in the plan: 1.x and 2.0 sent the undiscounted price, so the created document did not match the XML total
+- The `fic einvoice import --json` report lists embedded attachments as name, size and sha256 (in `documents[].attachments`; `[omitted]` in the payload's `ei_raw`) instead of repeating their base64 content three times, and never shows the attachment upload token
 
 ## [1.4.1] - 2026-11-12
 

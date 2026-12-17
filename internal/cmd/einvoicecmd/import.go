@@ -71,6 +71,8 @@ item per file and its outcome: planned, completed, failed, skipped (the
 file cannot be imported, or repeats another file: error kind duplicate),
 unknown (the connection dropped while creating it, or its answer could not
 be read: check before retrying) or not_attempted (interrupted before it).
+Embedded attachments appear in it as name, size and sha256, not their
+content.
 
 Exit codes: 0 done, 1 nothing could be imported or cancelled, 2 usage or
 confirmation needed, 4 the outcome of a document is unknown, 5 some
@@ -611,6 +613,7 @@ func askExchangeRate(ctx context.Context, a *app.App, p *plan) (string, error) {
 // importPlan uploads the attachment (if any) and creates the document.
 func importPlan(ctx context.Context, a *app.App, api *ficapi.Client, companyID int64, p *plan) {
 	data := p.Mapped.Data()
+	payload := p.Mapped.Payload
 	endpoint := "issued_documents"
 	if p.Identity.Direction == einvoice.Received {
 		endpoint = "received_documents"
@@ -640,7 +643,8 @@ func importPlan(ctx context.Context, a *app.App, api *ficapi.Client, companyID i
 			p.Warnings = append(p.Warnings, "Attachment upload failed ("+err.Error()+"): the document was created without its attachment.")
 			a.Warn("%s: document will be created without its attachment (%s).", p.FileName, attachmentWarning)
 		} else {
-			data.Set("attachment_token", token)
+			// Sent with the document only: the report never shows it.
+			payload = einvoice.NewOMap().Set("data", copyOMap(data).Set("attachment_token", token))
 		}
 	}
 	suffix := ""
@@ -648,7 +652,7 @@ func importPlan(ctx context.Context, a *app.App, api *ficapi.Client, companyID i
 		suffix = " (" + attachmentWarning + ")"
 	}
 
-	resp, err := api.Do(ctx, &ficapi.Request{Method: http.MethodPost, Path: fmt.Sprintf("/c/%d/%s", companyID, endpoint), JSON: p.Mapped.Payload})
+	resp, err := api.Do(ctx, &ficapi.Request{Method: http.MethodPost, Path: fmt.Sprintf("/c/%d/%s", companyID, endpoint), JSON: payload})
 	if err != nil {
 		e := app.AsError(err)
 		switch e.Kind {

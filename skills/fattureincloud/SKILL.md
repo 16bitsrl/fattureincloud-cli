@@ -346,12 +346,12 @@ fic einvoice import /absolute/path/to/fattura-usd.xml --yes --exchange-rate=1.08
 Important notes:
 
 - The CLI parses FatturaPA XML and recreates the document through the API
-- Direction (issued/received) is automatically inferred from the XML: if the seller matches the company it is issued, if the buyer matches the company it is received, and self-invoice types (TD16-TD23, TD28, TD29) where the buyer is the company are treated as issued
+- Direction (issued/received) is automatically inferred from the XML: if the seller matches the company it is issued, if the buyer matches the company it is received, and self-invoice types (TD16-TD23, TD28, TD29) where the buyer is the company are treated as issued, with the seller as counterparty (looked up among the suppliers and sent with its XML data)
 - For issued XML imports, the recreated document should be an electronic invoice by default
 - For received XML imports, treat electronic XML as the default case too, but remember that received documents can also come from non-electronic sources like receipts, foreign invoices, or scanned paper documents
 - A recap is shown before import, and `--dry-run` is available for validation
 - Nothing is created until the person confirms: in a terminal fic asks (the default answer is No), without one it needs `--yes`. Show the person the `--dry-run` plan and get their agreement before adding `--yes`
-- `--json` prints a report on stdout (`schema_version` 1) with one item per file and its outcome: `planned`, `completed`, `failed`, `skipped`, `unknown` (connection dropped while creating it: check before retrying) or `not_attempted`
+- `--json` prints a report on stdout (`schema_version` 1) with one item per file and its outcome: `planned`, `completed`, `failed`, `skipped`, `unknown` (connection dropped while creating it, or its answer could not be read: check before retrying) or `not_attempted`. Embedded attachments appear in it as name, size and sha256, never their content, and the upload token is never in it
 - Exit codes: 0 done, 1 nothing imported or cancelled, 2 usage or confirmation needed, 4 the outcome of a document is unknown, 5 some documents were imported and others failed
 - Non-EUR documents require an exchange rate: without a terminal pass `--exchange-rate` (applied to all non-EUR files), otherwise the CLI asks
 - Signed `.xml.p7m` files are supported and unpacked before import

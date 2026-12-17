@@ -763,3 +763,61 @@ func TestASelfInvoiceFromAKnownSupplierSendsItsDataInline(t *testing.T) {
 		t.Errorf("entity sent: %v", ent)
 	}
 }
+
+func TestTheReportHasAttachmentMetadataInsteadOfContentAndNoToken(t *testing.T) {
+	e, f := newEnv(t)
+	for _, args := range [][]string{{"--dry-run"}, {"--yes"}} {
+		r := e.Run(append([]string{"einvoice", "import", fixturePath(t, "advanced-features.xml"), "--company-id", "123", "--json"}, args...)...)
+		if r.Code != 0 {
+			t.Fatalf("%v: code %d, stderr %q", args, r.Code, r.Stderr)
+		}
+		for _, s := range []string{"SGVsbG8gRklD", "attachment_token", "TOK", "content_base64"} {
+			if strings.Contains(r.Stdout, s) {
+				t.Errorf("%v: the report contains %q", args, s)
+			}
+		}
+		doc := parseReport(t, r).Documents[0]
+		att := doc["attachments"].([]any)[0].(map[string]any)
+		want := map[string]any{"name": "memo.txt", "format": "TXT", "description": "Memo", "size": 9.0,
+			"sha256": "39512bc29462dd0aef7e428cf1b0792532812669eb0ede265ef97411484f697f"}
+		if !reflect.DeepEqual(att, want) {
+			t.Errorf("%v: attachment %v", args, att)
+		}
+		allegati := doc["payload"].(map[string]any)["data"].(map[string]any)["ei_raw"].(map[string]any)["FatturaElettronicaBody"].(map[string]any)["Allegati"].(map[string]any)
+		if allegati["Attachment"] != "[omitted]" || allegati["NomeAttachment"] != "memo.txt" {
+			t.Errorf("%v: ei_raw Allegati %v", args, allegati)
+		}
+	}
+	// The document still goes out with its attachment and the token.
+	var sent map[string]any
+	json.Unmarshal(lastCreateBody(t, f), &sent)
+	data := sent["data"].(map[string]any)
+	allegati := data["ei_raw"].(map[string]any)["FatturaElettronicaBody"].(map[string]any)["Allegati"].(map[string]any)
+	if data["attachment_token"] != "TOK" || allegati["Attachment"] != "SGVsbG8gRklD" {
+		t.Errorf("sent: token %v, attachment %v", data["attachment_token"], allegati["Attachment"])
+	}
+}
+
+func lastCreateBody(t *testing.T, f *fakeFIC) []byte {
+	t.Helper()
+	w := f.writes()
+	if len(w) == 0 {
+		t.Fatal("nothing was created")
+	}
+	return w[len(w)-1].Body
+}
+
+func TestTheReportOmitsTheContentOfSeveralAttachments(t *testing.T) {
+	e, _ := newEnv(t)
+	data, _ := os.ReadFile(filepath.Join("testdata", "advanced-features.xml"))
+	two := strings.Replace(string(data), "</Allegati>", "</Allegati>\n    <Allegati><NomeAttachment>b.txt</NomeAttachment><Attachment>QkJC</Attachment></Allegati>", 1)
+	p := filepath.Join(t.TempDir(), "two.xml")
+	os.WriteFile(p, []byte(two), 0o600)
+	r := e.Run("einvoice", "import", p, "--company-id", "123", "--dry-run", "--json")
+	if r.Code != 0 || strings.Contains(r.Stdout, "SGVsbG8gRklD") || strings.Contains(r.Stdout, "QkJC") {
+		t.Fatalf("code %d, stdout %s", r.Code, r.Stdout)
+	}
+	if n := len(parseReport(t, r).Documents[0]["attachments"].([]any)); n != 2 {
+		t.Errorf("attachments: %d", n)
+	}
+}

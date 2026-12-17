@@ -2,6 +2,8 @@ package einvoicecmd
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -186,15 +188,15 @@ func legacyPlan(p *plan) any {
 	}
 	o.Set("direction", direction)
 	o.Set("source_format", p.Invoice.SourceFormat)
-	atts := p.Invoice.Attachments
-	if atts == nil {
-		atts = []einvoice.Attachment{}
+	atts := []reportAttachment{}
+	for _, a := range p.Invoice.Attachments {
+		atts = append(atts, attachmentMetadata(a))
 	}
 	o.Set("attachments", atts)
 	o.Set("warnings", append([]string{}, p.Warnings...))
 	if p.Mapped != nil {
 		o.Set("summary", p.Mapped.Summary)
-		o.Set("payload", p.Mapped.Payload)
+		o.Set("payload", withoutAttachmentContent(p.Mapped.Payload))
 	} else {
 		o.Set("summary", []any{})
 		o.Set("payload", []any{})
@@ -205,6 +207,91 @@ func legacyPlan(p *plan) any {
 	}
 	o.Set("blocked_reason", blocked)
 	return o
+}
+
+// reportAttachment is an embedded attachment in the report: its metadata,
+// not its content (size and sha256 are null when it is not valid base64).
+type reportAttachment struct {
+	Name        string  `json:"name,omitempty"`
+	Format      string  `json:"format,omitempty"`
+	Description string  `json:"description,omitempty"`
+	Algorithm   string  `json:"algorithm,omitempty"`
+	Size        *int    `json:"size"`
+	SHA256      *string `json:"sha256"`
+}
+
+func attachmentMetadata(a einvoice.Attachment) reportAttachment {
+	r := reportAttachment{Name: a.Name, Format: a.Format, Description: a.Description, Algorithm: a.Algorithm}
+	if content, err := decodeAttachment(a.ContentBase64); err == nil {
+		n, sum := len(content), sha256.Sum256(content)
+		r.Size, r.SHA256 = &n, strp(hex.EncodeToString(sum[:]))
+	}
+	return r
+}
+
+// withoutAttachmentContent returns the payload for the report: the same,
+// with the attachments in ei_raw (FatturaElettronicaBody.Allegati.Attachment)
+// replaced by "[omitted]". The payload itself is not changed.
+func withoutAttachmentContent(payload *einvoice.OMap) *einvoice.OMap {
+	data, ok := omapAt(payload, "data")
+	if !ok {
+		return payload
+	}
+	raw, ok := omapAt(data, "ei_raw")
+	if !ok {
+		return payload
+	}
+	body, ok := omapAt(raw, "FatturaElettronicaBody")
+	if !ok {
+		return payload
+	}
+	v, ok := body.Get("Allegati")
+	if !ok {
+		return payload
+	}
+	omit := func(a any) any {
+		m, ok := a.(*einvoice.OMap)
+		if !ok {
+			return a
+		}
+		if _, has := m.Get("Attachment"); !has {
+			return a
+		}
+		return copyOMap(m).Set("Attachment", "[omitted]")
+	}
+	var allegati any
+	if list, isList := v.([]any); isList {
+		out := make([]any, len(list))
+		for i, a := range list {
+			out[i] = omit(a)
+		}
+		allegati = out
+	} else {
+		allegati = omit(v)
+	}
+	body = copyOMap(body).Set("Allegati", allegati)
+	raw = copyOMap(raw).Set("FatturaElettronicaBody", body)
+	data = copyOMap(data).Set("ei_raw", raw)
+	return copyOMap(payload).Set("data", data)
+}
+
+func omapAt(o *einvoice.OMap, key string) (*einvoice.OMap, bool) {
+	v, ok := o.Get(key)
+	if !ok {
+		return nil, false
+	}
+	m, ok := v.(*einvoice.OMap)
+	return m, ok
+}
+
+// copyOMap is a shallow copy that keeps the key order.
+func copyOMap(o *einvoice.OMap) *einvoice.OMap {
+	c := einvoice.NewOMap()
+	for _, k := range o.Keys() {
+		v, _ := o.Get(k)
+		c.Set(k, v)
+	}
+	return c
 }
 
 // --- human output ------------------------------------------------------------

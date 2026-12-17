@@ -193,7 +193,7 @@ fic einvoice import /absolute/path/to/fattura.xml.p7m --dry-run
 fic einvoice import /absolute/path/to/xml-dir --yes
 ```
 
-The import supports recap before creation, dry runs, `.xml` and `.xml.p7m` inputs, client/supplier matching, embedded attachment carry-over, automatic direction inference (issued/received/self-invoice), and structured mapping for supported e-invoice fields before falling back to `ei_raw`. If neither XML party matches the selected company, the import is rejected. The same document found twice in one run (for example an XML and its signed `.p7m`) is imported only once. With `--json` it prints a report with the outcome of every file.
+The import supports recap before creation, dry runs, `.xml` and `.xml.p7m` inputs, client/supplier matching, embedded attachment carry-over, automatic direction inference (issued/received/self-invoice), and structured mapping for supported e-invoice fields before falling back to `ei_raw`. If neither XML party matches the selected company, the import is rejected. The same document found twice in one run (for example an XML and its signed `.p7m`) is imported only once. With `--json` it prints a report with the outcome of every file (embedded attachments appear as name, size and sha256, not their content).
 
 ## API coverage
 
