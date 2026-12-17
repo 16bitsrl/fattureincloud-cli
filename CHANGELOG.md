@@ -47,7 +47,6 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - The default company is used when `--company-id` is missing, so commands no longer fail asking for it
 - `fic api list-user-companies` (and `fic api /user/companies`) prints every company `access_token` as `"[redacted]"`: the rest of the answer is unchanged
 - Settings, state and cache follow the usual folders: state (update check, installed skills) in `~/.local/state/fattureincloud-cli`; on Windows the config moves to `%AppData%\fattureincloud-cli` by itself (when it cannot, fic says so with both folders)
-- The update check runs in the background and never delays a command
 - `fic einvoice import` searches each client or supplier once per run instead of once per file, stops as soon as the VAT number or tax code matches exactly, and loads its settings in parallel: a folder of 20 invoices from one supplier needs 4 to 6 requests to check instead of 63
 - The update check runs in a separate background process: it never delays a command and finishes even when the command ends first. It also runs for `fic api` commands (except `fic api list`); Composer installs are told to run `composer global require 16bitsrl/fattureincloud-cli:^2`
 - A fic built from source (`go build`, `go install`) reports version `dev` and never upgrades itself: install a release instead
@@ -69,10 +68,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - Without a network (connection refused, unknown host) a command fails in about half a second instead of retrying for 13 seconds; errors found before sending anything (an unreadable file, an access token refused over plain http) are reported at once
 - `--all` and `--limit` read up to four pages at a time (about four times faster on long lists), and fail (exit code 1) instead of printing part of the list when a page comes back empty before the last one or the list has more than 10000 pages
 - `fic clients|suppliers|products search` sends its queries (name, VAT number, tax code) at the same time: about three times faster
-- Secrets typed at a terminal (`--with-token`, `--client-secret-stdin`) are no longer shown on screen
 - `fic einvoice import` imports a document found twice in the same run (a copy under another name, or an XML and its signed `.p7m`) only once: the later file is skipped, with error kind `duplicate` in the `--json` report
-- When the API asks to slow down (429, or 403 with `Retry-After`), fic waits and retries for up to two minutes; requests that are safe to repeat are retried after network errors
-- A write that loses the connection, or gets a server error (5xx), is never retried automatically: fic reports the outcome as unknown (exit code 4) instead of risking a duplicate
 - Secrets typed at a terminal (`--with-token`, `--client-secret-stdin`) are no longer shown on screen; with prompts off (`--no-input`, `FIC_NO_INPUT`, `CI`, `--json`) fic does not wait for one at the terminal but exits 2 with the command that reads it from a file
 - A server error (5xx) or rate limit (429) while signing in or renewing the sign-in exits 1 (`api_error` or `rate_limited`: try again) instead of 3 (sign in again), and `fic auth login` keeps waiting for the approval through it
 - When renewing the sign-in after a 401 fails for another reason (keychain, network, server error), fic reports that error instead of "The sign-in expired" (exit 3)
