@@ -88,9 +88,9 @@ The tag is the version: there is no version file to edit.
    2. runs gofmt, `go vet ./...` and `go test -race ./...`
    3. builds for this machine with `bin/build-release.sh` and checks the binary reports `fic X.Y.Z`
    4. stamps the version into `builds/fic` (`const VERSION`) and the `version:` line of `skills/fattureincloud/SKILL.md`, and commits them as "Release vX.Y.Z" when they changed
-   5. tags `vX.Y.Z`; for 2.0.0 only, also the bridge tag `v1.5.0` on the same commit, so Composer installs constrained to `^1` reach the launcher
-   6. pushes the branch and `vX.Y.Z` (unless `--no-push`, which prints the steps left, in order)
-   7. waits for the Release workflow (`gh run watch`), checks that the release has every asset and that `checksums.txt` lists them (downloads, verifies and runs this machine's binary), and only then pushes `v1.5.0` (2.0.0 only): pushed earlier, Composer would install a launcher whose download does not exist yet. `bin/release.sh X.Y.Z --finish` does only this step, for a tag already pushed. Needs `gh` signed in
+   5. tags `vX.Y.Z`
+   6. pushes the branch and only the tag `vX.Y.Z`, with `--no-follow-tags` (unless `--no-push`, which prints the steps left, in order)
+   7. waits for the Release workflow (`gh run watch`), checks that the release has every asset and that `checksums.txt` lists them (downloads, verifies and runs this machine's binary), and only then creates and pushes the bridge tag `v1.5.0` on the same commit (2.0.0 only), so Composer installs constrained to `^1` reach the launcher: pushed earlier, Composer would install a launcher whose download does not exist yet. `bin/release.sh X.Y.Z --finish` does only this step, for a tag already pushed. Needs `gh` signed in
 3. The tag starts `.github/workflows/release.yml`: tests, `bin/build-release.sh` for every platform, provenance attestation of `checksums.txt`, GitHub release with the changelog section as notes. A suffix (`2.1.0-rc.1`) makes a prerelease; `v0.x`/`v1.x` tags publish nothing.
 
 Release assets: `fic_<os>_<arch>.tar.gz` (`.zip` on Windows) with the binary, README, LICENSE and completions; raw binaries under the 1.x names (`fic-macos-aarch64`, ...) so `fic upgrade` in 1.x installs 2.x; `fic` (the Composer/PHAR launcher); `checksums.txt`.
