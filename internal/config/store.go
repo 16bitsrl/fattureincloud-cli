@@ -249,9 +249,9 @@ func (st *Store) Session() (*Session, error) {
 			if json.Unmarshal([]byte(raw), &sec) != nil {
 				break
 			}
-			// Entries written before session ids, or while auth.json gets
-			// its first one, carry none: they are accepted.
-			if sec.SessionID != "" && sess.SessionID != "" && sec.SessionID != sess.SessionID {
+			// Entries written before session ids carry none: they are
+			// accepted. An entry of another sign-in never is.
+			if sec.SessionID != "" && sec.SessionID != sess.SessionID {
 				sess.SessionID = ""
 				sess.Unusable = "The sign-in saved in " + st.paths.ConfigDir + " does not match the one in the system keychain: sign in again."
 				sess.UnusableHint = "Run: fic auth login"
@@ -362,6 +362,10 @@ func (st *Store) writeSession(sess *Session) error {
 	} else {
 		set("scopes", nil)
 	}
+	if sess.CredentialStore == StoreKeyring && sess.SessionID == "" {
+		// A keychain sign-in without id reads as a release candidate's.
+		sess.SessionID = NewSessionID()
+	}
 	set("session_id", nullIfEmpty(sess.SessionID))
 	delete(out, "keyring_account")
 	if sess.CredentialStore == StoreKeyring {
@@ -397,10 +401,32 @@ func (st *Store) writeSession(sess *Session) error {
 		if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
 			return err
 		}
-	} else if err := st.kr.Set(st.account, string(mustJSON(sec))); err != nil {
+		return writeObject(st.paths.AuthFile(), out, 0o600)
+	}
+	// auth.json first, so a reader never finds tokens newer than the file
+	// that names their sign-in. Tokens of another sign-in go first: if the
+	// file cannot be saved, nothing pairs them with the wrong account.
+	raw, err := st.kr.Get(st.account)
+	switch {
+	case errors.Is(err, ErrKeyringNotFound):
+	case err != nil:
+		return err
+	default:
+		// An entry from before session ids holding these same tokens is
+		// this sign-in getting its id: it stays, so no reader finds none.
+		var old secrets
+		bad := json.Unmarshal([]byte(raw), &old) != nil
+		same := old.SessionID == sess.SessionID || (old.SessionID == "" && old.AccessToken == sess.AccessToken)
+		if bad || !same {
+			if err := st.kr.Delete(st.account); err != nil && !errors.Is(err, ErrKeyringNotFound) {
+				return err
+			}
+		}
+	}
+	if err := writeObject(st.paths.AuthFile(), out, 0o600); err != nil {
 		return err
 	}
-	return writeObject(st.paths.AuthFile(), out, 0o600)
+	return st.kr.Set(st.account, string(mustJSON(sec)))
 }
 
 // ClearSession forgets the sign-in (keychain entry and auth.json).
@@ -715,7 +741,10 @@ func (st *Store) decodeSession(obj map[string]json.RawMessage) *Session {
 	case st.opts.NoKeyring:
 		s.Unusable = "The sign-in is in the system keychain, which fic does not use while FIC_NO_KEYRING is set."
 		s.UnusableHint = "Sign in again with: FIC_NO_KEYRING=1 fic auth login, or unset FIC_NO_KEYRING"
-	case account != st.account:
+	case account != st.account, s.SessionID == "":
+		// Without a session id the sign-in was saved by a release
+		// candidate, which shared one keychain entry among folders: the
+		// tokens there may be another sign-in's.
 		s.Unusable = "The sign-in saved in " + st.paths.ConfigDir + " cannot be used: sign in again."
 		s.UnusableHint = "Run: fic auth login"
 	}

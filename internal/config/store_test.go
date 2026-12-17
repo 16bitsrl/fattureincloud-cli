@@ -410,7 +410,9 @@ func TestAReleaseCandidateSignInOfAnotherFolderMustBeRenewed(t *testing.T) {
 	}
 }
 
-func TestAReleaseCandidateSignInOfTheStandardFolderStillWorks(t *testing.T) {
+func TestAReleaseCandidateKeychainSignInMustBeRenewedEvenInTheStandardFolder(t *testing.T) {
+	// The entry may hold the tokens of a release candidate sign-in made in
+	// another folder: nothing tells them apart.
 	home := t.TempDir()
 	p := config.ResolvePaths(env(map[string]string{"HOME": home}), "linux")
 	kr := &config.MemoryKeyring{}
@@ -418,10 +420,10 @@ func TestAReleaseCandidateSignInOfTheStandardFolderStillWorks(t *testing.T) {
 	os.MkdirAll(p.ConfigDir, 0o700)
 	os.WriteFile(p.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"m@example.com"}`), 0o600)
 	st := openStore(t, p, kr, false)
-	if md, _ := st.Metadata(); !md.HasSignIn() {
+	if md, _ := st.Metadata(); md.HasSignIn() {
 		t.Fatalf("metadata: %+v", md)
 	}
-	if s, err := st.Session(); err != nil || s.AccessToken != "AT" {
+	if s, err := st.Session(); err != nil || s.SignedIn() || !strings.Contains(s.UnusableHint, "fic auth login") {
 		t.Fatalf("session: %+v %v", s, err)
 	}
 }
@@ -507,6 +509,43 @@ func TestAKeychainEntryOfAnotherSignInIsNeverUsed(t *testing.T) {
 	p := config.ResolvePaths(env(map[string]string{"HOME": homes[0]}), "linux")
 	s, err := openStore(t, p, kr, false).Session()
 	if err != nil || s.SignedIn() || s.AccessToken != "" || s.Unusable == "" || !strings.Contains(s.UnusableHint, "fic auth login") {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+}
+
+func TestAReleaseCandidateSignInNeverUsesTheEntryOfANewerSignIn(t *testing.T) {
+	kr := &config.MemoryKeyring{}
+	mario := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	// fic 2.0.0-rc saved Mario's sign-in under "default", without session ids.
+	kr.Set("default", `{"access_token":"mario-at","refresh_token":"mario-rt"}`)
+	os.MkdirAll(mario.ConfigDir, 0o700)
+	os.WriteFile(mario.AuthFile(), []byte(`{"schema_version":2,"credential_store":"keyring","user_email":"mario@example.com"}`), 0o600)
+	// Anna signs in with 2.0 in another home folder sharing the entry.
+	anna := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	if err := openStore(t, anna, kr, false).SaveSession(&config.Session{AccessToken: "anna-at", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()}); err != nil {
+		t.Fatal(err)
+	}
+	s, err := openStore(t, mario, kr, false).Session()
+	if err != nil || s.SignedIn() || s.Unusable == "" {
+		t.Fatalf("session: %+v %v", s, err)
+	}
+}
+
+func TestASignInWhoseFileCannotBeSavedLeavesNoTokensOfIt(t *testing.T) {
+	kr := &config.MemoryKeyring{}
+	p := config.ResolvePaths(env(map[string]string{"HOME": t.TempDir()}), "linux")
+	st := openStore(t, p, kr, false)
+	if err := st.SaveSession(&config.Session{AccessToken: "mario-at", UserEmail: "mario@example.com", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()}); err != nil {
+		t.Fatal(err)
+	}
+	os.Chmod(p.ConfigDir, 0o500)
+	err := st.SaveSession(&config.Session{AccessToken: "anna-at", UserEmail: "anna@example.com", CredentialStore: config.StoreKeyring, SessionID: config.NewSessionID()})
+	os.Chmod(p.ConfigDir, 0o700)
+	if err == nil {
+		t.Skip("the folder stayed writable (running as root?)")
+	}
+	s, err := openStore(t, p, kr, false).Session()
+	if err != nil || s.AccessToken == "anna-at" {
 		t.Fatalf("session: %+v %v", s, err)
 	}
 }

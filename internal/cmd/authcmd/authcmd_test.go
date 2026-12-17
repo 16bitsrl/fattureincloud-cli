@@ -577,7 +577,7 @@ func TestCompanyListMarksTheDefault(t *testing.T) {
 func TestStatusWithFICTokenReportsNothingOfTheStoredSignIn(t *testing.T) {
 	e := newEnv(t, &fakeAPI{})
 	os.MkdirAll(e.ConfigDir(), 0o700)
-	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","user_email":"stored@example.com","scopes":["entity.clients:r"],"expires_at":1797580988,"client_id":"cid"}`), 0o600)
+	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","session_id":"s1","user_email":"stored@example.com","scopes":["entity.clients:r"],"expires_at":1797580988,"client_id":"cid"}`), 0o600)
 	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT","refresh_token":"RT"}`)
 	e.Keyring.Fail = true // the keychain must not be read
 	e.Vars["FIC_TOKEN"] = "env-token"

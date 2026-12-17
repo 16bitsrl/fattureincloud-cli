@@ -8,6 +8,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milliseconds instead of half a second, with the same commands, the same config folder and the same API coverage. Upgrade with `fic upgrade`; Composer users with `composer global update 16bitsrl/fattureincloud-cli` (then, to drop PHP, `composer global remove 16bitsrl/fattureincloud-cli` and the one-line installer).
 
+If you tested a 2.0 release candidate with the sign-in in the system keychain, sign in again with `fic auth login`: those sign-ins shared one keychain entry among folders, so fic 2.0 cannot tell whose tokens it holds. Sign-ins made with fic 1.x, and release candidate sign-ins stored in a file, keep working.
+
 ### Breaking
 
 - Deletes, `fic api send-e-invoice` and `fic api schedule-email` ask for confirmation, and without a terminal they need `--yes`: scripts that delete or send must add it

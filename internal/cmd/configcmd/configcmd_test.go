@@ -138,7 +138,7 @@ func TestConfigResetNeedsConfirmationAndWorksOnCorruptFiles(t *testing.T) {
 func TestConfigResetFailsWhenTheKeychainKeepsTheSignIn(t *testing.T) {
 	e := clitest.New(t)
 	os.MkdirAll(e.ConfigDir(), 0o700)
-	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","user_email":"m@example.com"}`), 0o600)
+	os.WriteFile(filepath.Join(e.ConfigDir(), "auth.json"), []byte(`{"schema_version":2,"credential_store":"keyring","keyring_account":"`+e.KeyringAccount()+`","session_id":"s1","user_email":"m@example.com"}`), 0o600)
 	e.Keyring.Set(e.KeyringAccount(), `{"access_token":"AT"}`)
 	e.Keyring.Fail = true
 	r := e.Run("config", "reset", "--yes", "--json")
