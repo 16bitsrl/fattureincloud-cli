@@ -12,11 +12,12 @@
 # 3. stamps the version into the Composer shim (builds/fic: the native
 #    version Composer users get) and into the skill metadata, and commits
 #    "Release vX.Y.Z" when they changed
-# 4. tags vX.Y.Z and pushes branch and tag
+# 4. tags vX.Y.Z and pushes branch and tag (never other tags, even with
+#    push.followTags)
 # 5. waits for the Release workflow, checks that the release has every asset
 #    and that checksums.txt lists them (this machine's binary is downloaded,
-#    verified and run), and only then, for 2.0.0, pushes the Composer bridge
-#    tag v1.5.0
+#    verified and run), and only then, for 2.0.0, creates and pushes the
+#    Composer bridge tag v1.5.0
 #
 # --finish does only step 5, for a tag already pushed (after --no-push, or
 # when the wait was interrupted).
@@ -32,6 +33,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${1:-}"
 VERSION="${VERSION#v}"
 MODE="${2:-}"
+# Temporary folders of this run, removed on exit.
+dist=""
+dir=""
+cleanup() {
+    [ -z "$dist" ] || rm -rf "$dist"
+    [ -z "$dir" ] || rm -rf "$dir"
+}
+trap cleanup EXIT
 
 die() {
     echo "error: $*" >&2
@@ -47,9 +56,11 @@ cd "$ROOT"
 
 # fic 1.x Composer installs are constrained to ^1: a v1.5.0 tag on the 2.0.0
 # commit (same shim) lets `composer global update` bring them to 2.x. The
-# Release workflow publishes nothing for v1.x tags. It is pushed only once
-# the 2.0.0 release is published and verified: before that, Composer would
-# install a launcher whose download does not exist yet.
+# Release workflow publishes nothing for v1.x tags. It is created and pushed
+# only once the 2.0.0 release is published and verified: before that,
+# Composer would install a launcher whose download does not exist yet. Every
+# push before then uses --no-follow-tags, so push.followTags cannot publish
+# it early.
 BRIDGE_TAG=""
 [ "$VERSION" != "2.0.0" ] || BRIDGE_TAG="v1.5.0"
 
@@ -87,14 +98,14 @@ legacy_name() {
 
 # The steps still to do by hand, printed when the script stops before them.
 remaining_steps() {
-    echo "  bin/release.sh $VERSION --finish    # waits for the Release workflow, verifies the assets${BRIDGE_TAG:+, then pushes $BRIDGE_TAG}"
+    echo "  bin/release.sh $VERSION --finish    # waits for the Release workflow, verifies the assets${BRIDGE_TAG:+, then creates and pushes $BRIDGE_TAG}"
     if [ -n "$BRIDGE_TAG" ]; then
-        echo "or by hand: gh run watch on the Release run of $TAG, check the assets and checksums.txt of the release (gh release view $TAG), and only then: git push origin $BRIDGE_TAG"
+        echo "or by hand: gh run watch on the Release run of $TAG, check the assets and checksums.txt of the release (gh release view $TAG), and only then: git tag -a $BRIDGE_TAG '$TAG^{commit}' -m 'fic 1.5.0: Composer bridge to fic 2' && git push --no-follow-tags origin $BRIDGE_TAG"
     fi
 }
 
 # Waits for the Release workflow of $TAG, verifies the published assets,
-# then pushes the bridge tag, if any.
+# then creates and pushes the bridge tag, if any.
 finish() {
     local run="" attempt name missing="" host
     echo "Waiting for the Release workflow of $TAG..."
@@ -111,7 +122,6 @@ finish() {
 
     echo "Checking the assets of $TAG..."
     dir="$(mktemp -d)"
-    trap 'rm -rf "${dist:-}" "$dir"' EXIT
     gh release view "$TAG" --json assets --jq '.assets[].name' > "$dir/published" ||
         die "cannot read the release $TAG.${BRIDGE_TAG:+ $BRIDGE_TAG was not pushed.}"
     for name in $(expected_assets); do
@@ -137,7 +147,7 @@ finish() {
         git rev-parse -q --verify "refs/tags/$BRIDGE_TAG" >/dev/null || git tag -a "$BRIDGE_TAG" "$TAG^{commit}" -m "fic 1.5.0: Composer bridge to fic 2"
         [ "$(git rev-parse "$BRIDGE_TAG^{commit}")" = "$(git rev-parse "$TAG^{commit}")" ] ||
             die "$BRIDGE_TAG is not on the commit of $TAG: not pushed."
-        git push origin "$BRIDGE_TAG"
+        git push --no-follow-tags origin "refs/tags/$BRIDGE_TAG"
         echo "Pushed $BRIDGE_TAG: Composer installs constrained to ^1 now reach fic 2."
     fi
 }
@@ -164,7 +174,6 @@ go test -race ./...
 
 echo "Building for this machine..."
 dist="$(mktemp -d)"
-trap 'rm -rf "$dist"' EXIT
 FIC_BUILD_TARGETS="$(go env GOOS)/$(go env GOARCH)" FIC_DIST_DIR="$dist" bin/build-release.sh "$VERSION" >/dev/null
 for built in "$dist"/fic-*-*; do
     [ "$("$built" --version)" = "fic $VERSION" ] || die "the built binary does not report fic $VERSION"
@@ -181,17 +190,14 @@ if [ -n "$(git status --porcelain)" ]; then
     git commit -m "Release $TAG"
 fi
 git tag -a "$TAG" -m "fic $VERSION"
-if [ -n "$BRIDGE_TAG" ] && ! git rev-parse -q --verify "refs/tags/$BRIDGE_TAG" >/dev/null; then
-    git tag -a "$BRIDGE_TAG" -m "fic 1.5.0: Composer bridge to fic 2"
-fi
 
 if [ "$MODE" = "--no-push" ]; then
-    echo "Tagged $TAG${BRIDGE_TAG:+ and $BRIDGE_TAG} (nothing pushed). To publish, in this order:"
-    echo "  git push origin HEAD && git push origin $TAG"
+    echo "Tagged $TAG (nothing pushed). To publish, in this order:"
+    echo "  git push --no-follow-tags origin HEAD && git push --no-follow-tags origin $TAG"
     remaining_steps
     exit 0
 fi
-git push origin HEAD
-git push origin "$TAG"
+git push --no-follow-tags origin HEAD
+git push --no-follow-tags origin "refs/tags/$TAG"
 echo "Pushed $TAG: the Release workflow publishes it."
 finish
