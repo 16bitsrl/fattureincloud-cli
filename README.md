@@ -260,9 +260,9 @@ It writes the `fic_<os>_<arch>` archives, the raw binaries under the 1.x names (
 ### Releasing a new version
 
 1. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md` and commit it.
-2. Run `bin/release.sh X.Y.Z` (`--no-push` to try it without pushing).
+2. Run `bin/release.sh X.Y.Z` (`--no-push` to try it without pushing). It needs the GitHub CLI (`gh`) signed in.
 
-The script checks that the tree is clean, the tag is new and the changelog has the section; runs gofmt, go vet and go test; builds for this machine and checks the version; stamps the version into the Composer launcher (`builds/fic`) and the skill metadata, commits "Release vX.Y.Z", tags and pushes. The tag starts the release workflow, which builds every platform, attests the provenance of `checksums.txt` and publishes the GitHub release with the changelog section as notes.
+The script checks that the tree is clean, the tag is new and the changelog has the section; runs gofmt, go vet and go test; builds for this machine and checks the version; stamps the version into the Composer launcher (`builds/fic`) and the skill metadata, commits "Release vX.Y.Z", tags and pushes. The tag starts the release workflow, which builds every platform, attests the provenance of `checksums.txt` and publishes the GitHub release with the changelog section as notes. The script waits for it and checks that the release has every asset listed in `checksums.txt`; for 2.0.0 only then it pushes the Composer bridge tag `v1.5.0`. `bin/release.sh X.Y.Z --finish` repeats this last step for a tag already pushed.
 
 ## Credits
 
