@@ -52,6 +52,29 @@ func TestDevBuildIsNeverOlder(t *testing.T) {
 	}
 }
 
+func TestLocalBuildsAreNotReleases(t *testing.T) {
+	for _, v := range []string{
+		"dev",
+		"1.4.2-0.20261217143447-de720183209a",       // go build in a checkout after a tag
+		"0.0.0-20261217143447-de720183209a",         // no tag before the commit
+		"2.0.0-rc.2.0.20261217143447-de720183209a",  // after a prerelease tag
+		"1.4.2-0.20261217143447-de720183209a+dirty", // uncommitted changes
+		"2.0.0+dirty",
+	} {
+		if IsRelease(v) {
+			t.Errorf("%q counted as a release", v)
+		}
+		if IsNewer("9.9.9", v) {
+			t.Errorf("%q counted as older than a release", v)
+		}
+	}
+	for _, v := range []string{"2.0.0", "2.0.0-rc.2", "v2.1.0"} {
+		if !IsRelease(v) {
+			t.Errorf("%q not a release", v)
+		}
+	}
+}
+
 func TestAssetNames(t *testing.T) {
 	cases := map[[2]string][2]string{
 		{"darwin", "arm64"}:  {"fic_darwin_arm64.tar.gz", "fic-macos-aarch64"},
@@ -166,8 +189,9 @@ func TestDetectPackageManagers(t *testing.T) {
 		{"/home/u/.local/bin/fic", "2.0.0", nil, ""},
 		{"/home/u/.local/bin/fic", "2.0.0", map[string]string{"FIC_INSTALLED_WITH": "composer"}, ManagerComposer},
 		{"/opt/homebrew/Cellar/fic/2.0.0/bin/fic", "2.0.0", nil, ManagerHomebrew},
-		{"/home/u/go/bin/fic", "2.0.0", map[string]string{"HOME": "/home/u"}, ManagerGo},
-		{"/custom/gobin/fic", "2.0.0", map[string]string{"GOBIN": "/custom/gobin"}, ManagerGo},
+		// go install is not supported: a release copied there upgrades itself.
+		{"/home/u/go/bin/fic", "2.0.0", map[string]string{"HOME": "/home/u"}, ""},
+		{"/home/u/go/bin/fic", "1.4.2-0.20261217143447-de720183209a", map[string]string{"HOME": "/home/u"}, ManagerSource},
 		{"C:/Users/u/scoop/apps/fic/current/fic.exe", "2.0.0", nil, ManagerScoop},
 		{"/home/u/.local/bin/fic", "dev", nil, ManagerSource},
 	}

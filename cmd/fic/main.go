@@ -5,7 +5,6 @@ import (
 	"context"
 	"os"
 	"os/signal"
-	"runtime/debug"
 	"sync/atomic"
 	"syscall"
 
@@ -14,6 +13,7 @@ import (
 )
 
 // Set at build time: -ldflags "-X main.version=2.0.0 -X main.commit=abc123".
+// Any other build (go build, go install) is a development build: "dev".
 var (
 	version = "dev"
 	commit  = ""
@@ -35,7 +35,7 @@ func main() {
 		os.Exit(app.ExitInterrupted)
 	}()
 
-	code := cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, cli.Build{Version: resolveVersion(), Commit: commit})
+	code := cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr, cli.Build{Version: version, Commit: commit})
 	if s, ok := received.Load().(os.Signal); ok {
 		if s == syscall.SIGTERM {
 			code = app.ExitTerminated
@@ -44,21 +44,4 @@ func main() {
 		}
 	}
 	os.Exit(code)
-}
-
-// resolveVersion falls back to the module version for `go install` builds.
-func resolveVersion() string {
-	if version != "dev" {
-		return version
-	}
-	if info, ok := debug.ReadBuildInfo(); ok {
-		v := info.Main.Version
-		if v != "" && v != "(devel)" {
-			if v[0] == 'v' {
-				v = v[1:]
-			}
-			return v
-		}
-	}
-	return version
 }

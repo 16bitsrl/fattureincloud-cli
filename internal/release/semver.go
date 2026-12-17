@@ -1,6 +1,7 @@
 package release
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -101,18 +102,23 @@ func comparePre(a, b string) int {
 // that is not a release ("dev", a local build) never counts as older.
 func IsNewer(latest, current string) bool {
 	l, ok := ParseVersion(latest)
-	if !ok {
+	if !ok || !IsRelease(current) {
 		return false
 	}
-	c, ok := ParseVersion(current)
-	if !ok {
-		return false
-	}
+	c, _ := ParseVersion(current)
 	return l.Compare(c) > 0
 }
 
-// IsRelease reports whether v is a published version (not "dev").
+// pseudoVersion matches the end of a Go pseudo-version
+// (1.4.2-0.20261217143447-de720183209a), which a local go build records.
+var pseudoVersion = regexp.MustCompile(`(^|\.)\d{14}-[0-9a-f]{12}$`)
+
+// IsRelease reports whether v is a published version: not "dev", not a Go
+// pseudo-version and without build metadata (+dirty).
 func IsRelease(v string) bool {
-	_, ok := ParseVersion(v)
-	return ok
+	if strings.Contains(v, "+") {
+		return false
+	}
+	p, ok := ParseVersion(v)
+	return ok && !pseudoVersion.MatchString(p.Pre)
 }

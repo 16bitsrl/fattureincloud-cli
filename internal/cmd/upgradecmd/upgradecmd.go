@@ -35,7 +35,7 @@ installs exactly that one, older ones included. --check only tells whether a
 newer version exists (exit 0 either way; --json gives current, latest and
 update_available).
 
-Installed with Homebrew, Composer, go install or another package manager?
+Installed with Homebrew, Composer or another package manager?
 fic tells you that manager's command instead.`,
 		Example: `  fic upgrade
   fic upgrade 2.1.0
@@ -149,7 +149,7 @@ func refuse(inst release.Installation) error {
 		return &app.Error{Kind: app.KindFailed, Message: "This fic is a development build: it cannot upgrade itself.", Hint: "Update the source and rebuild (" + inst.Command + "), or install a release: curl -fsSL https://raw.githubusercontent.com/16bitsrl/fattureincloud-cli/main/install.sh | sh"}
 	}
 	names := map[string]string{
-		release.ManagerComposer: "Composer", release.ManagerHomebrew: "Homebrew", release.ManagerGo: "go install",
+		release.ManagerComposer: "Composer", release.ManagerHomebrew: "Homebrew",
 		release.ManagerScoop: "Scoop", release.ManagerWinGet: "WinGet", release.ManagerNix: "Nix",
 	}
 	hint := "Run: " + inst.Command

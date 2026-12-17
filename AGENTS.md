@@ -13,7 +13,7 @@ The rest of this file is for developing the CLI itself.
 
 Go module `github.com/16bitsrl/fattureincloud-cli`, built with cobra. One native binary, no runtime dependencies. Since 2.0; 1.x was a PHP application (Laravel Zero), replaced entirely.
 
-- `cmd/fic` - entry point: signals (exit 130/143), version from `-X main.version` (or the module version for `go install`)
+- `cmd/fic` - entry point: signals (exit 130/143), version from `-X main.version` (any other build, `go build` or `go install`, is a development build: `dev`, which never upgrades itself)
 - `embed.go` - embeds `skills/fattureincloud` (SKILL.md and references) into the binary
 - `internal/cli` - builds the command tree (help groups, help topics `exit-codes` and `environment`, the bare `fic` overview) and runs it; rewrites the 1.x names with a colon (`auth:login`, `api:list-clients`, `install-skill`) before cobra
 - `internal/app` - state shared by every command: streams, terminal detection, global flags (`--json`, `--quiet`, `--no-input`, `--verbose`, `--color`), output helpers, confirmations, the `Error` type with its stable `kind` and exit codes (`errors.go`)

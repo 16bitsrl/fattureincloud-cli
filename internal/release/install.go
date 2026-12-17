@@ -10,7 +10,6 @@ import (
 const (
 	ManagerComposer = "composer"
 	ManagerHomebrew = "homebrew"
-	ManagerGo       = "go"
 	ManagerScoop    = "scoop"
 	ManagerWinGet   = "winget"
 	ManagerNix      = "nix"
@@ -56,43 +55,11 @@ func Detect(exe, version string, getenv func(string) string) Installation {
 	case strings.Contains(lower, "/winget/packages/"):
 		return set(ManagerWinGet, "winget upgrade fic")
 	}
+	// Built from source (go build, go install): no release version.
 	if !IsRelease(version) {
 		return set(ManagerSource, "git pull && go build -o fic ./cmd/fic")
 	}
-	if isGoBin(filepath.Dir(exe), getenv) {
-		return set(ManagerGo, "go install github.com/16bitsrl/fattureincloud-cli/cmd/fic@latest")
-	}
 	return in
-}
-
-func isGoBin(dir string, getenv func(string) string) bool {
-	var cands []string
-	if v := getenv("GOBIN"); v != "" {
-		cands = append(cands, v)
-	}
-	if v := getenv("GOPATH"); v != "" {
-		for _, p := range filepath.SplitList(v) {
-			cands = append(cands, filepath.Join(p, "bin"))
-		}
-	} else if home := getenv("HOME"); home != "" {
-		cands = append(cands, filepath.Join(home, "go", "bin"))
-	}
-	for _, c := range cands {
-		if sameDir(c, dir) {
-			return true
-		}
-	}
-	return false
-}
-
-func sameDir(a, b string) bool {
-	if ra, err := filepath.EvalSymlinks(a); err == nil {
-		a = ra
-	}
-	if rb, err := filepath.EvalSymlinks(b); err == nil {
-		b = rb
-	}
-	return filepath.Clean(a) == filepath.Clean(b)
 }
 
 // Executable returns the running executable with symlinks resolved.
