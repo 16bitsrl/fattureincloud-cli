@@ -142,6 +142,15 @@ func (s *storeTokens) refreshLocked(ctx context.Context, stale string) (string, 
 	if !cur.SignedIn() {
 		return "", app.NotSignedIn()
 	}
+	if cur.SessionID != s.sess.SessionID {
+		// Someone signed in again meanwhile, maybe with another account:
+		// never repeat a request under that sign-in.
+		return "", &app.Error{
+			Kind:    app.KindUnauthenticated,
+			Message: "The sign-in changed while this command was running, so the request was not repeated.",
+			Hint:    "Check who is signed in with: fic auth status, then run the command again.",
+		}
+	}
 	if cur.AccessToken != stale && !s.expiring(cur) {
 		s.sess = cur
 		return cur.AccessToken, nil

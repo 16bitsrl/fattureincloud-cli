@@ -392,6 +392,7 @@ func saveSession(ctx context.Context, cmd *cobra.Command, a *app.App, apply func
 			return "", err
 		}
 		apply(s)
+		s.SessionID = config.NewSessionID()
 		s.CredentialStore = storeKind
 		if err := st.SaveSession(s); err != nil {
 			return "", err

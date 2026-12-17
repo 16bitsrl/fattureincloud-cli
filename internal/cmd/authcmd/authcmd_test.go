@@ -763,3 +763,57 @@ func TestRenewalNeverSendsTheRefreshTokenOverPlainHTTP(t *testing.T) {
 		t.Fatalf("got %+v", r)
 	}
 }
+
+// signInAgainDuringTheRequest answers 401 to the first request after
+// running fic again in the same environment (another process), then records
+// the Authorization header of the next requests.
+func signInAgainDuringTheRequest(t *testing.T, e *clitest.Env, stdin string, args ...string) *[]string {
+	var seen []string
+	var mu sync.Mutex
+	e.Mux.HandleFunc("POST /c/42/entities/clients", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if len(seen) == 0 {
+			seen = append(seen, r.Header.Get("Authorization"))
+			if res := e.RunStdin(stdin, args...); res.Code != 0 {
+				t.Errorf("other process: %+v", res)
+			}
+			w.WriteHeader(401)
+			io.WriteString(w, `{"error":{"message":"Unauthorized"}}`)
+			return
+		}
+		seen = append(seen, r.Header.Get("Authorization"))
+		io.WriteString(w, `{"data":{"id":1}}`)
+	})
+	return &seen
+}
+
+func TestARequestIsNeverRepeatedUnderAnotherSignIn(t *testing.T) {
+	e := newEnv(t, &fakeAPI{tokens: []tokenAnswer{granted("alice-at", "alice-rt")}})
+	if r := e.Run("auth", "login", "--grant", "entity.clients:a"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	seen := signInAgainDuringTheRequest(t, e, "bob-token", "auth", "login", "--with-token")
+	r := e.Run("api", "create-client", "--input", `{"data":{"name":"X"}}`, "--json")
+	if r.Code != 3 || !strings.Contains(r.Stderr, "sign-in changed") {
+		t.Fatalf("got %+v", r)
+	}
+	if len(*seen) != 1 || (*seen)[0] != "Bearer alice-at" {
+		t.Fatalf("requests: %v", *seen)
+	}
+}
+
+func TestARequestIsRepeatedWithATokenRenewedByAnotherProcess(t *testing.T) {
+	e := newEnv(t, &fakeAPI{tokens: []tokenAnswer{granted("at1", "rt1"), granted("at2", "rt2")}})
+	if r := e.Run("auth", "login", "--grant", "entity.clients:a"); r.Code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	seen := signInAgainDuringTheRequest(t, e, "", "auth", "refresh")
+	r := e.Run("api", "create-client", "--input", `{"data":{"name":"X"}}`, "--json")
+	if r.Code != 0 || len(*seen) != 2 || (*seen)[1] != "Bearer at2" {
+		t.Fatalf("got %+v, requests %v", r, *seen)
+	}
+	if md := readJSON(t, authFile(e)); md["session_id"] == nil || md["session_id"] == "" {
+		t.Errorf("no session id: %v", md)
+	}
+}

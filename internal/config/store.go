@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -63,6 +65,10 @@ type Session struct {
 
 	// CredentialStore is where the tokens live: StoreKeyring or StoreFile.
 	CredentialStore string
+
+	// SessionID identifies one sign-in: new at each login, kept by renewals,
+	// so a process can tell a renewed token from another person's sign-in.
+	SessionID string
 
 	extra map[string]json.RawMessage
 }
@@ -259,6 +265,7 @@ func (st *Store) writeSession(sess *Session) error {
 	} else {
 		set("scopes", nil)
 	}
+	set("session_id", nullIfEmpty(sess.SessionID))
 	delete(out, "access_token")
 	delete(out, "refresh_token")
 	delete(out, "client_secret")
@@ -336,7 +343,7 @@ func decodeSession(obj map[string]json.RawMessage) *Session {
 	for k, v := range obj {
 		switch k {
 		case "access_token", "refresh_token", "client_secret", "token_type", "expires_at",
-			"client_id", "user_name", "user_email", "scopes", "credential_store", "schema_version":
+			"client_id", "user_name", "user_email", "scopes", "credential_store", "schema_version", "session_id":
 		default:
 			s.extra[k] = v
 		}
@@ -349,6 +356,7 @@ func decodeSession(obj map[string]json.RawMessage) *Session {
 	s.UserName = str("user_name")
 	s.UserEmail = str("user_email")
 	s.CredentialStore = str("credential_store")
+	s.SessionID = str("session_id")
 	if s.CredentialStore == "" {
 		s.CredentialStore = StoreFile // 1.x layout: tokens in the file
 	}
@@ -529,6 +537,13 @@ func nullIfEmpty(s string) any {
 		return nil
 	}
 	return s
+}
+
+// NewSessionID returns a random id for a new sign-in.
+func NewSessionID() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 func isWindows() bool { return os.PathSeparator == '\\' }
