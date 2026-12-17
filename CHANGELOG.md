@@ -35,7 +35,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic config get|set|unset|list|path|reset` shows and changes the settings; `fic config set updates off` turns off the update notice
 - `fic skill install` installs the agent skill for Claude Code, Codex (`--target codex`), Gemini CLI (`--target gemini`) or all of them (`--all`), in your home folder or the current project (`--project`); `fic upgrade` refreshes installed copies you did not edit (`fic skill update` does it by hand)
 - `fic version --json`, `fic help exit-codes`, `fic help environment`, shell completions (`fic completion bash|zsh|fish|powershell`, also in the release archives)
-- `fic einvoice import --json` prints a report with the outcome of every file (`schema_version` 1); exit code 5 when only some documents failed, 4 when the outcome of one is unknown
+- `fic einvoice import --json` prints a report with the outcome of every file (`schema_version` 1); exit code 5 when some documents were imported and others failed (1 when none was imported), 4 when the outcome of one is unknown
 - Release archives `fic_<os>_<arch>.tar.gz` (`.zip` on Windows) for macOS, Linux and Windows on amd64 and arm64, with provenance attestation of `checksums.txt`
 - `install.sh` and `install.ps1` also verify the build provenance with `gh attestation verify` when the GitHub CLI is installed and signed in: a file GitHub did not build stops the installation; when gh cannot check (too old, offline, API error) they say why and rely on the verified checksum
 

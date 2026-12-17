@@ -352,7 +352,7 @@ Important notes:
 - A recap is shown before import, and `--dry-run` is available for validation
 - Nothing is created until the person confirms: in a terminal fic asks (the default answer is No), without one it needs `--yes`. Show the person the `--dry-run` plan and get their agreement before adding `--yes`
 - `--json` prints a report on stdout (`schema_version` 1) with one item per file and its outcome: `planned`, `completed`, `failed`, `skipped`, `unknown` (connection dropped while creating it: check before retrying) or `not_attempted`
-- Exit codes: 0 done, 1 nothing imported or cancelled, 2 usage or confirmation needed, 4 the outcome of a document is unknown, 5 some documents failed
+- Exit codes: 0 done, 1 nothing imported or cancelled, 2 usage or confirmation needed, 4 the outcome of a document is unknown, 5 some documents were imported and others failed
 - Non-EUR documents require an exchange rate: without a terminal pass `--exchange-rate` (applied to all non-EUR files), otherwise the CLI asks
 - Signed `.xml.p7m` files are supported and unpacked before import
 - The same document found twice in one run (same direction, counterparty, type, number and date, e.g. an XML and its signed `.p7m`) is imported once: the later file is `skipped` with error kind `duplicate`. Documents already in Fatture in Cloud are not checked

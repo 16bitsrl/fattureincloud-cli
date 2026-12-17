@@ -514,3 +514,20 @@ func TestAnExplicitCompanyIDMustBePositive(t *testing.T) {
 		}
 	}
 }
+
+func TestWhenEveryDocumentFailsItExits1(t *testing.T) {
+	e, f := newEnv(t)
+	f.onCreate = func(w http.ResponseWriter, r *http.Request, body []byte) bool {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		io.WriteString(w, `{"error":{"message":"Invalid data"}}`)
+		return true
+	}
+	r := e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--yes", "--json")
+	if r.Code != 1 || r.Stderr != "" || parseReport(t, r).Summary["failed"] != 1 {
+		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
+	}
+	r = e.Run("einvoice", "import", fixturePath(t, "basic-v2025.xml"), "--company-id", "123", "--yes")
+	if r.Code != 1 || !strings.Contains(r.Stderr, "0 of 1 documents imported") {
+		t.Errorf("human: code %d, stderr %q", r.Code, r.Stderr)
+	}
+}

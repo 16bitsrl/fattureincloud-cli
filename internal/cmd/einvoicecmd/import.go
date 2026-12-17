@@ -71,7 +71,7 @@ or not_attempted (interrupted before it).
 
 Exit codes: 0 done, 1 nothing could be imported or cancelled, 2 usage or
 confirmation needed, 4 the outcome of a document is unknown, 5 some
-documents failed, 130 interrupted.`,
+documents were imported and others failed, 130 interrupted.`,
 		Example: `  fic einvoice import fattura.xml --dry-run
   fic einvoice import fattura.xml.p7m
   fic einvoice import ./xml-folder --yes
@@ -334,7 +334,8 @@ func skipReason(p *plan) string {
 }
 
 // finalError maps the outcomes to the exit code: interrupted (130) beats
-// unknown (4), which beats failed (5).
+// unknown (4), which beats failed (5 when some documents were imported, 1
+// when none was).
 func finalError(a *app.App, o importOptions, plans []*plan, c map[string]int, interrupted bool) error {
 	done := fmt.Sprintf("%d of %d documents imported", c[OutcomeCompleted], c[OutcomeCompleted]+c[OutcomeFailed]+c[OutcomeUnknown]+c[OutcomeNotAttempted])
 	var unknown []string
@@ -357,7 +358,12 @@ func finalError(a *app.App, o importOptions, plans []*plan, c map[string]int, in
 	case c[OutcomeUnknown] > 0:
 		return &app.Error{Kind: app.KindUnknownOutcome, Message: "The connection dropped while creating some documents: " + done + ", " + strconv.Itoa(c[OutcomeUnknown]) + " with an unknown outcome.", Hint: checkHint, Reported: true}
 	case c[OutcomeFailed] > 0:
-		return &app.Error{Kind: app.KindFailed, Code: app.ExitPartial, Message: done + "; " + strconv.Itoa(c[OutcomeFailed]) + " failed.", Hint: "Fix the problems listed above and import the failed files again.", Reported: true}
+		// 5 only for a mixed result: nothing imported is a plain failure.
+		code := app.ExitPartial
+		if c[OutcomeCompleted] == 0 {
+			code = app.ExitFailed
+		}
+		return &app.Error{Kind: app.KindFailed, Code: code, Message: done + "; " + strconv.Itoa(c[OutcomeFailed]) + " failed.", Hint: "Fix the problems listed above and import the failed files again.", Reported: true}
 	}
 	if c[OutcomeSkipped] > 0 {
 		a.Warn("%d file%s skipped: see the plan above.", c[OutcomeSkipped], plural(c[OutcomeSkipped]))
