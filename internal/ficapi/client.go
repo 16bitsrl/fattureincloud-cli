@@ -95,13 +95,29 @@ func (c *Client) debugf(format string, args ...any) {
 	}
 }
 
-func idempotent(method string) bool {
+// safe reports a method that only reads, so repeating it after the request
+// was sent cannot change anything. PUT and DELETE are idempotent in theory,
+// but repeating one whose answer was lost turns "done" into a 404 or
+// overwrites a newer edit: they are treated like any other write.
+func safe(method string) bool {
 	switch strings.ToUpper(method) {
-	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPut, http.MethodDelete:
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		return true
 	}
 	return false
 }
+
+// sendError is a failure of the HTTP exchange itself (connection, timeout),
+// as opposed to an error met while preparing the request, before anything
+// was sent.
+type sendError struct{ err error }
+
+func (e *sendError) Error() string { return e.err.Error() }
+func (e *sendError) Unwrap() error { return e.err }
+
+// dialRetryWait is the single short wait before trying again a server that
+// could not be reached at all (connection refused, DNS failure).
+const dialRetryWait = 500 * time.Millisecond
 
 // Do sends the request. Non-2xx answers are returned as a Response with a
 // nil error; network failures become *app.Error. Use (*Response).Err or
@@ -129,15 +145,30 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 		}
 		token = t
 	}
+	dialRetried := false
 	for attempt := 1; ; attempt++ {
 		resp, err := c.once(ctx, req, token)
 		if err != nil {
+			var se *sendError
+			if !errors.As(err, &se) {
+				// Met before sending anything: retrying cannot help.
+				return nil, err
+			}
 			if ctx.Err() != nil {
 				return nil, c.interrupted(req)
 			}
-			retryable := idempotent(req.Method) || isDialError(err)
+			var wait time.Duration
+			retryable := false
+			switch {
+			case isDialError(err):
+				// Nothing was sent: safe for any method, but an offline
+				// machine should know quickly.
+				retryable, wait = !dialRetried, dialRetryWait
+				dialRetried = true
+			case safe(req.Method):
+				retryable, wait = true, backoff(attempt)
+			}
 			if retryable && attempt < maxAttempts && time.Since(started) < maxWait {
-				wait := backoff(attempt)
 				c.debugf("%s %s: %v; retrying in %s", req.Method, req.Path, err, wait)
 				if sleep(ctx, wait) != nil {
 					return nil, c.interrupted(req)
@@ -178,7 +209,7 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 		}
 		switch resp.Status {
 		case http.StatusRequestTimeout, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
-			if idempotent(req.Method) && attempt < maxAttempts && time.Since(started) < maxWait {
+			if safe(req.Method) && attempt < maxAttempts && time.Since(started) < maxWait {
 				if sleep(ctx, backoff(attempt)) != nil {
 					return nil, c.interrupted(req)
 				}
@@ -289,12 +320,12 @@ func (c *Client) once(ctx context.Context, req *Request, token string) (*Respons
 	c.debugf("%s %s", hreq.Method, hreq.URL.Redacted())
 	hresp, err := c.HTTP.Do(hreq)
 	if err != nil {
-		return nil, err
+		return nil, &sendError{err}
 	}
 	defer hresp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(hresp.Body, 256<<20))
 	if err != nil {
-		return nil, err
+		return nil, &sendError{err}
 	}
 	c.debugf("→ HTTP %d (%d bytes)", hresp.StatusCode, len(data))
 	return &Response{Status: hresp.StatusCode, Header: hresp.Header, Body: data}, nil
@@ -315,7 +346,7 @@ func (c *Client) networkError(req *Request, err error) *app.Error {
 	if u, perr := url.Parse(c.BaseURL); perr == nil {
 		host = u.Host
 	}
-	if !idempotent(req.Method) && !isDialError(err) {
+	if !safe(req.Method) && !isDialError(err) {
 		// The request may have reached the API: do not repeat it blindly.
 		return &app.Error{
 			Kind:    app.KindUnknownOutcome,
@@ -333,7 +364,7 @@ func (c *Client) networkError(req *Request, err error) *app.Error {
 }
 
 func (c *Client) interrupted(req *Request) *app.Error {
-	if idempotent(req.Method) {
+	if safe(req.Method) {
 		return &app.Error{Kind: app.KindInterrupted, Message: "Interrupted: nothing was changed."}
 	}
 	return &app.Error{

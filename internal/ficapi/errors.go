@@ -68,7 +68,7 @@ func (r *Response) Err() *app.Error {
 	}
 	ra := parseRetryAfter(r.Header.Get("Retry-After"))
 	switch {
-	case r.Method != "" && !idempotent(r.Method) && (r.Status == http.StatusRequestTimeout || r.Status >= 500):
+	case r.Method != "" && !safe(r.Method) && (r.Status == http.StatusRequestTimeout || r.Status >= 500):
 		// The server may have done the write before failing to answer.
 		e.Kind = app.KindUnknownOutcome
 		e.Message = fmt.Sprintf("Fatture in Cloud answered HTTP %d to %s %s: it may or may not have been done.", r.Status, r.Method, r.Path)
