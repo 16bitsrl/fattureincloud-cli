@@ -45,6 +45,14 @@ SPEC_VERSION=$(grep -m1 'version:' "$SPEC_FILE" | sed 's/.*version: *//' | tr -d
 echo "  API version: ${SPEC_VERSION}"
 echo ""
 
-# Remind to clear cache
-echo "Remember to clear the CLI cache after updating:"
-echo "  fic clear-cache"
+# Regenerate the compact description embedded in the Go binary.
+if command -v go >/dev/null 2>&1; then
+    echo "Regenerating internal/openapi/spec.json..."
+    (cd "$PROJECT_DIR" && go generate ./internal/openapi)
+else
+    echo "Go not found: run 'go generate ./internal/openapi' before building."
+fi
+
+# Next steps
+echo "Then run:"
+echo "  go test ./... and commit internal/openapi/spec.json with the spec"

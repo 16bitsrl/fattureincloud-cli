@@ -37,14 +37,17 @@
 
             <div class="terminal" aria-label="Esempio di sessione nel terminale">
                 <div class="terminal-bar"><span></span><span></span><span></span></div>
-<pre><span class="t-dim">$</span> fic auth:login
-<span class="t-green">To authorize fic with your Fatture in Cloud account, open:</span>
-  https://fattureincloud.it/connetti
-<span class="t-green">and enter the code:</span>
-  <span class="t-bold">QQPF-TGMR</span>
+<pre><span class="t-dim">$</span> fic auth login
+To sign in, open this page and enter the code:
 
-<span class="t-green">Authenticated as Mario Rossi (mario@rossi-srl.it)</span>
-<span class="t-green">Default company set: Rossi Srl (ID: 12345)</span></pre>
+  https://fattureincloud.it/connetti
+  Code: <span class="t-bold">QQPF-TGMR</span>
+
+Waiting for your approval (the code expires in 5 minutes)...
+<span class="t-green">✓ Signed in as Mario Rossi (mario@rossi-srl.it).</span>
+Permissions: read-only. Add more when needed with: fic auth grant SCOPE
+Stored in the system keychain.
+<span class="t-green">✓ Default company: Rossi Srl (ID 12345).</span></pre>
             </div>
         </div>
     </div>
@@ -60,7 +63,7 @@
                 </div>
                 <div class="feature">
                     <h3>Pensata per gli agenti AI</h3>
-                    <p>Risposte in JSON, una guida d'uso inclusa nel programma e messaggi d'errore che dicono esattamente cosa fare.</p>
+                    <p>Risposte in JSON, una guida d'uso inclusa nel programma, messaggi d'errore che dicono esattamente cosa fare e nessuna cancellazione o invio senza conferma.</p>
                 </div>
                 <div class="feature">
                     <h3>Permessi su misura</h3>
@@ -76,7 +79,7 @@
                 </div>
                 <div class="feature">
                     <h3>Un solo file da installare</h3>
-                    <p>Per macOS, Linux e Windows. Nessun prerequisito, si aggiorna rilanciando lo stesso comando di installazione.</p>
+                    <p>Un programma nativo per macOS, Linux e Windows che parte all'istante. Nessun prerequisito, si aggiorna con <code>fic upgrade</code>.</p>
                 </div>
             </div>
         </div>
@@ -87,7 +90,7 @@
             <h2>Come iniziare</h2>
             <ol class="steps">
                 <li><div><h3>Installa</h3><p>Copia il comando di installazione qui sopra nel terminale.</p></div></li>
-                <li><div><h3>Collega il tuo account</h3><p>Lancia <code>fic auth:login</code>, apri il link che compare, accedi a Fatture in Cloud e inserisci il codice mostrato nel terminale.</p></div></li>
+                <li><div><h3>Collega il tuo account</h3><p>Lancia <code>fic auth login</code>, apri il link che compare, accedi a Fatture in Cloud e inserisci il codice mostrato nel terminale.</p></div></li>
                 <li><div><h3>Inizia a lavorare</h3><p>Lancia <code>fic</code> per vedere i comandi principali e dove trovare la guida completa.</p></div></li>
             </ol>
             <p style="margin-top:24px">Tutti i passaggi nel dettaglio, permessi compresi, sono nella <a href="guida.html">guida alla connessione</a>.</p>
@@ -107,7 +110,7 @@
         <div class="wrap narrow">
             <h2>I tuoi dati e i permessi</h2>
             <p>CLI gira solo sul tuo computer e comunica direttamente con Fatture in Cloud. Non ci sono server intermedi di 16bit: noi non vediamo né conserviamo i tuoi dati, e il programma non raccoglie statistiche d'uso.</p>
-            <p>L'accesso al tuo account è autorizzato da te sul sito di Fatture in Cloud e parte in sola lettura. Se un comando ha bisogno di scrivere, per esempio per creare una fattura, CLI si ferma e ti indica quale permesso aggiungere. Le credenziali di accesso restano in un file sul tuo computer, riservato al tuo utente.</p>
+            <p>L'accesso al tuo account è autorizzato da te sul sito di Fatture in Cloud e parte in sola lettura. Se un comando ha bisogno di scrivere, per esempio per creare una fattura, CLI si ferma e ti indica quale permesso aggiungere. Le credenziali di accesso restano sul tuo computer, nel portachiavi del sistema (Portachiavi su macOS, Gestione credenziali su Windows, il portachiavi del desktop su Linux) o, dove non c'è, in un file riservato al tuo utente.</p>
             <p>Il codice è open source con licenza MIT: puoi verificare tutto su <a href="https://github.com/16bitsrl/fattureincloud-cli">GitHub</a>.</p>
         </div>
     </section>

@@ -24,14 +24,14 @@ This reference condenses the most useful Fatture in Cloud API behaviors for agen
 
 ```bash
 # Clients by VAT number
-fic api:list-clients --company-id=COMPANY_ID --q="vat_number = 'IT01234567890'" --json
+fic api list-clients --q="vat_number = 'IT01234567890'" --json
 
 # Issued invoices in Q1 2025
-fic api:list-issued-documents --company-id=COMPANY_ID --type=invoice \
+fic api list-issued-documents --type=invoice \
   --q="date >= '2025-01-01' AND date <= '2025-03-31'" --json
 
 # Received docs from a supplier, ordered later with --sort
-fic api:list-received-documents --company-id=COMPANY_ID \
+fic api list-received-documents \
   --q="entity.name = 'Studio Beta S.r.l.'" --json
 ```
 
@@ -53,10 +53,10 @@ fic api:list-received-documents --company-id=COMPANY_ID \
 
 ```bash
 # Latest invoices first
-fic api:list-issued-documents --company-id=COMPANY_ID --type=invoice --sort=-date --json
+fic api list-issued-documents --type=invoice --sort=-date --json
 
 # Newest received docs, then cheapest first
-fic api:list-received-documents --company-id=COMPANY_ID --sort=-date,amount_net --json
+fic api list-received-documents --sort=-date,amount_net --json
 ```
 
 ### Sortable fields
@@ -70,19 +70,22 @@ fic api:list-received-documents --company-id=COMPANY_ID --sort=-date,amount_net 
 
 ## Pagination
 
-- Default page size is 50
-- Maximum `--per-page` is 100
+- The default page size is in `fic help api <command>`; the maximum `--per-page` is 100
 - Use the response metadata: `current_page`, `last_page`, `total`, `next_page_url`
+- `--all` fetches every page and prints one merged list; `--limit N` stops after N items (neither can be combined with `--page`)
 
 ```bash
-fic api:list-clients --company-id=COMPANY_ID --page=2 --per-page=100 --json
+fic api list-clients --page 2 --per-page 100
+fic api list-clients --all --jq '.data[] | {id, name}'
 ```
 
 ## Response customization
 
-- Prefer `--json` for automation
-- Use `--minify` when piping to tools
-- Use `--headers` when diagnosing quotas, rate limits, or download URL expiration issues
+- `fic api` commands print JSON: indented on a terminal, compact in a pipe (`--minify` forces compact)
+- `--jq EXPR` keeps only what you need, without an external jq; with `--json` strings are printed as JSON strings (quoted)
+- `--fields` and `--fieldset` ask the API for fewer fields
+- `--yaml` prints YAML (not with `--json`)
+- Use `--headers` (`-H`) when diagnosing quotas, rate limits, or download URL expiration issues
 
 ## Source docs covered
 

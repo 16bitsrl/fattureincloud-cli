@@ -1,158 +1,84 @@
 name: Release
 
+# Runs on the tag pushed by bin/release.sh. Builds every platform from the
+# tag, attests the assets and publishes the GitHub release with the
+# CHANGELOG section as notes. Assets: fic_<os>_<arch>.tar.gz/.zip, the raw
+# binaries under the 1.x names (fic-macos-aarch64, ...: what `fic upgrade`
+# in 1.x downloads), the Composer shim as `fic`, checksums.txt.
+#
+# v0.x/v1.x tags (a Composer-only bridge tag, see docs/riscrittura-go.md)
+# publish nothing.
+
 on:
   push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
+    tags: ['v*']
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  build-phar:
-    name: Build PHAR
+  test:
+    if: ${{ !startsWith(github.ref_name, 'v0.') && !startsWith(github.ref_name, 'v1.') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          php-version: '8.4'
-          extensions: curl, mbstring, xml, dom, fileinfo, tokenizer, filter, openssl, phar, ctype, json
-          tools: composer:v2
-
-      - name: Install dependencies
-        run: composer install --no-interaction --prefer-dist
-
-      - name: Extract version from tag
-        id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Verify tag matches VERSION file
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          file_version=$(tr -d '[:space:]' < VERSION)
-          tag_version="${GITHUB_REF_NAME#v}"
-          if [ "$file_version" != "$tag_version" ]; then
-            echo "Tag v${tag_version} does not match VERSION file (${file_version})."
-            echo "Tags must be created with ./bin/release.sh so VERSION, builds/fic, and SKILL.md stay in sync."
-            exit 1
-          fi
-
-      - name: Build PHAR
-        run: php fic app:build fic --build-version=${{ steps.version.outputs.version }}
-
-      - name: Test PHAR
-        run: |
-          ./builds/fic --version
-          ./builds/fic skill --list | grep -q xml-import
-
-      - name: Upload PHAR artifact
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          name: phar
-          path: builds/fic
-
-  build-static:
-    name: Build static (${{ matrix.platform }})
-    needs: build-phar
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux-x86_64
-            source: common
-            php_version: '8.4.5'
-            archive_ext: tar.gz
-            asset_name: fic-linux-x86_64
-          - platform: linux-aarch64
-            source: common
-            php_version: '8.4.5'
-            archive_ext: tar.gz
-            asset_name: fic-linux-aarch64
-          - platform: macos-x86_64
-            source: common
-            php_version: '8.4.5'
-            archive_ext: tar.gz
-            asset_name: fic-macos-x86_64
-          - platform: macos-aarch64
-            source: common
-            php_version: '8.4.5'
-            archive_ext: tar.gz
-            asset_name: fic-macos-aarch64
-          - platform: windows-x86_64
-            source: windows/spc-max
-            php_version: '8.4.18'
-            archive_ext: zip
-            asset_name: fic-windows-x86_64.exe
-    steps:
-      - name: Download PHAR
-        uses: actions/download-artifact@v4
-        with:
-          name: phar
-
-      - name: Download micro.sfx
+          go-version-file: go.mod
+      - name: Tag, CHANGELOG and Composer shim agree
         run: |
-          if [ "${{ matrix.archive_ext }}" = "zip" ]; then
-            curl --retry 3 --retry-all-errors -fsSL "https://dl.static-php.dev/down?path=static-php-cli%2F${{ matrix.source }}%2Fphp-${{ matrix.php_version }}-micro-win.zip" \
-              -o micro.zip
-            unzip -q micro.zip
-          else
-            curl --retry 3 --retry-all-errors -fsSL "https://dl.static-php.dev/static-php-cli/${{ matrix.source }}/php-${{ matrix.php_version }}-micro-${{ matrix.platform }}.tar.gz" \
-              -o micro.tar.gz
-            tar xzf micro.tar.gz
-          fi
-
-      - name: Combine micro.sfx + PHAR
-        run: |
-          cat micro.sfx fic > ${{ matrix.asset_name }}
-          chmod +x ${{ matrix.asset_name }}
-          ls -lh ${{ matrix.asset_name }}
-
-      - name: Upload static binary
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.asset_name }}
-          path: ${{ matrix.asset_name }}
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no [$version] section"; exit 1; }
+          grep -q "^const VERSION = '$version';" builds/fic || { echo "builds/fic is not stamped with $version: release with bin/release.sh"; exit 1; }
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Installers, upgrade and Composer shim against a fake release
+        run: ./tests/Install/install-test.sh
 
   release:
-    name: Create release
-    needs: [build-phar, build-static]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: artifacts
-
-      - name: Prepare release assets
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build
+        run: bin/build-release.sh "${GITHUB_REF_NAME#v}"
+      - name: Smoke test
+        run: test "$(dist/fic-linux-x86_64 --version)" = "fic ${GITHUB_REF_NAME#v}"
+      - name: Release notes from CHANGELOG.md
         run: |
-          mkdir -p release
-          # PHAR (for composer global require users)
-          cp artifacts/phar/fic release/fic
-          # Static binaries
-          cp artifacts/fic-linux-x86_64/fic-linux-x86_64 release/
-          cp artifacts/fic-linux-aarch64/fic-linux-aarch64 release/
-          cp artifacts/fic-macos-x86_64/fic-macos-x86_64 release/
-          cp artifacts/fic-macos-aarch64/fic-macos-aarch64 release/
-          cp artifacts/fic-windows-x86_64.exe/fic-windows-x86_64.exe release/
-          # Generate checksums
-          cd release && sha256sum * > checksums.txt
-          cat checksums.txt
-
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          generate_release_notes: true
-          files: |
-            release/fic
-            release/fic-linux-x86_64
-            release/fic-linux-aarch64
-            release/fic-macos-x86_64
-            release/fic-macos-aarch64
-            release/fic-windows-x86_64.exe
-            release/checksums.txt
+          subject-checksums: dist/checksums.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags="--latest"
+          case "$version" in *-*) flags="--prerelease --latest=false" ;; esac
+          # shellcheck disable=SC2086
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "fic $version" --notes-file "$RUNNER_TEMP/notes.md" $flags

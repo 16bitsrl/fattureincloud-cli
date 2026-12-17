@@ -3,15 +3,15 @@
 ## Classic API limitations
 
 - Raw XML upload is not supported by the official API; XML must be transformed into JSON documents or imported through the web ZIP history import flow
-- List methods are always paginated; there is no "return everything" switch
+- List methods are always paginated by the API; `fic api ... --all` follows the pages and merges them, `--limit N` stops after N items
 - Download URLs can expire, so they should be consumed quickly and refreshed instead of cached forever
 
 ## Common errors
 
 | Status | Meaning | Typical fix |
 |---|---|---|
-| `401` | Missing, invalid, or expired token | Run `fic auth:login` or `fic auth:refresh` |
-| `403` | Missing scopes, plan restriction, or long-term quota hit | Check scopes, company permissions, plan usage, and `Retry-After` |
+| `401` | Missing, invalid, or expired token (fic exit code 3) | Run `fic auth refresh`; if that fails, `fic auth login` (show the person the link and code) |
+| `403` | Missing scopes or plan restriction (exit 3), or long-term quota hit (`Retry-After`, exit 1) | Run the `fic auth grant SCOPE` in the hint, check company permissions, plan usage, and `Retry-After` |
 | `404` | Wrong company or resource id | Re-check `--company-id` and entity/document id |
 | `409` | Business conflict | Inspect the API error payload and document state |
 | `422` | Validation error | Read `validation_result` details in the response body |
@@ -40,8 +40,8 @@
 
 ## Practical agent guidance
 
-- Prefer helper commands like `clients:search` when you just need free-text lookups
-- Prefer `--headers --json` when debugging quotas or HTTP-level issues
+- Prefer helper commands like `fic clients search` when you just need free-text lookups
+- Prefer `--headers` when debugging quotas or HTTP-level issues, and `fic doctor --json` when sign-in, connection or clock look wrong
 - If `403` and `Retry-After` are both present, treat it as quota exhaustion, not just a permission problem
 - If importing XML, remind the user that the CLI recreates the document through JSON because the API still does not ingest XML directly
 

@@ -18,7 +18,7 @@
 <main class="legal">
     <div class="wrap narrow">
         <h1>Privacy policy</h1>
-        <p class="updated">Ultimo aggiornamento: 13 ottobre 2026</p>
+        <p class="updated">Ultimo aggiornamento: 17 dicembre 2026</p>
 
         <p>Questa informativa descrive come vengono trattati i dati personali quando usi CLI, il programma a riga di comando per Fatture in Cloud sviluppato da 16bit Srl, e questo sito.</p>
 
@@ -27,19 +27,20 @@
 
         <h2>In breve</h2>
         <ul>
-            <li>CLI funziona interamente sul tuo computer e comunica solo con le API di Fatture in Cloud.</li>
+            <li>CLI funziona interamente sul tuo computer e comunica solo con le API di Fatture in Cloud e, per controllare e scaricare gli aggiornamenti, con GitHub.</li>
             <li>16bit non riceve, non vede e non conserva i dati del tuo account Fatture in Cloud né quelli delle tue aziende.</li>
             <li>CLI non raccoglie statistiche d'uso, non usa sistemi di tracciamento e non invia segnalazioni di errore.</li>
         </ul>
 
         <h2>Dati trattati dal programma</h2>
-        <p>Quando colleghi il tuo account, autorizzi CLI sul sito di Fatture in Cloud. Fatture in Cloud rilascia un token di accesso che CLI salva sul tuo computer, in un file riservato al tuo utente (<code>auth.json</code>, nella cartella <code>~/.config/fattureincloud-cli</code> su macOS e Linux, <code>%USERPROFILE%\.config\fattureincloud-cli</code> su Windows). Nello stesso file vengono salvati il tuo nome, il tuo indirizzo email e i permessi concessi, per mostrarti lo stato dell'accesso. In <code>config.json</code> viene salvata l'azienda predefinita.</p>
+        <p>Quando colleghi il tuo account, autorizzi CLI sul sito di Fatture in Cloud. Fatture in Cloud rilascia un token di accesso che CLI salva sul tuo computer, nel portachiavi del sistema (Portachiavi su macOS, Gestione credenziali su Windows, il portachiavi del desktop su Linux) o, dove non c'è, in un file riservato al tuo utente. Il tuo nome, il tuo indirizzo email e i permessi concessi vengono salvati nel file <code>auth.json</code>, per mostrarti lo stato dell'accesso, e l'azienda predefinita in <code>config.json</code>, entrambi nella cartella <code>~/.config/fattureincloud-cli</code> su macOS e Linux, <code>%AppData%\fattureincloud-cli</code> su Windows. La data dell'ultimo controllo degli aggiornamenti e l'elenco delle guide installate per gli agenti AI sono nella cartella <code>~/.local/state/fattureincloud-cli</code>.</p>
         <p>I dati che leggi o modifichi con CLI (per esempio documenti, clienti e fornitori) passano direttamente tra il tuo computer e i server di Fatture in Cloud, che li trattano secondo la propria informativa privacy. 16bit non è parte di questo scambio.</p>
-        <p>Puoi cancellare in ogni momento le credenziali salvate con <code>fic auth:logout</code>, oppure tutti i dati di CLI eliminando la cartella di configurazione. Puoi revocare l'accesso di CLI anche dalle impostazioni del tuo account Fatture in Cloud.</p>
+        <p>Puoi cancellare in ogni momento le credenziali salvate con <code>fic auth logout</code>, oppure tutti i dati di CLI eliminando le cartelle indicate sopra. Puoi revocare l'accesso di CLI anche dalle impostazioni del tuo account Fatture in Cloud.</p>
 
         <h2>Download e aggiornamenti</h2>
         <p>Il programma e gli script di installazione sono distribuiti tramite GitHub. Quando li scarichi, GitHub tratta i dati tecnici della richiesta (come l'indirizzo IP) secondo la propria informativa privacy. 16bit non riceve questi dati.</p>
-        <p>Il comando facoltativo <code>fic install-skill</code> usa lo strumento di terze parti <code>skills</code>, eseguito tramite npm, che ha una propria informativa privacy.</p>
+        <p>Una volta al giorno CLI chiede a GitHub qual è l'ultima versione disponibile, per avvisarti quando puoi aggiornare. La richiesta non contiene dati del tuo account; puoi disattivarla con <code>fic config set updates off</code>.</p>
+        <p>Il comando facoltativo <code>fic skill install</code> copia la guida per gli agenti AI in una cartella del tuo computer, senza scaricare nulla e senza strumenti di terze parti.</p>
 
         <h2>Questo sito</h2>
         <p>Il sito è ospitato su GitHub Pages. Non usa cookie, strumenti di analisi o servizi di tracciamento. GitHub può registrare dati tecnici delle visite (come l'indirizzo IP) per garantire la sicurezza del servizio, secondo la propria informativa privacy.</p>

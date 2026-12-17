@@ -1,0 +1,3057 @@
+{
+    "CHE114993395IVA_00007.xml": {
+        "issued": {
+            "payload": {
+                "data": {
+                    "type": "invoice",
+                    "entity": {
+                        "name": "B2B Customer",
+                        "type": "company",
+                        "vat_number": "IT07973780013",
+                        "tax_code": "07973780013",
+                        "address_street": "Via Roma, 1",
+                        "address_postal_code": "16100",
+                        "address_city": "Genova",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "certified_email": "test@pec.it",
+                        "e_invoice": true
+                    },
+                    "date": "2018-01-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2018-02-28",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2018-02-28",
+                                "ImportoPagamento": "12.20"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "CH",
+                                    "IdCodice": "CHE-114.993.395 IVA"
+                                },
+                                "ProgressivoInvio": "00007",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "0000000",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "PECDestinatario": "test@pec.it"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "CH",
+                                        "IdCodice": "CHE-114.993.395 IVA"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Azienda estera"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Lugano",
+                                    "Nazione": "CH"
+                                },
+                                "StabileOrganizzazione": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "20100",
+                                    "Comune": "Milano",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "RappresentanteFiscale": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "03297040366"
+                                    },
+                                    "CodiceFiscale": "03297040366",
+                                    "Anagrafica": {
+                                        "Denominazione": "Intermediary"
+                                    }
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "07973780013"
+                                    },
+                                    "CodiceFiscale": "07973780013",
+                                    "Anagrafica": {
+                                        "Denominazione": "B2B Customer"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "16100",
+                                    "Comune": "Genova",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2018-01-07",
+                                    "Numero": "INV/2018/0014",
+                                    "ImportoTotaleDocumento": "12.20",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Mouse Optical",
+                                    "Quantita": "1.000",
+                                    "UnitaMisura": "Unit(s)",
+                                    "PrezzoUnitario": "10.00000",
+                                    "PrezzoTotale": "10.00",
+                                    "AliquotaIVA": "22.00"
+                                },
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "10.00",
+                                    "Imposta": "2.20"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2018-02-28",
+                                    "ImportoPagamento": "12.20"
+                                }
+                            }
+                        }
+                    },
+                    "e_invoice": true,
+                    "ei_data": {
+                        "payment_method": "MP05",
+                        "bank_name": "Banca Demo",
+                        "invoice_number": "INV/2018/0014",
+                        "invoice_date": "2018-01-07"
+                    },
+                    "number": 2018,
+                    "numeration": "INV//0014"
+                }
+            },
+            "summary": {
+                "file": "CHE114993395IVA_00007.xml",
+                "direction": "issued",
+                "api_type": "invoice",
+                "document_type_code": "TD01",
+                "number": "INV/2018/0014",
+                "date": "2018-01-07",
+                "counterparty": "B2B Customer",
+                "total": 12.2,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "Azienda estera",
+                "seller_vat": "CHCHE-114.993.395 IVA",
+                "seller_tax_code": "",
+                "buyer_name": "B2B Customer",
+                "buyer_vat": "IT07973780013",
+                "buyer_tax_code": "07973780013",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        },
+        "received": {
+            "payload": {
+                "data": {
+                    "type": "expense",
+                    "entity": {
+                        "name": "Azienda estera",
+                        "type": "company",
+                        "vat_number": "CHCHE-114.993.395 IVA",
+                        "address_street": "Via Milano, 1",
+                        "address_postal_code": "00100",
+                        "address_city": "Lugano",
+                        "country_iso": "CH",
+                        "country": "CH",
+                        "email": "info@yourcompany.example.com",
+                        "phone": "06543534343"
+                    },
+                    "date": "2018-01-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2018-02-28",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2018-02-28",
+                                "ImportoPagamento": "12.20"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "CH",
+                                    "IdCodice": "CHE-114.993.395 IVA"
+                                },
+                                "ProgressivoInvio": "00007",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "0000000",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "PECDestinatario": "test@pec.it"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "CH",
+                                        "IdCodice": "CHE-114.993.395 IVA"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Azienda estera"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Lugano",
+                                    "Nazione": "CH"
+                                },
+                                "StabileOrganizzazione": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "20100",
+                                    "Comune": "Milano",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "RappresentanteFiscale": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "03297040366"
+                                    },
+                                    "CodiceFiscale": "03297040366",
+                                    "Anagrafica": {
+                                        "Denominazione": "Intermediary"
+                                    }
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "07973780013"
+                                    },
+                                    "CodiceFiscale": "07973780013",
+                                    "Anagrafica": {
+                                        "Denominazione": "B2B Customer"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "16100",
+                                    "Comune": "Genova",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2018-01-07",
+                                    "Numero": "INV/2018/0014",
+                                    "ImportoTotaleDocumento": "12.20",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Mouse Optical",
+                                    "Quantita": "1.000",
+                                    "UnitaMisura": "Unit(s)",
+                                    "PrezzoUnitario": "10.00000",
+                                    "PrezzoTotale": "10.00",
+                                    "AliquotaIVA": "22.00"
+                                },
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "10.00",
+                                    "Imposta": "2.20"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2018-02-28",
+                                    "ImportoPagamento": "12.20"
+                                }
+                            }
+                        }
+                    },
+                    "invoice_number": "INV/2018/0014"
+                }
+            },
+            "summary": {
+                "file": "CHE114993395IVA_00007.xml",
+                "direction": "received",
+                "api_type": "expense",
+                "document_type_code": "TD01",
+                "number": "INV/2018/0014",
+                "date": "2018-01-07",
+                "counterparty": "Azienda estera",
+                "total": 12.2,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "Azienda estera",
+                "seller_vat": "CHCHE-114.993.395 IVA",
+                "seller_tax_code": "",
+                "buyer_name": "B2B Customer",
+                "buyer_vat": "IT07973780013",
+                "buyer_tax_code": "07973780013",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        }
+    },
+    "IT03297040366_00005.xml": {
+        "issued": {
+            "payload": {
+                "data": {
+                    "type": "invoice",
+                    "entity": {
+                        "name": "Public Administration",
+                        "type": "company",
+                        "vat_number": "IT06363391001",
+                        "tax_code": "06363391001",
+                        "address_street": "Via Roma, 1",
+                        "address_postal_code": "10100",
+                        "address_city": "Torino",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "e_invoice": true,
+                        "ei_code": "UFPQ1O"
+                    },
+                    "date": "2016-06-15",
+                    "items_list": [
+                        {
+                            "name": "Mouse, Optical",
+                            "description": "Mouse, Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 9.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse, Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "ScontoMaggiorazione": {
+                                    "Tipo": "SC",
+                                    "Percentuale": "10.00"
+                                },
+                                "PrezzoTotale": "9.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2016-07-31",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2016-07-31",
+                                "ImportoPagamento": "10.98"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00005",
+                                "FormatoTrasmissione": "FPA12",
+                                "CodiceDestinatario": "UFPQ1O",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "CodiceFiscale": "06363391001",
+                                    "Anagrafica": {
+                                        "Denominazione": "Public Administration"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "10100",
+                                    "Comune": "Torino",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            },
+                            "TerzoIntermediarioOSoggettoEmittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "03297040366"
+                                    },
+                                    "CodiceFiscale": "03297040366",
+                                    "Anagrafica": {
+                                        "Denominazione": "Intermediary"
+                                    }
+                                }
+                            },
+                            "SoggettoEmittente": "TZ"
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2016-06-15",
+                                    "Numero": "INV/2016/0017",
+                                    "ImportoTotaleDocumento": "10.98",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Mouse, Optical",
+                                    "Quantita": "1.000",
+                                    "UnitaMisura": "Unit(s)",
+                                    "PrezzoUnitario": "10.00000",
+                                    "ScontoMaggiorazione": {
+                                        "Tipo": "SC",
+                                        "Percentuale": "10.00"
+                                    },
+                                    "PrezzoTotale": "9.00",
+                                    "AliquotaIVA": "22.00"
+                                },
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "9.00",
+                                    "Imposta": "1.98"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2016-07-31",
+                                    "ImportoPagamento": "10.98"
+                                }
+                            }
+                        }
+                    },
+                    "e_invoice": true,
+                    "ei_data": {
+                        "payment_method": "MP05",
+                        "bank_name": "Banca Demo",
+                        "invoice_number": "INV/2016/0017",
+                        "invoice_date": "2016-06-15"
+                    },
+                    "number": 2016,
+                    "numeration": "INV//0017"
+                }
+            },
+            "summary": {
+                "file": "IT03297040366_00005.xml",
+                "direction": "issued",
+                "api_type": "invoice",
+                "document_type_code": "TD01",
+                "number": "INV/2016/0017",
+                "date": "2016-06-15",
+                "counterparty": "Public Administration",
+                "total": 10.98,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "Public Administration",
+                "buyer_vat": "IT06363391001",
+                "buyer_tax_code": "06363391001",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": [
+                "Line 1 (Mouse, Optical) has a discount or surcharge: it is imported at the unit price 9 (line total 9 for quantity 1) instead of the XML unit price 10."
+            ]
+        },
+        "received": {
+            "payload": {
+                "data": {
+                    "type": "expense",
+                    "entity": {
+                        "name": "YourCompany",
+                        "type": "company",
+                        "vat_number": "IT06363391001",
+                        "address_street": "Via Milano, 1",
+                        "address_postal_code": "00100",
+                        "address_city": "Roma",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "email": "info@yourcompany.example.com",
+                        "phone": "06543534343"
+                    },
+                    "date": "2016-06-15",
+                    "items_list": [
+                        {
+                            "name": "Mouse, Optical",
+                            "description": "Mouse, Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 9.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse, Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "ScontoMaggiorazione": {
+                                    "Tipo": "SC",
+                                    "Percentuale": "10.00"
+                                },
+                                "PrezzoTotale": "9.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2016-07-31",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2016-07-31",
+                                "ImportoPagamento": "10.98"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00005",
+                                "FormatoTrasmissione": "FPA12",
+                                "CodiceDestinatario": "UFPQ1O",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "CodiceFiscale": "06363391001",
+                                    "Anagrafica": {
+                                        "Denominazione": "Public Administration"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "10100",
+                                    "Comune": "Torino",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            },
+                            "TerzoIntermediarioOSoggettoEmittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "03297040366"
+                                    },
+                                    "CodiceFiscale": "03297040366",
+                                    "Anagrafica": {
+                                        "Denominazione": "Intermediary"
+                                    }
+                                }
+                            },
+                            "SoggettoEmittente": "TZ"
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2016-06-15",
+                                    "Numero": "INV/2016/0017",
+                                    "ImportoTotaleDocumento": "10.98",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Mouse, Optical",
+                                    "Quantita": "1.000",
+                                    "UnitaMisura": "Unit(s)",
+                                    "PrezzoUnitario": "10.00000",
+                                    "ScontoMaggiorazione": {
+                                        "Tipo": "SC",
+                                        "Percentuale": "10.00"
+                                    },
+                                    "PrezzoTotale": "9.00",
+                                    "AliquotaIVA": "22.00"
+                                },
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "9.00",
+                                    "Imposta": "1.98"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2016-07-31",
+                                    "ImportoPagamento": "10.98"
+                                }
+                            }
+                        }
+                    },
+                    "invoice_number": "INV/2016/0017"
+                }
+            },
+            "summary": {
+                "file": "IT03297040366_00005.xml",
+                "direction": "received",
+                "api_type": "expense",
+                "document_type_code": "TD01",
+                "number": "INV/2016/0017",
+                "date": "2016-06-15",
+                "counterparty": "YourCompany",
+                "total": 10.98,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "Public Administration",
+                "buyer_vat": "IT06363391001",
+                "buyer_tax_code": "06363391001",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": [
+                "Line 1 (Mouse, Optical) has a discount or surcharge: it is imported at the unit price 9 (line total 9 for quantity 1) instead of the XML unit price 10."
+            ]
+        }
+    },
+    "IT06363391001_00001.xml": {
+        "issued": {
+            "payload": {
+                "data": {
+                    "type": "invoice",
+                    "entity": {
+                        "name": "Public Administration",
+                        "type": "company",
+                        "vat_number": "IT06363391001",
+                        "tax_code": "06363391001",
+                        "address_street": "Via Roma, 1",
+                        "address_postal_code": "10100",
+                        "address_city": "Torino",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "e_invoice": true,
+                        "ei_code": "UFPQ1O"
+                    },
+                    "date": "2016-01-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        },
+                        {
+                            "name": "Zed+ Antivirus",
+                            "description": "Zed+ Antivirus",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 4.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "2",
+                                "Descrizione": "Zed+ Antivirus",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "4.00000",
+                                "PrezzoTotale": "4.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2016-02-29",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2016-02-29",
+                                "ImportoPagamento": "17.08"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00001",
+                                "FormatoTrasmissione": "FPA12",
+                                "CodiceDestinatario": "UFPQ1O",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "RiferimentoAmministrazione": "F000000111"
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "CodiceFiscale": "06363391001",
+                                    "Anagrafica": {
+                                        "Denominazione": "Public Administration"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "10100",
+                                    "Comune": "Torino",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2016-01-07",
+                                    "Numero": "INV/2016/0013",
+                                    "ImportoTotaleDocumento": "17.08",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": [
+                                    {
+                                        "NumeroLinea": "1",
+                                        "Descrizione": "Mouse Optical",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "10.00000",
+                                        "PrezzoTotale": "10.00",
+                                        "AliquotaIVA": "22.00"
+                                    },
+                                    {
+                                        "NumeroLinea": "2",
+                                        "Descrizione": "Zed+ Antivirus",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "4.00000",
+                                        "PrezzoTotale": "4.00",
+                                        "AliquotaIVA": "22.00"
+                                    }
+                                ],
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "14.00",
+                                    "Imposta": "3.08"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2016-02-29",
+                                    "ImportoPagamento": "17.08"
+                                }
+                            }
+                        }
+                    },
+                    "e_invoice": true,
+                    "ei_data": {
+                        "payment_method": "MP05",
+                        "bank_name": "Banca Demo",
+                        "invoice_number": "INV/2016/0013",
+                        "invoice_date": "2016-01-07"
+                    },
+                    "number": 2016,
+                    "numeration": "INV//0013"
+                }
+            },
+            "summary": {
+                "file": "IT06363391001_00001.xml",
+                "direction": "issued",
+                "api_type": "invoice",
+                "document_type_code": "TD01",
+                "number": "INV/2016/0013",
+                "date": "2016-01-07",
+                "counterparty": "Public Administration",
+                "total": 17.08,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "Public Administration",
+                "buyer_vat": "IT06363391001",
+                "buyer_tax_code": "06363391001",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 2,
+                "total_vat_rows": 2,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        },
+        "received": {
+            "payload": {
+                "data": {
+                    "type": "expense",
+                    "entity": {
+                        "name": "YourCompany",
+                        "type": "company",
+                        "vat_number": "IT06363391001",
+                        "address_street": "Via Milano, 1",
+                        "address_postal_code": "00100",
+                        "address_city": "Roma",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "email": "info@yourcompany.example.com",
+                        "phone": "06543534343"
+                    },
+                    "date": "2016-01-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        },
+                        {
+                            "name": "Zed+ Antivirus",
+                            "description": "Zed+ Antivirus",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 4.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "2",
+                                "Descrizione": "Zed+ Antivirus",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "4.00000",
+                                "PrezzoTotale": "4.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2016-02-29",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2016-02-29",
+                                "ImportoPagamento": "17.08"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00001",
+                                "FormatoTrasmissione": "FPA12",
+                                "CodiceDestinatario": "UFPQ1O",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "RiferimentoAmministrazione": "F000000111"
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "CodiceFiscale": "06363391001",
+                                    "Anagrafica": {
+                                        "Denominazione": "Public Administration"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "10100",
+                                    "Comune": "Torino",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2016-01-07",
+                                    "Numero": "INV/2016/0013",
+                                    "ImportoTotaleDocumento": "17.08",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": [
+                                    {
+                                        "NumeroLinea": "1",
+                                        "Descrizione": "Mouse Optical",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "10.00000",
+                                        "PrezzoTotale": "10.00",
+                                        "AliquotaIVA": "22.00"
+                                    },
+                                    {
+                                        "NumeroLinea": "2",
+                                        "Descrizione": "Zed+ Antivirus",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "4.00000",
+                                        "PrezzoTotale": "4.00",
+                                        "AliquotaIVA": "22.00"
+                                    }
+                                ],
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "14.00",
+                                    "Imposta": "3.08"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2016-02-29",
+                                    "ImportoPagamento": "17.08"
+                                }
+                            }
+                        }
+                    },
+                    "invoice_number": "INV/2016/0013"
+                }
+            },
+            "summary": {
+                "file": "IT06363391001_00001.xml",
+                "direction": "received",
+                "api_type": "expense",
+                "document_type_code": "TD01",
+                "number": "INV/2016/0013",
+                "date": "2016-01-07",
+                "counterparty": "YourCompany",
+                "total": 17.08,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "Public Administration",
+                "buyer_vat": "IT06363391001",
+                "buyer_tax_code": "06363391001",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 2,
+                "total_vat_rows": 2,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        }
+    },
+    "IT06363391001_00010.xml": {
+        "issued": {
+            "payload": {
+                "data": {
+                    "type": "invoice",
+                    "entity": {
+                        "name": "B2B Customer",
+                        "type": "company",
+                        "vat_number": "IT07973780013",
+                        "tax_code": "07973780013",
+                        "address_street": "Via Roma, 1",
+                        "address_postal_code": "16100",
+                        "address_city": "Genova",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "certified_email": "test@pec.it",
+                        "e_invoice": true
+                    },
+                    "date": "2019-08-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 10,
+                                "value": 10,
+                                "description": "IVA 10%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "10.00"
+                            }
+                        },
+                        {
+                            "name": "Notes",
+                            "description": "Notes",
+                            "qty": 1.0,
+                            "net_price": 0.0,
+                            "vat": {
+                                "id": 10,
+                                "value": 10,
+                                "description": "IVA 10%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "2",
+                                "Descrizione": "Notes",
+                                "Quantita": "0.000",
+                                "PrezzoUnitario": "0.00000",
+                                "PrezzoTotale": "0.00",
+                                "AliquotaIVA": "10.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2019-09-30",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2019-09-30",
+                                "ImportoPagamento": "11.00"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00010",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "0000000",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "PECDestinatario": "test@pec.it"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "07973780013"
+                                    },
+                                    "CodiceFiscale": "07973780013",
+                                    "Anagrafica": {
+                                        "Denominazione": "B2B Customer"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "16100",
+                                    "Comune": "Genova",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2019-08-07",
+                                    "Numero": "INV/2019/0010",
+                                    "ImportoTotaleDocumento": "11.00",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": [
+                                    {
+                                        "NumeroLinea": "1",
+                                        "Descrizione": "Mouse Optical",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "10.00000",
+                                        "PrezzoTotale": "10.00",
+                                        "AliquotaIVA": "10.00"
+                                    },
+                                    {
+                                        "NumeroLinea": "2",
+                                        "Descrizione": "Notes",
+                                        "Quantita": "0.000",
+                                        "PrezzoUnitario": "0.00000",
+                                        "PrezzoTotale": "0.00",
+                                        "AliquotaIVA": "10.00"
+                                    }
+                                ],
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "10.00",
+                                    "ImponibileImporto": "10.00",
+                                    "Imposta": "1.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2019-09-30",
+                                    "ImportoPagamento": "11.00"
+                                }
+                            }
+                        }
+                    },
+                    "e_invoice": true,
+                    "ei_data": {
+                        "payment_method": "MP05",
+                        "bank_name": "Banca Demo",
+                        "invoice_number": "INV/2019/0010",
+                        "invoice_date": "2019-08-07"
+                    },
+                    "number": 2019,
+                    "numeration": "INV//0010"
+                }
+            },
+            "summary": {
+                "file": "IT06363391001_00010.xml",
+                "direction": "issued",
+                "api_type": "invoice",
+                "document_type_code": "TD01",
+                "number": "INV/2019/0010",
+                "date": "2019-08-07",
+                "counterparty": "B2B Customer",
+                "total": 11.0,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "B2B Customer",
+                "buyer_vat": "IT07973780013",
+                "buyer_tax_code": "07973780013",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 2,
+                "total_vat_rows": 2,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        },
+        "received": {
+            "payload": {
+                "data": {
+                    "type": "expense",
+                    "entity": {
+                        "name": "YourCompany",
+                        "type": "company",
+                        "vat_number": "IT06363391001",
+                        "address_street": "Via Milano, 1",
+                        "address_postal_code": "00100",
+                        "address_city": "Roma",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "email": "info@yourcompany.example.com",
+                        "phone": "06543534343"
+                    },
+                    "date": "2019-08-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 10,
+                                "value": 10,
+                                "description": "IVA 10%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "10.00"
+                            }
+                        },
+                        {
+                            "name": "Notes",
+                            "description": "Notes",
+                            "qty": 1.0,
+                            "net_price": 0.0,
+                            "vat": {
+                                "id": 10,
+                                "value": 10,
+                                "description": "IVA 10%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "2",
+                                "Descrizione": "Notes",
+                                "Quantita": "0.000",
+                                "PrezzoUnitario": "0.00000",
+                                "PrezzoTotale": "0.00",
+                                "AliquotaIVA": "10.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2019-09-30",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2019-09-30",
+                                "ImportoPagamento": "11.00"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00010",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "0000000",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "PECDestinatario": "test@pec.it"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "07973780013"
+                                    },
+                                    "CodiceFiscale": "07973780013",
+                                    "Anagrafica": {
+                                        "Denominazione": "B2B Customer"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma, 1",
+                                    "CAP": "16100",
+                                    "Comune": "Genova",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2019-08-07",
+                                    "Numero": "INV/2019/0010",
+                                    "ImportoTotaleDocumento": "11.00",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": [
+                                    {
+                                        "NumeroLinea": "1",
+                                        "Descrizione": "Mouse Optical",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "10.00000",
+                                        "PrezzoTotale": "10.00",
+                                        "AliquotaIVA": "10.00"
+                                    },
+                                    {
+                                        "NumeroLinea": "2",
+                                        "Descrizione": "Notes",
+                                        "Quantita": "0.000",
+                                        "PrezzoUnitario": "0.00000",
+                                        "PrezzoTotale": "0.00",
+                                        "AliquotaIVA": "10.00"
+                                    }
+                                ],
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "10.00",
+                                    "ImponibileImporto": "10.00",
+                                    "Imposta": "1.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2019-09-30",
+                                    "ImportoPagamento": "11.00"
+                                }
+                            }
+                        }
+                    },
+                    "invoice_number": "INV/2019/0010"
+                }
+            },
+            "summary": {
+                "file": "IT06363391001_00010.xml",
+                "direction": "received",
+                "api_type": "expense",
+                "document_type_code": "TD01",
+                "number": "INV/2019/0010",
+                "date": "2019-08-07",
+                "counterparty": "YourCompany",
+                "total": 11.0,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "B2B Customer",
+                "buyer_vat": "IT07973780013",
+                "buyer_tax_code": "07973780013",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 2,
+                "total_vat_rows": 2,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        }
+    },
+    "IT06363391001_00018.xml": {
+        "issued": {
+            "payload": {
+                "data": {
+                    "type": "invoice",
+                    "entity": {
+                        "name": "Azienda Sanmarinese",
+                        "type": "company",
+                        "vat_number": "SM00123",
+                        "address_street": "Piazza della Libert\u00e0",
+                        "address_postal_code": "47890",
+                        "address_city": "Citt\u00e0 di San Marino",
+                        "country_iso": "SM",
+                        "country": "SM",
+                        "e_invoice": true,
+                        "ei_code": "2R4GTO8"
+                    },
+                    "date": "2016-01-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 21,
+                                "value": 0,
+                                "description": "N3.3",
+                                "ei_type": "N3.3"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "0.00",
+                                "Natura": "N3.3"
+                            }
+                        },
+                        {
+                            "name": "Zed+ Antivirus",
+                            "description": "Zed+ Antivirus",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 4.0,
+                            "vat": {
+                                "id": 21,
+                                "value": 0,
+                                "description": "N3.3",
+                                "ei_type": "N3.3"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "2",
+                                "Descrizione": "Zed+ Antivirus",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "4.00000",
+                                "PrezzoTotale": "4.00",
+                                "AliquotaIVA": "0.00",
+                                "Natura": "N3.3"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2016-02-29",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2016-02-29",
+                                "ImportoPagamento": "14.00"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00018",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "2R4GTO8",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "RiferimentoAmministrazione": "F000000111"
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "SM",
+                                        "IdCodice": "00123"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Azienda Sanmarinese"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Piazza della Libert\u00e0",
+                                    "CAP": "47890",
+                                    "Comune": "Citt\u00e0 di San Marino",
+                                    "Nazione": "SM"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2016-01-07",
+                                    "Numero": "INV/2016/0013",
+                                    "ImportoTotaleDocumento": "14.00",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": [
+                                    {
+                                        "NumeroLinea": "1",
+                                        "Descrizione": "Mouse Optical",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "10.00000",
+                                        "PrezzoTotale": "10.00",
+                                        "AliquotaIVA": "0.00",
+                                        "Natura": "N3.3"
+                                    },
+                                    {
+                                        "NumeroLinea": "2",
+                                        "Descrizione": "Zed+ Antivirus",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "4.00000",
+                                        "PrezzoTotale": "4.00",
+                                        "AliquotaIVA": "0.00",
+                                        "Natura": "N3.3"
+                                    }
+                                ],
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "0.00",
+                                    "Natura": "N3.3",
+                                    "ImponibileImporto": "14.00",
+                                    "Imposta": "0.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2016-02-29",
+                                    "ImportoPagamento": "14.00"
+                                }
+                            }
+                        }
+                    },
+                    "e_invoice": true,
+                    "ei_data": {
+                        "payment_method": "MP05",
+                        "bank_name": "Banca Demo",
+                        "invoice_number": "INV/2016/0013",
+                        "invoice_date": "2016-01-07"
+                    },
+                    "number": 2016,
+                    "numeration": "INV//0013"
+                }
+            },
+            "summary": {
+                "file": "IT06363391001_00018.xml",
+                "direction": "issued",
+                "api_type": "invoice",
+                "document_type_code": "TD01",
+                "number": "INV/2016/0013",
+                "date": "2016-01-07",
+                "counterparty": "Azienda Sanmarinese",
+                "total": 14.0,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "Azienda Sanmarinese",
+                "buyer_vat": "SM00123",
+                "buyer_tax_code": "",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 2,
+                "total_vat_rows": 2,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        },
+        "received": {
+            "payload": {
+                "data": {
+                    "type": "expense",
+                    "entity": {
+                        "name": "YourCompany",
+                        "type": "company",
+                        "vat_number": "IT06363391001",
+                        "address_street": "Via Milano, 1",
+                        "address_postal_code": "00100",
+                        "address_city": "Roma",
+                        "address_province": "AK",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "email": "info@yourcompany.example.com",
+                        "phone": "06543534343"
+                    },
+                    "date": "2016-01-07",
+                    "items_list": [
+                        {
+                            "name": "Mouse Optical",
+                            "description": "Mouse Optical",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 10.0,
+                            "vat": {
+                                "id": 21,
+                                "value": 0,
+                                "description": "N3.3",
+                                "ei_type": "N3.3"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Mouse Optical",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "10.00000",
+                                "PrezzoTotale": "10.00",
+                                "AliquotaIVA": "0.00",
+                                "Natura": "N3.3"
+                            }
+                        },
+                        {
+                            "name": "Zed+ Antivirus",
+                            "description": "Zed+ Antivirus",
+                            "qty": 1.0,
+                            "measure": "Unit(s)",
+                            "net_price": 4.0,
+                            "vat": {
+                                "id": 21,
+                                "value": 0,
+                                "description": "N3.3",
+                                "ei_type": "N3.3"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "2",
+                                "Descrizione": "Zed+ Antivirus",
+                                "Quantita": "1.000",
+                                "UnitaMisura": "Unit(s)",
+                                "PrezzoUnitario": "4.00000",
+                                "PrezzoTotale": "4.00",
+                                "AliquotaIVA": "0.00",
+                                "Natura": "N3.3"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2016-02-29",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2016-02-29",
+                                "ImportoPagamento": "14.00"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "06363391001"
+                                },
+                                "ProgressivoInvio": "00018",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "2R4GTO8",
+                                "ContattiTrasmittente": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                }
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "06363391001"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "YourCompany"
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Milano, 1",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "AK",
+                                    "Nazione": "IT"
+                                },
+                                "Contatti": {
+                                    "Telefono": "06543534343",
+                                    "Email": "info@yourcompany.example.com"
+                                },
+                                "RiferimentoAmministrazione": "F000000111"
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "SM",
+                                        "IdCodice": "00123"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Azienda Sanmarinese"
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Piazza della Libert\u00e0",
+                                    "CAP": "47890",
+                                    "Comune": "Citt\u00e0 di San Marino",
+                                    "Nazione": "SM"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2016-01-07",
+                                    "Numero": "INV/2016/0013",
+                                    "ImportoTotaleDocumento": "14.00",
+                                    "Art73": "SI"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": [
+                                    {
+                                        "NumeroLinea": "1",
+                                        "Descrizione": "Mouse Optical",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "10.00000",
+                                        "PrezzoTotale": "10.00",
+                                        "AliquotaIVA": "0.00",
+                                        "Natura": "N3.3"
+                                    },
+                                    {
+                                        "NumeroLinea": "2",
+                                        "Descrizione": "Zed+ Antivirus",
+                                        "Quantita": "1.000",
+                                        "UnitaMisura": "Unit(s)",
+                                        "PrezzoUnitario": "4.00000",
+                                        "PrezzoTotale": "4.00",
+                                        "AliquotaIVA": "0.00",
+                                        "Natura": "N3.3"
+                                    }
+                                ],
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "0.00",
+                                    "Natura": "N3.3",
+                                    "ImponibileImporto": "14.00",
+                                    "Imposta": "0.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2016-02-29",
+                                    "ImportoPagamento": "14.00"
+                                }
+                            }
+                        }
+                    },
+                    "invoice_number": "INV/2016/0013"
+                }
+            },
+            "summary": {
+                "file": "IT06363391001_00018.xml",
+                "direction": "received",
+                "api_type": "expense",
+                "document_type_code": "TD01",
+                "number": "INV/2016/0013",
+                "date": "2016-01-07",
+                "counterparty": "YourCompany",
+                "total": 14.0,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "YourCompany",
+                "seller_vat": "IT06363391001",
+                "seller_tax_code": "",
+                "buyer_name": "Azienda Sanmarinese",
+                "buyer_vat": "SM00123",
+                "buyer_tax_code": "",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 2,
+                "total_vat_rows": 2,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        }
+    },
+    "advanced-features.xml": {
+        "issued": {
+            "payload": {
+                "data": {
+                    "type": "invoice",
+                    "entity": {
+                        "name": "Cliente Procurement S.p.A.",
+                        "type": "company",
+                        "vat_number": "IT09876543210",
+                        "address_street": "Corso Italia 5",
+                        "address_postal_code": "00100",
+                        "address_city": "Roma",
+                        "address_province": "RM",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "certified_email": "procurement@example.com",
+                        "e_invoice": true,
+                        "ei_code": "ABC1234"
+                    },
+                    "date": "2026-03-20",
+                    "subject": "Servizi professionali",
+                    "notes": "Servizi professionali\nCommessa procurement",
+                    "items_list": [
+                        {
+                            "name": "Consulenza",
+                            "description": "Consulenza",
+                            "qty": 1.0,
+                            "net_price": 100.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Consulenza",
+                                "Quantita": "1.00",
+                                "PrezzoUnitario": "100.00",
+                                "PrezzoTotale": "100.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2026-04-19",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2026-04-19",
+                                "ImportoPagamento": "106.88",
+                                "IBAN": "IT60X0542811101000000123456"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "01234567890"
+                                },
+                                "ProgressivoInvio": "00077",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "ABC1234",
+                                "PECDestinatario": "procurement@example.com"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "01234567890"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "16bit S.r.l."
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma 1",
+                                    "CAP": "20100",
+                                    "Comune": "Milano",
+                                    "Provincia": "MI",
+                                    "Nazione": "IT"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "09876543210"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Cliente Procurement S.p.A."
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Corso Italia 5",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "RM",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2026-03-20",
+                                    "Numero": "F-77/2026",
+                                    "Causale": [
+                                        "Servizi professionali",
+                                        "Commessa procurement"
+                                    ],
+                                    "DatiRitenuta": {
+                                        "TipoRitenuta": "RT01",
+                                        "ImportoRitenuta": "20.00",
+                                        "AliquotaRitenuta": "20.00",
+                                        "CausalePagamento": "A"
+                                    },
+                                    "DatiCassaPrevidenziale": {
+                                        "TipoCassa": "TC22",
+                                        "AlCassa": "4.00",
+                                        "ImportoContributoCassa": "4.00",
+                                        "AliquotaIVA": "22.00"
+                                    },
+                                    "DatiBollo": {
+                                        "BolloVirtuale": "SI",
+                                        "ImportoBollo": "2.00"
+                                    },
+                                    "ImportoTotaleDocumento": "106.88"
+                                },
+                                "DatiOrdineAcquisto": {
+                                    "IdDocumento": "PO123",
+                                    "Data": "2026-03-01",
+                                    "CodiceCUP": "CUP456",
+                                    "CodiceCIG": "CIG123"
+                                },
+                                "DatiContratto": {
+                                    "IdDocumento": "CTR789",
+                                    "Data": "2026-02-15"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Consulenza",
+                                    "Quantita": "1.00",
+                                    "PrezzoUnitario": "100.00",
+                                    "PrezzoTotale": "100.00",
+                                    "AliquotaIVA": "22.00"
+                                },
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "100.00",
+                                    "Imposta": "22.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2026-04-19",
+                                    "ImportoPagamento": "106.88",
+                                    "IBAN": "IT60X0542811101000000123456"
+                                }
+                            },
+                            "Allegati": {
+                                "NomeAttachment": "memo.txt",
+                                "FormatoAttachment": "TXT",
+                                "DescrizioneAttachment": "Memo",
+                                "Attachment": "SGVsbG8gRklD"
+                            }
+                        }
+                    },
+                    "stamp_duty": 2.0,
+                    "e_invoice": true,
+                    "ei_data": {
+                        "original_document_type": "ordine",
+                        "od_number": "PO123",
+                        "od_date": "2026-03-01",
+                        "cig": "CIG123",
+                        "cup": "CUP456",
+                        "payment_method": "MP05",
+                        "bank_name": "Banca Demo",
+                        "bank_iban": "IT60X0542811101000000123456",
+                        "invoice_number": "F-77/2026",
+                        "invoice_date": "2026-03-20"
+                    },
+                    "withholding_tax": 20.0,
+                    "withholding_tax_taxable": 100.0,
+                    "ei_withholding_tax_causal": "A",
+                    "cassa": 4.0,
+                    "cassa_taxable": 4.0,
+                    "ei_cassa_type": "TC22",
+                    "number": 77,
+                    "numeration": "F-/2026"
+                }
+            },
+            "summary": {
+                "file": "advanced-features.xml",
+                "direction": "issued",
+                "api_type": "invoice",
+                "document_type_code": "TD01",
+                "number": "F-77/2026",
+                "date": "2026-03-20",
+                "counterparty": "Cliente Procurement S.p.A.",
+                "total": 106.88,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "16bit S.r.l.",
+                "seller_vat": "IT01234567890",
+                "seller_tax_code": "",
+                "buyer_name": "Cliente Procurement S.p.A.",
+                "buyer_vat": "IT09876543210",
+                "buyer_tax_code": "",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 1,
+                "recognized_social_security_blocks": 1,
+                "recognized_attachments": 1,
+                "recognized_references": 2,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        },
+        "received": {
+            "payload": {
+                "data": {
+                    "type": "expense",
+                    "entity": {
+                        "name": "16bit S.r.l.",
+                        "type": "company",
+                        "vat_number": "IT01234567890",
+                        "address_street": "Via Roma 1",
+                        "address_postal_code": "20100",
+                        "address_city": "Milano",
+                        "address_province": "MI",
+                        "country_iso": "IT",
+                        "country": "Italia"
+                    },
+                    "date": "2026-03-20",
+                    "subject": "Servizi professionali",
+                    "notes": "Servizi professionali\nCommessa procurement",
+                    "items_list": [
+                        {
+                            "name": "Consulenza",
+                            "description": "Consulenza",
+                            "qty": 1.0,
+                            "net_price": 100.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Consulenza",
+                                "Quantita": "1.00",
+                                "PrezzoUnitario": "100.00",
+                                "PrezzoTotale": "100.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2026-04-19",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2026-04-19",
+                                "ImportoPagamento": "106.88",
+                                "IBAN": "IT60X0542811101000000123456"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "01234567890"
+                                },
+                                "ProgressivoInvio": "00077",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "ABC1234",
+                                "PECDestinatario": "procurement@example.com"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "01234567890"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "16bit S.r.l."
+                                    },
+                                    "RegimeFiscale": "RF01"
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma 1",
+                                    "CAP": "20100",
+                                    "Comune": "Milano",
+                                    "Provincia": "MI",
+                                    "Nazione": "IT"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "09876543210"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Cliente Procurement S.p.A."
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Corso Italia 5",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "RM",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD01",
+                                    "Divisa": "EUR",
+                                    "Data": "2026-03-20",
+                                    "Numero": "F-77/2026",
+                                    "Causale": [
+                                        "Servizi professionali",
+                                        "Commessa procurement"
+                                    ],
+                                    "DatiRitenuta": {
+                                        "TipoRitenuta": "RT01",
+                                        "ImportoRitenuta": "20.00",
+                                        "AliquotaRitenuta": "20.00",
+                                        "CausalePagamento": "A"
+                                    },
+                                    "DatiCassaPrevidenziale": {
+                                        "TipoCassa": "TC22",
+                                        "AlCassa": "4.00",
+                                        "ImportoContributoCassa": "4.00",
+                                        "AliquotaIVA": "22.00"
+                                    },
+                                    "DatiBollo": {
+                                        "BolloVirtuale": "SI",
+                                        "ImportoBollo": "2.00"
+                                    },
+                                    "ImportoTotaleDocumento": "106.88"
+                                },
+                                "DatiOrdineAcquisto": {
+                                    "IdDocumento": "PO123",
+                                    "Data": "2026-03-01",
+                                    "CodiceCUP": "CUP456",
+                                    "CodiceCIG": "CIG123"
+                                },
+                                "DatiContratto": {
+                                    "IdDocumento": "CTR789",
+                                    "Data": "2026-02-15"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Consulenza",
+                                    "Quantita": "1.00",
+                                    "PrezzoUnitario": "100.00",
+                                    "PrezzoTotale": "100.00",
+                                    "AliquotaIVA": "22.00"
+                                },
+                                "DatiRiepilogo": {
+                                    "AliquotaIVA": "22.00",
+                                    "ImponibileImporto": "100.00",
+                                    "Imposta": "22.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2026-04-19",
+                                    "ImportoPagamento": "106.88",
+                                    "IBAN": "IT60X0542811101000000123456"
+                                }
+                            },
+                            "Allegati": {
+                                "NomeAttachment": "memo.txt",
+                                "FormatoAttachment": "TXT",
+                                "DescrizioneAttachment": "Memo",
+                                "Attachment": "SGVsbG8gRklD"
+                            }
+                        }
+                    },
+                    "stamp_duty": 2.0,
+                    "amount_withholding_tax": 20.0,
+                    "invoice_number": "F-77/2026"
+                }
+            },
+            "summary": {
+                "file": "advanced-features.xml",
+                "direction": "received",
+                "api_type": "expense",
+                "document_type_code": "TD01",
+                "number": "F-77/2026",
+                "date": "2026-03-20",
+                "counterparty": "16bit S.r.l.",
+                "total": 106.88,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "16bit S.r.l.",
+                "seller_vat": "IT01234567890",
+                "seller_tax_code": "",
+                "buyer_name": "Cliente Procurement S.p.A.",
+                "buyer_vat": "IT09876543210",
+                "buyer_tax_code": "",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 1,
+                "recognized_social_security_blocks": 1,
+                "recognized_attachments": 1,
+                "recognized_references": 2,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        }
+    },
+    "basic-v2025.xml": {
+        "issued": {
+            "payload": {
+                "data": {
+                    "type": "self_supplier_invoice",
+                    "entity": {
+                        "name": "Cliente Demo S.p.A.",
+                        "type": "company",
+                        "vat_number": "IT09876543210",
+                        "address_street": "Corso Italia, 99",
+                        "address_postal_code": "00100",
+                        "address_city": "Roma",
+                        "address_province": "RM",
+                        "country_iso": "IT",
+                        "country": "Italia",
+                        "certified_email": "contabilita@example.com",
+                        "e_invoice": true,
+                        "ei_code": "ABC1234"
+                    },
+                    "date": "2025-04-02",
+                    "items_list": [
+                        {
+                            "name": "Servizio professionale",
+                            "description": "Servizio professionale",
+                            "qty": 1.0,
+                            "net_price": 100.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Servizio professionale",
+                                "Quantita": "1.00",
+                                "PrezzoUnitario": "100.00",
+                                "PrezzoTotale": "100.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2025-05-02",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2025-05-02",
+                                "ImportoPagamento": "122.00"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "01234567890"
+                                },
+                                "ProgressivoInvio": "00001",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "ABC1234",
+                                "PECDestinatario": "contabilita@example.com"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "01234567890"
+                                    },
+                                    "RegimeFiscale": "RF20",
+                                    "Anagrafica": {
+                                        "Denominazione": "16bit S.r.l."
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma",
+                                    "NumeroCivico": "1",
+                                    "CAP": "20100",
+                                    "Comune": "Milano",
+                                    "Provincia": "MI",
+                                    "Nazione": "IT"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "09876543210"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Cliente Demo S.p.A."
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Corso Italia",
+                                    "NumeroCivico": "99",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "RM",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD29",
+                                    "Divisa": "EUR",
+                                    "Data": "2025-04-02",
+                                    "Numero": "29/2025",
+                                    "ImportoTotaleDocumento": "122.00"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Servizio professionale",
+                                    "Quantita": "1.00",
+                                    "PrezzoUnitario": "100.00",
+                                    "PrezzoTotale": "100.00",
+                                    "AliquotaIVA": "22.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2025-05-02",
+                                    "ImportoPagamento": "122.00"
+                                }
+                            }
+                        }
+                    },
+                    "e_invoice": true,
+                    "ei_data": {
+                        "payment_method": "MP05",
+                        "bank_name": "Banca Demo",
+                        "invoice_number": "29/2025",
+                        "invoice_date": "2025-04-02"
+                    },
+                    "number": 29,
+                    "numeration": "/2025"
+                }
+            },
+            "summary": {
+                "file": "basic-v2025.xml",
+                "direction": "issued",
+                "api_type": "self_supplier_invoice",
+                "document_type_code": "TD29",
+                "number": "29/2025",
+                "date": "2025-04-02",
+                "counterparty": "Cliente Demo S.p.A.",
+                "total": 122.0,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "16bit S.r.l.",
+                "seller_vat": "IT01234567890",
+                "seller_tax_code": "",
+                "buyer_name": "Cliente Demo S.p.A.",
+                "buyer_vat": "IT09876543210",
+                "buyer_tax_code": "",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        },
+        "received": {
+            "payload": {
+                "data": {
+                    "type": "self_invoice",
+                    "entity": {
+                        "name": "16bit S.r.l.",
+                        "type": "company",
+                        "vat_number": "IT01234567890",
+                        "address_street": "Via Roma, 1",
+                        "address_postal_code": "20100",
+                        "address_city": "Milano",
+                        "address_province": "MI",
+                        "country_iso": "IT",
+                        "country": "Italia"
+                    },
+                    "date": "2025-04-02",
+                    "items_list": [
+                        {
+                            "name": "Servizio professionale",
+                            "description": "Servizio professionale",
+                            "qty": 1.0,
+                            "net_price": 100.0,
+                            "vat": {
+                                "id": 7,
+                                "value": 22,
+                                "description": "IVA 22%"
+                            },
+                            "ei_raw": {
+                                "NumeroLinea": "1",
+                                "Descrizione": "Servizio professionale",
+                                "Quantita": "1.00",
+                                "PrezzoUnitario": "100.00",
+                                "PrezzoTotale": "100.00",
+                                "AliquotaIVA": "22.00"
+                            }
+                        }
+                    ],
+                    "payments_list": [
+                        {
+                            "due_date": "2025-05-02",
+                            "payment_account": {
+                                "id": 11,
+                                "name": "Banca"
+                            },
+                            "payment_terms": {
+                                "type": "standard"
+                            },
+                            "status": "not_paid",
+                            "ei_raw": {
+                                "ModalitaPagamento": "MP05",
+                                "DataScadenzaPagamento": "2025-05-02",
+                                "ImportoPagamento": "122.00"
+                            }
+                        }
+                    ],
+                    "ei_raw": {
+                        "FatturaElettronicaHeader": {
+                            "DatiTrasmissione": {
+                                "IdTrasmittente": {
+                                    "IdPaese": "IT",
+                                    "IdCodice": "01234567890"
+                                },
+                                "ProgressivoInvio": "00001",
+                                "FormatoTrasmissione": "FPR12",
+                                "CodiceDestinatario": "ABC1234",
+                                "PECDestinatario": "contabilita@example.com"
+                            },
+                            "CedentePrestatore": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "01234567890"
+                                    },
+                                    "RegimeFiscale": "RF20",
+                                    "Anagrafica": {
+                                        "Denominazione": "16bit S.r.l."
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Via Roma",
+                                    "NumeroCivico": "1",
+                                    "CAP": "20100",
+                                    "Comune": "Milano",
+                                    "Provincia": "MI",
+                                    "Nazione": "IT"
+                                }
+                            },
+                            "CessionarioCommittente": {
+                                "DatiAnagrafici": {
+                                    "IdFiscaleIVA": {
+                                        "IdPaese": "IT",
+                                        "IdCodice": "09876543210"
+                                    },
+                                    "Anagrafica": {
+                                        "Denominazione": "Cliente Demo S.p.A."
+                                    }
+                                },
+                                "Sede": {
+                                    "Indirizzo": "Corso Italia",
+                                    "NumeroCivico": "99",
+                                    "CAP": "00100",
+                                    "Comune": "Roma",
+                                    "Provincia": "RM",
+                                    "Nazione": "IT"
+                                }
+                            }
+                        },
+                        "FatturaElettronicaBody": {
+                            "DatiGenerali": {
+                                "DatiGeneraliDocumento": {
+                                    "TipoDocumento": "TD29",
+                                    "Divisa": "EUR",
+                                    "Data": "2025-04-02",
+                                    "Numero": "29/2025",
+                                    "ImportoTotaleDocumento": "122.00"
+                                }
+                            },
+                            "DatiBeniServizi": {
+                                "DettaglioLinee": {
+                                    "NumeroLinea": "1",
+                                    "Descrizione": "Servizio professionale",
+                                    "Quantita": "1.00",
+                                    "PrezzoUnitario": "100.00",
+                                    "PrezzoTotale": "100.00",
+                                    "AliquotaIVA": "22.00"
+                                }
+                            },
+                            "DatiPagamento": {
+                                "CondizioniPagamento": "TP02",
+                                "DettaglioPagamento": {
+                                    "ModalitaPagamento": "MP05",
+                                    "DataScadenzaPagamento": "2025-05-02",
+                                    "ImportoPagamento": "122.00"
+                                }
+                            }
+                        }
+                    },
+                    "invoice_number": "29/2025"
+                }
+            },
+            "summary": {
+                "file": "basic-v2025.xml",
+                "direction": "received",
+                "api_type": "self_invoice",
+                "document_type_code": "TD29",
+                "number": "29/2025",
+                "date": "2025-04-02",
+                "counterparty": "16bit S.r.l.",
+                "total": 122.0,
+                "currency": "EUR",
+                "needs_exchange_rate": false,
+                "seller_name": "16bit S.r.l.",
+                "seller_vat": "IT01234567890",
+                "seller_tax_code": "",
+                "buyer_name": "Cliente Demo S.p.A.",
+                "buyer_vat": "IT09876543210",
+                "buyer_tax_code": "",
+                "electronic": true,
+                "seller_is_company": false,
+                "buyer_is_company": false,
+                "expected_direction": null,
+                "matched_entity_id": null,
+                "matched_entity_type": null,
+                "recognized_vat_rows": 1,
+                "total_vat_rows": 1,
+                "recognized_withholding_taxes": 0,
+                "recognized_social_security_blocks": 0,
+                "recognized_attachments": 0,
+                "recognized_references": 0,
+                "recognition_status": "partial"
+            },
+            "warnings": []
+        }
+    }
+}

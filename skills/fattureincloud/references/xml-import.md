@@ -2,9 +2,9 @@
 
 ## What the CLI does
 
-`fic einvoice:import` accepts a single XML file or a folder of XML files and recreates each document through the Fatture in Cloud JSON APIs.
+`fic einvoice import` accepts a single XML file or a folder of XML files and recreates each document through the Fatture in Cloud JSON APIs.
 
-Signed `.xml.p7m` e-invoices are supported too.
+Signed `.xml.p7m` e-invoices are supported too: the XML inside is imported, the signature is not verified.
 
 That matters because the official API still does not support direct XML upload.
 
@@ -28,36 +28,38 @@ Important 2025 additions such as `TD29` and `RF20` are preserved inside `ei_raw`
 
 ```bash
 # Preview a single XML
-fic einvoice:import /absolute/path/to/fattura.xml --company-id=COMPANY_ID --dry-run
+fic einvoice import /absolute/path/to/fattura.xml --dry-run
 
 # Preview a signed XML.p7m file
-fic einvoice:import /absolute/path/to/fattura.xml.p7m --company-id=COMPANY_ID --dry-run
+fic einvoice import /absolute/path/to/fattura.xml.p7m --dry-run
 
 # Import a folder of XML files (direction is auto-detected from XML content)
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --yes
+fic einvoice import /absolute/path/to/xml-dir --yes
 
 # Machine-readable planning output
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --dry-run --json
+fic einvoice import /absolute/path/to/xml-dir --dry-run --json
 
 # Machine-readable import (requires --yes; outputs plan and results)
-fic einvoice:import /absolute/path/to/xml-dir --company-id=COMPANY_ID --yes --json
+fic einvoice import /absolute/path/to/xml-dir --yes --json
 
 # Non-EUR documents need an exchange rate when running non-interactively
-fic einvoice:import /absolute/path/to/fattura-usd.xml --company-id=COMPANY_ID --yes --exchange-rate=1.0823
+fic einvoice import /absolute/path/to/fattura-usd.xml --yes --exchange-rate=1.0823
 ```
 
 The dry run should surface recognition details such as whether the selected company appears as seller or buyer, whether an existing client or supplier was matched, how many VAT rows were mapped cleanly, and whether references or attachments were recognized.
 
 ## Mapping strategy
 
-- line items become `items_list`
+- line items become `items_list`; a line with a discount or surcharge (`ScontoMaggiorazione`, or a `PrezzoTotale` that is not quantity × `PrezzoUnitario`) is imported at its effective unit price (`PrezzoTotale` / quantity), with a warning in the plan
 - payment deadlines become `payments_list`
 - the buyer or seller becomes the counterparty depending on import direction
+- a self-invoice (`TD16`-`TD19` reverse charge, and the other self-invoice types) where the selected company is the buyer is imported as an issued `self_supplier_invoice` whose counterparty is the seller: it is looked up among the suppliers and sent with the seller's data from the XML (not linked by id), without the XML recipient code and PEC, which are the company's own
 - `TipoDocumento` is translated to the closest Fatture in Cloud document type
 - issued XML imports set `e_invoice=true` by default and populate `ei_data` from the XML payment and invoice details
 - `DatiOrdineAcquisto`, `DatiContratto`, and `DatiConvenzione` are promoted into structured `ei_data` fields such as original document type, number, date, CUP, and CIG when available
 - `Causale`, withholding taxes, cassa previdenziale, and stamp duty are promoted into structured Fatture in Cloud document fields when the API supports them
 - before creating documents, the importer compares `CedentePrestatore` and `CessionarioCommittente` against the selected company using VAT number, tax code, and fuzzy name matching
+- VAT numbers are compared without the country prefix (`IT01234567890` matches `01234567890`) and identifiers ignore case; a VAT number or tax code present on both sides that differs rules out a match by name, for the company and for the client or supplier
 - if the counterparty already exists in Fatture in Cloud, the importer should reuse the existing client or supplier by id instead of creating an ad-hoc entity payload
 - destination code is useful to populate e-invoice metadata, but it must not be used as an identity match key because it is not company-specific
 - source XML is preserved in `ei_raw`
