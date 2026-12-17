@@ -92,3 +92,15 @@ func TestFailingJQAfterAWriteNeverSuggestsSendingItAgain(t *testing.T) {
 		t.Fatalf("%d calls", calls.Load())
 	}
 }
+
+// Review finding A22: an explicit --limit 0 returned an ordinary first page.
+func TestLimitZeroIsAUsageError(t *testing.T) {
+	e, mux := signedIn(t)
+	var calls atomic.Int32
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
+	r := e.Run("api", "list-clients", "--limit", "0", "--json")
+	if r.Code != 2 || r.Stdout != "" || calls.Load() != 0 {
+		t.Fatalf("got %+v after %d calls", r, calls.Load())
+	}
+	jsonError(t, r.Stderr)
+}

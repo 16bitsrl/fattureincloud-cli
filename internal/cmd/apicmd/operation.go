@@ -217,7 +217,7 @@ func runOperation(ctx context.Context, cmd *cobra.Command, a *app.App, op *opena
 	if err := o.output.validate(a); err != nil {
 		return err
 	}
-	if o.limit < 0 {
+	if o.limit < 0 || (o.limit == 0 && cmd.Flags().Changed("limit")) {
 		return app.UsageError("Pass a positive number, e.g. --limit 50.", "--limit must be positive.")
 	}
 	o.output.write = op.Method != http.MethodGet
