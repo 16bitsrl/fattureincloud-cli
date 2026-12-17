@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"regexp"
 	"strings"
 
 	"github.com/16bitsrl/fattureincloud-cli/internal/app"
@@ -129,21 +128,6 @@ func stripAccessTokens(v any) {
 			stripAccessTokens(x)
 		}
 	}
-}
-
-// companyTokenPattern matches an "access_token" key with a string value in
-// a JSON document. Quotes inside JSON strings are escaped, so it cannot
-// match text inside a value.
-var companyTokenPattern = regexp.MustCompile(`"access_token"\s*:\s*"(?:[^"\\]|\\.)*"`)
-
-// RedactCompanyTokens replaces the value of every "access_token" in the
-// answer of GET /user/companies with "[redacted]", keeping everything else
-// byte for byte, so the company tokens never reach the output.
-func RedactCompanyTokens(path string, body []byte) []byte {
-	if strings.Trim(path, "/") != "user/companies" {
-		return body
-	}
-	return companyTokenPattern.ReplaceAll(body, []byte(`"access_token":"[redacted]"`))
 }
 
 // RefreshNow renews the stored access token under the credential lock and
