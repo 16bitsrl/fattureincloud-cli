@@ -55,7 +55,8 @@ func importCmd(a *app.App) *cobra.Command {
 
 The direction is detected from the XML: if your company is the seller the
 document becomes an issued invoice or credit note, if it is the buyer a
-received one. Existing clients and suppliers are reused when their VAT
+received one. A self-invoice where your company is the buyer (TD16-TD19,
+reverse charge) is issued, with the seller as counterparty. Existing clients and suppliers are reused when their VAT
 number or tax code matches, or their name when they have no different VAT
 number or tax code. Embedded attachments are uploaded too
 (several are bundled into one zip).
@@ -478,7 +479,7 @@ func buildPlan(ctx context.Context, r *einvoice.Resolver, companyID int64, file 
 	p.Status, p.Mapped = "ready", m
 	p.Warnings = append(p.Warnings, m.Warnings...)
 	for _, e := range id.SearchErrors {
-		p.Warnings = append(p.Warnings, "Could not search for an existing "+entityKind(id.Direction)+": "+e)
+		p.Warnings = append(p.Warnings, "Could not search for an existing "+entityKind(id)+": "+e)
 	}
 	return p, nil
 }
@@ -508,7 +509,7 @@ var nonAlnum = regexp.MustCompile(`[^A-Z0-9]+`)
 
 func documentKey(p *plan) string {
 	cp := p.Invoice.Seller
-	if p.Identity.Direction == einvoice.Issued {
+	if !p.Identity.CounterpartyIsSeller() {
 		cp = p.Invoice.Buyer
 	}
 	var vat, taxCode, name string
@@ -523,11 +524,11 @@ func documentKey(p *plan) string {
 		strings.TrimSpace(p.Invoice.DocumentNumber), strings.TrimSpace(p.Invoice.DocumentDate)}, "\x00")
 }
 
-func entityKind(direction string) string {
-	if direction == einvoice.Issued {
-		return "client"
+func entityKind(id *einvoice.Identity) string {
+	if id.CounterpartyIsSeller() {
+		return "supplier"
 	}
-	return "supplier"
+	return "client"
 }
 
 func setExchangeRate(p *plan, rate string) {

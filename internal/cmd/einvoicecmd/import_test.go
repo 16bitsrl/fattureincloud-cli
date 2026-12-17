@@ -42,6 +42,7 @@ type fakeFIC struct {
 	// onRequest is called with the path of every request before answering.
 	onRequest func(path string)
 	clients   string
+	suppliers string
 	// settingsStatus, when set, is the answer to GET /settings/vat_types
 	// and /settings/payment_methods (the lists are then under /info).
 	settingsStatus int
@@ -52,7 +53,7 @@ func newEnv(t *testing.T) (*clitest.Env, *fakeFIC) {
 	e := clitest.New(t)
 	mux := e.Serve()
 	e.Vars["FIC_TOKEN"] = "test-token"
-	f := &fakeFIC{clients: `{"data":[]}`}
+	f := &fakeFIC{clients: `{"data":[]}`, suppliers: `{"data":[]}`}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		req := request{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query().Get("q"), RawQuery: r.URL.RawQuery, Body: body}
@@ -87,6 +88,8 @@ func newEnv(t *testing.T) (*clitest.Env, *fakeFIC) {
 			io.WriteString(w, `{"data":{"companies":[{"id":123,"name":"16bit S.r.l.","vat_number":"IT01234567890","tax_code":"01234567890"}]}}`)
 		case r.URL.Path == "/c/123/entities/clients":
 			io.WriteString(w, f.clients)
+		case r.URL.Path == "/c/123/entities/suppliers":
+			io.WriteString(w, f.suppliers)
 		case r.URL.Path == "/c/123/issued_documents/attachment":
 			if f.onAttachment != nil && f.onAttachment(w) {
 				return
@@ -682,5 +685,81 @@ func TestASellerWithOurNameAndAnotherVATIsNotOurCompany(t *testing.T) {
 	r := e.Run("einvoice", "import", p, "--company-id", "123", "--dry-run", "--json")
 	if r.Code != 1 || parseReport(t, r).Items[0].Error["kind"] != "not_our_company" || len(f.writes()) != 0 {
 		t.Errorf("code %d, stdout %s", r.Code, r.Stdout)
+	}
+}
+
+// selfInvoiceVariant is a TD17 our company (the buyer) issues for a service
+// bought from a German supplier.
+func selfInvoiceVariant(t *testing.T) string {
+	return variant(t, "td17.xml",
+		"<TipoDocumento>TD29</TipoDocumento>", "<TipoDocumento>TD17</TipoDocumento>",
+		`<IdPaese>IT</IdPaese>
+          <IdCodice>01234567890</IdCodice>
+        </IdFiscaleIVA>
+        <RegimeFiscale>RF20</RegimeFiscale>
+        <Anagrafica>
+          <Denominazione>16bit S.r.l.</Denominazione>`, `<IdPaese>DE</IdPaese>
+          <IdCodice>811111111</IdCodice>
+        </IdFiscaleIVA>
+        <RegimeFiscale>RF20</RegimeFiscale>
+        <Anagrafica>
+          <Denominazione>Hetzner Online GmbH</Denominazione>`,
+		`<IdCodice>09876543210</IdCodice>
+        </IdFiscaleIVA>
+        <Anagrafica>
+          <Denominazione>Cliente Demo S.p.A.</Denominazione>`, `<IdCodice>01234567890</IdCodice>
+        </IdFiscaleIVA>
+        <Anagrafica>
+          <Denominazione>16bit S.r.l.</Denominazione>`)
+}
+
+func TestASelfInvoiceAsTheBuyerHasTheSupplierAsCounterparty(t *testing.T) {
+	e, f := newEnv(t)
+	r := e.Run("einvoice", "import", selfInvoiceVariant(t), "--company-id", "123", "--yes", "--json")
+	if r.Code != 0 {
+		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
+	}
+	it := parseReport(t, r).Items[0]
+	if it.Direction != "issued" || it.DocumentType != "self_supplier_invoice" || it.Counterparty != "Hetzner Online GmbH" {
+		t.Errorf("item: %+v", it)
+	}
+	ent := lastCreate(t, f)["entity"].(map[string]any)
+	if ent["name"] != "Hetzner Online GmbH" || ent["vat_number"] != "DE811111111" || ent["id"] != nil {
+		t.Errorf("entity sent: %v", ent)
+	}
+	// The XML recipient code and PEC are ours, not the supplier's.
+	for _, k := range []string{"ei_code", "certified_email", "e_invoice"} {
+		if _, ok := ent[k]; ok {
+			t.Errorf("entity has %s: %v", k, ent)
+		}
+	}
+	if n := f.countPath("/c/123/entities/clients"); n != 0 {
+		t.Errorf("searched clients %d times", n)
+	}
+	if n := f.countPath("/c/123/entities/suppliers"); n == 0 {
+		t.Errorf("did not search suppliers")
+	}
+}
+
+func TestASelfInvoiceFromAKnownSupplierSendsItsDataInline(t *testing.T) {
+	e, f := newEnv(t)
+	f.suppliers = `{"data":[{"id":42,"name":"Hetzner Online GmbH","vat_number":"DE811111111"}]}`
+	r := e.Run("einvoice", "import", selfInvoiceVariant(t), "--company-id", "123", "--yes", "--json")
+	if r.Code != 0 {
+		t.Fatalf("code %d, stderr %q", r.Code, r.Stderr)
+	}
+	it := parseReport(t, r).Items[0]
+	if it.MatchedEntity["type"] != "supplier" || it.MatchedEntity["id"] != 42.0 {
+		t.Errorf("matched: %v", it.MatchedEntity)
+	}
+	found := false
+	for _, w := range it.Warnings {
+		found = found || strings.Contains(w, "supplier #42")
+	}
+	if !found {
+		t.Errorf("warnings: %q", it.Warnings)
+	}
+	if ent := lastCreate(t, f)["entity"].(map[string]any); ent["id"] != nil || ent["name"] != "Hetzner Online GmbH" {
+		t.Errorf("entity sent: %v", ent)
 	}
 }

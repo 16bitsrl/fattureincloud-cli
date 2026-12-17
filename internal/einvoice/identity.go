@@ -44,7 +44,10 @@ type Identity struct {
 	Direction         string       `json:"direction"`
 	ExpectedDirection string       `json:"expected_direction"`
 	EntityMatch       *EntityMatch `json:"entity_match"`
-	Warnings          []string     `json:"warnings"`
+	// SupplierSelfInvoice is an issued self-invoice (TD16-TD29) where the
+	// company is the buyer: the counterparty is the seller, a supplier.
+	SupplierSelfInvoice bool     `json:"-"`
+	Warnings            []string `json:"warnings"`
 	// SearchErrors lists failed searches for existing entities (1.x
 	// ignored them silently).
 	SearchErrors []string `json:"-"`
@@ -131,9 +134,10 @@ func (r *Resolver) Resolve(ctx context.Context, companyID int64, inv *Invoice) (
 	}
 	id.Direction = inferDirection(id.SellerCompanyMatch, id.BuyerCompanyMatch, inv.DocumentTypeCode, &id.Warnings)
 	id.ExpectedDirection = id.Direction
+	id.SupplierSelfInvoice = id.Direction == Issued && id.BuyerCompanyMatch.Matched && !id.SellerCompanyMatch.Matched
 	if id.Direction != "" {
 		endpoint, counterparty := "suppliers", seller
-		if id.Direction == Issued {
+		if id.Direction == Issued && !id.SupplierSelfInvoice {
 			endpoint, counterparty = "clients", buyer
 		}
 		m, errs, err := r.matchExistingEntity(ctx, companyID, endpoint, counterparty)
@@ -143,6 +147,12 @@ func (r *Resolver) Resolve(ctx context.Context, companyID int64, inv *Invoice) (
 		id.EntityMatch, id.SearchErrors = m, errs
 	}
 	return id, nil
+}
+
+// CounterpartyIsSeller reports whether the counterparty is the seller (a
+// supplier) rather than the buyer (a client).
+func (id *Identity) CounterpartyIsSeller() bool {
+	return id.Direction == Received || id.SupplierSelfInvoice
 }
 
 func partyOrEmpty(p *Party) *Party {

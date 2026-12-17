@@ -53,6 +53,7 @@ The dry run should surface recognition details such as whether the selected comp
 - line items become `items_list`
 - payment deadlines become `payments_list`
 - the buyer or seller becomes the counterparty depending on import direction
+- a self-invoice (`TD16`-`TD19` reverse charge, and the other self-invoice types) where the selected company is the buyer is imported as an issued `self_supplier_invoice` whose counterparty is the seller: it is looked up among the suppliers and sent with the seller's data from the XML (not linked by id), without the XML recipient code and PEC, which are the company's own
 - `TipoDocumento` is translated to the closest Fatture in Cloud document type
 - issued XML imports set `e_invoice=true` by default and populate `ei_data` from the XML payment and invoice details
 - `DatiOrdineAcquisto`, `DatiContratto`, and `DatiConvenzione` are promoted into structured `ei_data` fields such as original document type, number, date, CUP, and CIG when available

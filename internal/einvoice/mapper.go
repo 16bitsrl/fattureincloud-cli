@@ -75,8 +75,11 @@ func Map(inv *Invoice, direction string, vatTypes, paymentMethods []map[string]a
 		return nil, err
 	}
 	entity := inv.Seller
-	if direction == Issued {
+	if direction == Issued && !identity.SupplierSelfInvoice {
 		entity = inv.Buyer
+	}
+	if identity.SupplierSelfInvoice && identity.EntityMatch != nil && identity.EntityMatch.ID != nil {
+		warnings = append(warnings, fmt.Sprintf("The seller matches supplier #%v: the self-invoice carries the seller's data from the XML instead of a link to it.", identity.EntityMatch.ID))
 	}
 	if entity == nil {
 		entity = &Party{}
@@ -227,7 +230,7 @@ func Map(inv *Invoice, direction string, vatTypes, paymentMethods []map[string]a
 	if identity.EntityMatch != nil {
 		sum.MatchedEntityID = identity.EntityMatch.ID
 		t := "supplier"
-		if issued {
+		if issued && !identity.SupplierSelfInvoice {
 			t = "client"
 		}
 		sum.MatchedEntityType = &t
@@ -296,7 +299,9 @@ func mapDocumentType(code, direction string) (string, error) {
 }
 
 func mapEntity(e *Party, inv *Invoice, direction string, id *Identity) *OMap {
-	if id.EntityMatch != nil && id.EntityMatch.ID != nil {
+	// A supplier on an issued self-invoice is sent with its data: whether
+	// the API takes a supplier id there is not documented.
+	if id.EntityMatch != nil && id.EntityMatch.ID != nil && !id.SupplierSelfInvoice {
 		return NewOMap().Set("id", id.EntityMatch.ID)
 	}
 	dest := phpTrim(inv.DestinationCode)
@@ -306,7 +311,9 @@ func mapEntity(e *Party, inv *Invoice, direction string, id *Identity) *OMap {
 		country = "Italia"
 	}
 	var certified, eInvoice, eiCode any
-	if direction == Issued {
+	// The XML recipient (code, PEC) is the buyer: on a self-invoice that is
+	// the company itself, not the supplier.
+	if direction == Issued && !id.SupplierSelfInvoice {
 		if pec != "" {
 			certified = pec
 		}

@@ -80,6 +80,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic einvoice import` reads VAT types and payment methods from the documented `/info` lists when the `/settings` paths used since 1.0.1 answer 404 or 405
 - `fic einvoice import` reads XML files declared as `windows-1252` or `iso-8859-15` correctly: `€`, typographic quotes and dashes were turned into control characters
 - `fic einvoice import` no longer takes a party with a similar name but a different VAT number or tax code for your company or for an existing client or supplier (both 1.x and 2.0 did); VAT numbers are compared without the country prefix and identifiers typed in lower case are no longer ignored
+- `fic einvoice import` of a self-invoice where your company is the buyer (TD16-TD19 reverse charge and the other self-invoice types) uses the seller as counterparty, looked up among the suppliers and sent with its data from the XML; 1.x and 2.0 sent your own company as the counterparty
 
 ## [1.4.1] - 2026-11-12
 
