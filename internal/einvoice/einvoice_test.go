@@ -449,3 +449,20 @@ func TestMappingMatchesThe1xImplementation(t *testing.T) {
 		}
 	}
 }
+
+func TestReadsWindows1252AndLatin9Files(t *testing.T) {
+	data, _ := os.ReadFile(filepath.Join("testdata", "basic-v2025.xml"))
+	cases := []struct{ encoding, raw, want string }{
+		{"windows-1252", "l\x92azienda \x93100\x94 \x80 \x96 \xe0", "l\u2019azienda \u201c100\u201d € \u2013 à"},
+		{"cp1252", "\x80\x8a\x9f", "€Š\u0178"},
+		{"iso-8859-15", "\xa4 \xa6\xa8 \xbc\xbd\xbe \xe0", "€ Šš Œœ\u0178 à"},
+	}
+	for _, c := range cases {
+		s := strings.Replace(string(data), `encoding="UTF-8"`, `encoding="`+c.encoding+`"`, 1)
+		s = strings.Replace(s, "<Descrizione>Servizio professionale</Descrizione>", "<Descrizione>"+c.raw+"</Descrizione>", 1)
+		inv, err := Parse([]byte(s))
+		if err != nil || inv.Items[0].Name != c.want {
+			t.Errorf("%s: %v %q, want %q", c.encoding, err, inv.Items[0].Name, c.want)
+		}
+	}
+}

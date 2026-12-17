@@ -78,6 +78,7 @@ fic 2.0 is a rewrite: one native binary (about 12 MB) that starts in a few milli
 - `fic einvoice import` and `fic clients|suppliers|products search` refuse `--company-id 0` or a negative id (exit 2) instead of using the default company
 - `fic einvoice import` reports a document as `unknown` (exit 4, check before importing it again) when the answer to its creation is not the API's (for example a proxy login page), instead of `completed` with no id
 - `fic einvoice import` reads VAT types and payment methods from the documented `/info` lists when the `/settings` paths used since 1.0.1 answer 404 or 405
+- `fic einvoice import` reads XML files declared as `windows-1252` or `iso-8859-15` correctly: `€`, typographic quotes and dashes were turned into control characters
 
 ## [1.4.1] - 2026-11-12
 
