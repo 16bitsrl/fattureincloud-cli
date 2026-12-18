@@ -1,0 +1,26 @@
+{
+  "name": "fic-mcp-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "wrangler types --strict-vars false && vitest run",
+    "typecheck": "wrangler types --strict-vars false && tsc --noEmit",
+    "types": "wrangler types --strict-vars false"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.4.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "agents": "^0.37.0",
+    "jq-wasm": "^3.0.0-jq-1.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.12.1",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.175.0"
+  }
+}

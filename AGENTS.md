@@ -38,6 +38,7 @@ Go module `github.com/16bitsrl/fattureincloud-cli`, built with cobra. One native
 - `bin/build-release.sh`, `bin/release.sh`, `bin/update-spec.sh` - release assets, release, spec update
 - `.github/workflows/` - `ci.yml` (gofmt, vet, tests on Linux, macOS, Windows), `release.yml` (on tags), `test-install.yml`, `pages.yml` (website)
 - `llms.txt` - entry point for agents pointed at the repository
+- `mcp-worker/` - remote MCP server on Cloudflare Workers (TypeScript, personal use): bundles `internal/openapi/spec.json` and `skills/fattureincloud` at build time, so a spec or skill change needs a redeploy; `npm test` inside it. See its README
 - `site/` - public website in Italian (integration page, guide, privacy policy, terms, App Store assets), published to GitHub Pages by `.github/workflows/pages.yml`
 - `marketing/` - sources of the App Store screenshots; `marketing/render.sh` renders them into `site/assets/store/`
 - Naming: the app is called "CLI" and is presented as "CLI for Fatture in Cloud" / "CLI per Fatture in Cloud". Fatture in Cloud brand rules forbid the brand inside the app name: use it only referentially, never in all caps

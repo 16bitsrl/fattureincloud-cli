@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fic-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // global_fetch_strictly_public: the OAuth server fetches client metadata
+  // documents from URLs the client chooses.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // SKILL.md and references are read from ../skills at build time.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "vars": {
+    "FIC_API_BASE": "https://api-v2.fattureincloud.it"
+  },
+  // Grants and tokens of the MCP clients, and device codes being approved.
+  // Without an id, `wrangler deploy` creates the namespace.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // No secrets: Fatture in Cloud is reached with the tokens of each grant.
+  "secrets": { "required": [] },
+  "observability": { "enabled": true }
+}
