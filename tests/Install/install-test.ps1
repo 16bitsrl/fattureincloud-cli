@@ -39,6 +39,10 @@ function Invoke-Installer($installDir, $version) {
     return @{ Code = $LASTEXITCODE; Output = $out }
 }
 
+# Whether the output has $text. PowerShell 5.1 wraps error messages at the
+# console width, even inside words, so whitespace does not count.
+function Test-Output($r, $text) { ($r.Output -replace '\s').Contains(($text -replace '\s')) }
+
 function Get-Version($dir) { (& (Join-Path $dir 'fic.exe') --version | Out-String).Trim() }
 
 function Assert-Clean($dir) {
@@ -87,7 +91,7 @@ try {
 
     Write-Host '== checksum mismatch keeps the installed fic'
     $r = Invoke-Installer $pinned '9.9.7'
-    if ($r.Code -eq 0 -or $r.Output -notmatch 'does not match its checksum') { Write-Host $r.Output; Fail 'checksum mismatch accepted' }
+    if ($r.Code -eq 0 -or -not (Test-Output $r 'does not match its checksum')) { Write-Host $r.Output; Fail 'checksum mismatch accepted' }
     if ((Get-Version $pinned) -ne 'fic 9.9.8') { Fail 'the installed fic was changed' }
     Assert-Clean $pinned
 
@@ -101,20 +105,26 @@ try {
     $ghDir = Join-Path $work 'gh'
     New-Item -ItemType Directory -Path $ghDir | Out-Null
     if ($onWindows) {
+        # goto, not nested (...) blocks: `exit /b 1` inside them reaches PowerShell as 0.
         Set-Content -Path (Join-Path $ghDir 'gh.cmd') -Value @'
 @echo off
 echo %*>> "%FAKE_GH_LOG%"
-if "%1 %2"=="auth status" exit /b 0
-if "%1 %2"=="attestation --help" (
-  if "%FAKE_GH%"=="old" (echo unknown command "attestation" for "gh" 1>&2 & exit /b 1)
-  exit /b 0
-)
-if "%1 %2"=="attestation verify" (
-  if "%FAKE_GH%"=="ok" (echo Verification succeeded! & exit /b 0)
-  if "%FAKE_GH%"=="offline" (echo Error: failed to fetch attestations: dial tcp: lookup api.github.com: no such host 1>&2 & exit /b 1)
-  if "%FAKE_GH%"=="mismatch" (echo X No attestations found for subject sha256:0000 1>&2 & exit /b 1)
-)
+if "%1 %2"=="attestation --help" goto help
+if "%1 %2"=="attestation verify" goto %FAKE_GH%
 exit /b 0
+:help
+if not "%FAKE_GH%"=="old" exit /b 0
+echo unknown command "attestation" for "gh" 1>&2
+exit /b 1
+:ok
+echo Verification succeeded!
+exit /b 0
+:offline
+echo Error: failed to fetch attestations: dial tcp: lookup api.github.com: no such host 1>&2
+exit /b 1
+:mismatch
+echo X No attestations found for subject sha256:0000 1>&2
+exit /b 1
 '@
     } else {
         Set-Content -Path (Join-Path $ghDir 'gh') -Value @'
@@ -160,7 +170,7 @@ esac
     if ($r.Code -ne 0 -or $r.Output -notmatch 'Build provenance not checked' -or $r.Output -notmatch 'no such host') { Write-Host $r.Output; Fail 'install when gh cannot check' }
     if ((Get-Version (Join-Path $work 'gh-offline')) -ne 'fic 9.9.9') { Fail 'offline gh: not installed' }
     $r = $results['mismatch']
-    if ($r.Code -eq 0 -or $r.Output -notmatch 'No attestations found' -or $r.Output -notmatch 'nothing was installed') { Write-Host $r.Output; Fail 'installed a file without a valid provenance' }
+    if ($r.Code -eq 0 -or -not (Test-Output $r 'No attestations found') -or -not (Test-Output $r 'nothing was installed')) { Write-Host $r.Output; Fail 'installed a file without a valid provenance' }
     if (Test-Path (Join-Path $work 'gh-mismatch/fic.exe')) { Fail 'a provenance mismatch left a binary behind' }
 
     if ($onWindows) {
