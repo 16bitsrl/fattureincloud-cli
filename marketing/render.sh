@@ -3,7 +3,7 @@
 # Needs python3 and playwright-cli.
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PORT=8766
+PORT="${PORT:-8766}"
 SESSION="fic-shots-$$"
 
 python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ROOT" >/dev/null 2>&1 &
