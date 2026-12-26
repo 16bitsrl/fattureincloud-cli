@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -27,6 +28,13 @@ var (
 // OldName is where Windows parks the running executable during an upgrade;
 // CleanupOld deletes it on the next start.
 const OldName = ".fic-old"
+
+// errSharingViolation is the Windows error for a file another program has
+// open (ERROR_SHARING_VIOLATION).
+const errSharingViolation = syscall.Errno(32)
+
+// busyTimeout is how long an upgrade waits for a busy file on Windows.
+var busyTimeout = 10 * time.Second
 
 // Apply replaces exe with release version of fic for goos/goarch. On any
 // failure exe is left untouched.
@@ -124,16 +132,29 @@ func swap(newPath, exe, goos string) error {
 	}
 	old := filepath.Join(filepath.Dir(exe), OldName)
 	_ = os.Remove(old)
-	if err := os.Rename(exe, old); err != nil {
+	if err := renameBusy(exe, old); err != nil {
 		return err
 	}
-	if err := os.Rename(newPath, exe); err != nil {
-		if rerr := os.Rename(old, exe); rerr != nil {
+	if err := renameBusy(newPath, exe); err != nil {
+		if rerr := renameBusy(old, exe); rerr != nil {
 			return fmt.Errorf("%v (and restoring the previous version failed: %v; it is at %s)", err, rerr, old)
 		}
 		return err
 	}
 	return nil
+}
+
+// renameBusy renames a file on Windows, waiting while another program has it
+// open: an antivirus often scans an executable that has just run.
+func renameBusy(from, to string) error {
+	deadline := time.Now().Add(busyTimeout)
+	for {
+		err := os.Rename(from, to)
+		if !errors.Is(err, errSharingViolation) || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 // CleanupOld deletes the executable parked by a previous Windows upgrade.

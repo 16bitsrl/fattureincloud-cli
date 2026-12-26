@@ -100,6 +100,41 @@ try {
     if ($r.Code -ne 0 -or (Get-Version $pinned) -ne 'fic 9.9.9') { Write-Host $r.Output; Fail 'reinstall' }
     if (Test-Path (Join-Path $pinned '.fic-old')) { Fail '.fic-old left behind' }
 
+    if ($onWindows) {
+        Write-Host '== files kept busy for a moment (antivirus) do not stop the install'
+        # Like a scan, the helper keeps both files open so that they cannot be
+        # renamed: fic.exe from the start, the new one as soon as it appears.
+        $ready = Join-Path $work 'busy-ready'
+        $done = Join-Path $work 'busy-done'
+        $helper = Join-Path $work 'busy.ps1'
+        Set-Content -Path $helper -Value @'
+param($dir, $ready, $done)
+$old = [IO.File]::Open((Join-Path $dir 'fic.exe'), 'Open', 'Read', 'Read')
+Set-Content -Path $ready -Value 'ready'
+$new = $null
+for ($i = 0; -not $new -and $i -lt 6000; $i++) {
+    $file = Get-ChildItem -Force -Path $dir -Filter '.fic-new-*' | Select-Object -First 1
+    if ($file) { try { $new = [IO.File]::Open($file.FullName, 'Open', 'Read', 'Read') } catch { } }
+    if (-not $new) { Start-Sleep -Milliseconds 5 }
+}
+Start-Sleep -Milliseconds 1500
+$old.Close()
+Start-Sleep -Milliseconds 1500
+if ($new) { $new.Close(); Set-Content -Path $done -Value 'done' }
+'@
+        $busy = Start-Process -PassThru -NoNewWindow -FilePath $shell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $helper, $pinned, $ready, $done
+        for ($i = 0; -not (Test-Path $ready); $i++) {
+            if ($i -gt 300) { Fail 'the helper did not open fic.exe' }
+            Start-Sleep -Milliseconds 100
+        }
+        $r = Invoke-Installer $pinned '9.9.8'
+        $busy | Wait-Process -Timeout 60
+        if (-not (Test-Path $done)) { Fail 'the helper did not open the new file' }
+        if ($r.Code -ne 0 -or (Get-Version $pinned) -ne 'fic 9.9.8') { Write-Host $r.Output; Fail 'install with busy files' }
+        if (Test-Path (Join-Path $pinned '.fic-old')) { Fail '.fic-old left behind' }
+        Assert-Clean $pinned
+    }
+
     Write-Host '== build provenance with gh: checked when possible, a mismatch stops the install'
     # A fake gh: FAKE_GH picks how `gh attestation` behaves.
     $ghDir = Join-Path $work 'gh'

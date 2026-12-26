@@ -50,6 +50,22 @@ function Test-Provenance([string]$Path, [string]$Asset, [string]$Repo) {
     }
 }
 
+# Moves a file, waiting up to 10 seconds while another program has it open:
+# an antivirus often scans an executable that has just run.
+function Move-BusyFile([string]$From, [string]$To) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    while ($true) {
+        try {
+            Move-Item -Force $From $To -ErrorAction Stop
+            return
+        } catch {
+            # 0x80070020: ERROR_SHARING_VIOLATION
+            if ($_.Exception.HResult -ne -2147024864 -or [DateTime]::UtcNow -gt $deadline) { throw }
+        }
+        Start-Sleep -Milliseconds 100
+    }
+}
+
 function Install-Fic {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -158,14 +174,14 @@ function Install-Fic {
         Remove-Item -Force $old -ErrorAction SilentlyContinue
         $parked = $false
         if (Test-Path $target) {
-            Move-Item -Force $target $old
+            Move-BusyFile $target $old
             $parked = $true
         }
         try {
-            Move-Item $staged $target
+            Move-BusyFile $staged $target
             $staged = $null
         } catch {
-            if ($parked) { Move-Item -Force $old $target }
+            if ($parked) { Move-BusyFile $old $target }
             throw
         }
         if ($parked) { Remove-Item -Force $old -ErrorAction SilentlyContinue }

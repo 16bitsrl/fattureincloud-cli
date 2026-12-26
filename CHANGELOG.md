@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning from `1.0.1` onward.
 
+## [Unreleased]
+
+### Fixed
+
+- On Windows the installer and `fic upgrade` wait up to 10 seconds when another program, such as an antivirus, is using the file to replace, instead of stopping with an error.
+
 ## [2.0.1] - 2026-12-18
 
 ### Fixed
